@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC"]
+defaultTargets = ["King1976", "ICTAC", "TCS"]
 
 [leanOptions]
 autoImplicit = false
@@ -13,3 +13,6 @@ name = "King1976"
 
 [[lean_lib]]
 name = "ICTAC"
+
+[[lean_lib]]
+name = "TCS"
