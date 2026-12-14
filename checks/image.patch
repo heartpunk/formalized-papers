@@ -1,0 +1,14 @@
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -26,0 +27 @@
++ENV OPAMJOBS=4 MAKEFLAGS=-j4
+@@ -36,2 +37,2 @@
+-RUN opam install -y --confirm-level=unsafe-yes coq.9.1.0
+-RUN opam install -y --confirm-level=unsafe-yes rocq-lean-import
++RUN opam install -y --confirm-level=unsafe-yes 'dune<3.24' coq.9.1.0
++RUN opam install -y --confirm-level=unsafe-yes 'dune<3.24' rocq-lean-import.0.0.1
+@@ -42,0 +44 @@
++ENV LEAN_NUM_THREADS=3
+@@ -44 +46 @@
+-RUN curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
++RUN curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.20.0-rc5
