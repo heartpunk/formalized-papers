@@ -139,4 +139,35 @@ theorem stable {w} (h : Run D k p s v) (g : Run D j p s w) : v = w := by
   obtain ⟨_, _, hb, gs, rfl⟩ := exact_run.mp g
   rw [(unique ha hb hs gs).2]
 
+def interpret : List (Token G U N) → Piece (G × U)
+  | [] => .one
+  | .action f :: us => (Piece.mk f (fun _ => True)).seq (interpret us)
+  | .test g :: us => (Piece.guard g).seq (interpret us)
+  | .call _ args ts :: us => (scopeCall args (interpret ts)).seq (interpret us)
+
+theorem interpret_append (xs ys : List (Token G U N)) :
+    interpret (xs ++ ys) = (interpret xs).seq (interpret ys) := by
+  induction xs with
+  | nil => simp [interpret]
+  | cons e _ ih => cases e <;> simp [interpret, ih, Piece.assoc]
+
+theorem read_trace (h : Der D k p t a) (hs : a.pre s) : interpret t = a := by
+  induction h generalizing s with
+  | action => simp [interpret]
+  | seq _ _ i l => rw [interpret_append, i hs.1, l hs.2]
+  | yes _ i | no _ i | more _ i => rw [interpret, i hs.2]
+  | stop => simp [interpret]
+  | zero => exact False.elim hs
+  | call _ i => simp [interpret, i hs]
+
+/-- Union over finite clocks, restricted to feasible derivations. -/
+theorem unbounded : (∃ k, Run D k p s v) ↔
+    ∃ t, (∃ k a, Der D k p t a ∧ a.pre s) ∧ (interpret t).run s = v := by
+  constructor
+  · rintro ⟨k, h⟩
+    obtain ⟨t, a, ha, hs, rfl⟩ := exact_run.mp h
+    exact ⟨t, ⟨k, a, ha, hs⟩, by rw [read_trace ha hs]⟩
+  · rintro ⟨t, ⟨k, a, ha, hs⟩, rfl⟩
+    exact ⟨k, exact_run.mpr ⟨t, a, ha, hs, by rw [read_trace ha hs]⟩⟩
+
 end Voogd.Calls
