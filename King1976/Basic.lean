@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # King 1976: Symbolic Execution and Program Testing
 
@@ -310,6 +314,7 @@ theorem step_exact (p : Program) (s t : SymConfig) (i : InputAssignment)
       simp [symbolicStep, hp] at h
       subst t
       simp [instantiate, concreteStep, symbolicStep, hp, ht]
+      apply congrArg (fun store => ConcreteConfig.mk store n)
       funext y
       by_cases hy : y = x
       · simpa [write, SymStore.evalAt, hy] using (eval_toSym i s.store e rfl).symm
