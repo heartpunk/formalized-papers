@@ -10,23 +10,19 @@ The paper introduces symbolic execution: running a program with symbolic
 inputs instead of concrete values, collecting path conditions that describe
 which inputs take each execution path.
 
-## Core Concepts Formalized
-
-1. **Programs** as sequences of statements (assign, branch, halt)
-2. **Symbolic state** = (pc : PathCondition, store : Var → SymExpr, stmt : Stmt)
-3. **Concrete state** = (store : Var → Value, stmt : Stmt)
-4. **Symbolic execution** produces a tree of symbolic states
-5. **Soundness**: every concrete execution corresponds to a path in the
-   symbolic execution tree whose path condition is satisfied by the
-   concrete inputs
+We model the ideal integer fragment of §§2–5. Each variable has an initial
+input. Subtraction uses multiplication by -1. Halt returns the whole store.
+Missing labels are stuck. We omit dynamic reads, uninitialized values,
+EFFIGY and any decision procedure for polynomial constraints.
 -/
-
-import Mathlib.Data.Finset.Basic
 
 set_option autoImplicit false
 set_option relaxedAutoImplicit false
 
 namespace King1976
+
+def write {α : Type} (s : Nat → α) (x : Nat) (v : α) : Nat → α :=
+  fun y => if y = x then v else s y
 
 /-! ## Syntax: A Simple Imperative Language
 
@@ -102,7 +98,7 @@ def concreteStep (prog : Program) (cfg : ConcreteConfig) :
   | some .halt => none
   | some (.assign x e next) =>
       let v := e.evalConcrete cfg.store
-      some ⟨Function.update cfg.store x v, next⟩
+      some ⟨write cfg.store x v, next⟩
   | some (.branch c l₁ l₂) =>
       if c.evalConcrete cfg.store then some ⟨cfg.store, l₁⟩
       else some ⟨cfg.store, l₂⟩
@@ -165,7 +161,7 @@ def symbolicStep (prog : Program) (cfg : SymConfig) :
   | some .halt => []
   | some (.assign x e next) =>
       let symVal := e.toSym cfg.store
-      [⟨Function.update cfg.store x symVal, cfg.pc, next⟩]
+      [⟨write cfg.store x symVal, cfg.pc, next⟩]
   | some (.branch c l₁ l₂) =>
       let symCond := c.toPC cfg.store
       [ ⟨cfg.store, .and cfg.pc symCond, l₁⟩,
@@ -223,7 +219,7 @@ def SymConfig.represents (sym : SymConfig) (ι : InputAssignment)
 
     This is the homomorphism property that makes symbolic execution work. -/
 theorem eval_toSym (ι : InputAssignment) (σ : SymStore) (e : Expr)
-    (hσ : σ.evalAt ι = conStore) :
+    {conStore : ConcreteStore} (hσ : σ.evalAt ι = conStore) :
     (e.toSym σ).eval ι = e.evalConcrete conStore := by
   induction e with
   | lit v => simp [Expr.toSym, SymExpr.eval, Expr.evalConcrete]
@@ -241,7 +237,7 @@ theorem eval_toSym (ι : InputAssignment) (σ : SymStore) (e : Expr)
 /-- Key lemma: lifting a condition through a symbolic store and evaluating
     equals direct concrete evaluation. -/
 theorem eval_toPC (ι : InputAssignment) (σ : SymStore) (c : Cond)
-    (hσ : σ.evalAt ι = conStore) :
+    {conStore : ConcreteStore} (hσ : σ.evalAt ι = conStore) :
     (c.toPC σ).eval ι = c.evalConcrete conStore := by
   induction c with
   | true => simp [Cond.toPC, PathCondition.eval, Cond.evalConcrete]
@@ -262,63 +258,34 @@ theorem eval_toPC (ι : InputAssignment) (σ : SymStore) (c : Cond)
     and the concrete config steps to con', then there exists a symbolic
     successor that represents con'.
 
-    This is the core of King's Theorem 1. -/
+    Forward direction of §5 for one step. -/
 theorem symbolic_step_sound (prog : Program) (sym : SymConfig)
     (ι : InputAssignment) (con con' : ConcreteConfig)
     (hRep : sym.represents ι con)
     (hStep : concreteStep prog con = some con') :
     ∃ sym' ∈ symbolicStep prog sym,
       sym'.represents ι con' := by
-  obtain ⟨hStore, hPC, hLabel⟩ := hRep
-  simp [concreteStep] at hStep
-  simp [symbolicStep]
-  rw [hLabel] at hStep ⊢
-  -- Case split on the statement at the current label
-  match hProg : prog con.label with
-  | none => simp [hProg] at hStep
-  | some .halt => simp [hProg] at hStep
-  | some (.assign x e next) =>
-    simp [hProg] at hStep ⊢
-    refine ⟨⟨Function.update sym.store x (e.toSym sym.store), sym.pc, next⟩,
-            Or.inl rfl, ?_, ?_, ?_⟩
-    · -- store equality
-      obtain ⟨rfl⟩ := hStep
-      ext v
-      simp [SymStore.evalAt, ConcreteStore]
-      by_cases hv : v = x
-      · subst hv
-        simp [Function.update]
-        exact eval_toSym ι sym.store e hStore
-      · simp [Function.update, hv]
-        change (sym.store v).eval ι = con.store v
-        rw [← hStore]
-        rfl
-    · -- path condition
-      obtain ⟨rfl⟩ := hStep
-      exact hPC
-    · -- label
-      obtain ⟨rfl⟩ := hStep
-      rfl
-  | some (.branch c l₁ l₂) =>
-    simp [hProg] at hStep ⊢
-    by_cases hCond : c.evalConcrete con.store
-    · -- true branch
-      simp [hCond] at hStep
-      refine ⟨⟨sym.store, .and sym.pc (c.toPC sym.store), l₁⟩,
-              Or.inl rfl, ?_, ?_, ?_⟩
-      · obtain ⟨rfl⟩ := hStep; exact hStore
-      · simp [PathCondition.eval]
-        rw [eval_toPC ι sym.store c hStore]
-        simp [hPC, hCond]
-      · obtain ⟨rfl⟩ := hStep; rfl
-    · -- false branch
-      simp [hCond] at hStep
-      refine ⟨⟨sym.store, .and sym.pc (.not (c.toPC sym.store)), l₂⟩,
-              Or.inr (Or.inl rfl), ?_, ?_, ?_⟩
-      · obtain ⟨rfl⟩ := hStep; exact hStore
-      · simp [PathCondition.eval]
-        rw [eval_toPC ι sym.store c hStore]
-        simp [hPC, hCond]
-      · obtain ⟨rfl⟩ := hStep; rfl
+  rcases sym with ⟨s, pc, l⟩
+  rcases con with ⟨t, k⟩
+  change s.evalAt ι = t ∧ pc.eval ι = true ∧ l = k at hRep
+  obtain ⟨rfl, hp, rfl⟩ := hRep
+  cases h : prog l with
+  | none => simp [concreteStep, h] at hStep
+  | some a =>
+    cases a with
+    | halt => simp [concreteStep, h] at hStep
+    | assign x e n =>
+      simp [concreteStep, h] at hStep
+      subst con'
+      simp [symbolicStep, h, SymConfig.represents, hp]
+      funext y
+      by_cases hy : y = x
+      · simpa [SymStore.evalAt, write, hy] using eval_toSym ι s e rfl
+      · simp [SymStore.evalAt, write, hy]
+    | branch c a b =>
+      cases hc : c.evalConcrete (s.evalAt ι) <;>
+        simp [concreteStep, h, hc] at hStep <;> subst con' <;>
+        simp [symbolicStep, h, SymConfig.represents, PathCondition.eval, hp,
+          eval_toPC ι s c rfl, hc]
 
 end King1976
