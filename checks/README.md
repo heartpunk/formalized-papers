@@ -53,6 +53,7 @@ nix develop -c bash checks/TCS/run.sh ../ICTAC-DenotSymbEx ../lean4export
 ```
 
 The journal revision has different syntax. Its ten Lean modules and Rocq build are isolated from the conference revision.
+The inventory contains 162 completed results and two axiom statements. The audit rejects dependencies of the comparison proofs on either source associativity axiom.
 
 - `trace_concrete`, `trace_symbolic`, `program_traces`, `program_concrete` and `program_symbolic` relate results for all traces and programs. The operational checks distinguish literal configurations from agreement of path conditions by denotation.
 - `tdl_eval` and `pdl_eval` relate both logics on all formulas. Type comparisons include the weakest preconditions, determinism, loop histories under the original deterministic-body premise, symbolic execution and operational results.

@@ -83,14 +83,14 @@ theorem singleton_inv (x' : X) : Singleton x = Singleton x' ↔ x = x' :=
   ⟨fun h => show Singleton x' x from h ▸ (show Singleton x x from rfl),congrArg Singleton⟩
 theorem set_compose_empty (h : f x = Empty_set) : set_compose f g x = Empty_set := by
   funext v; simp [set_compose,h,Empty_set]
-theorem set_compose_inv (h : set_compose f g x = Singleton z) (i : f x y) :
+theorem set_compose_inv (h : set_compose f g x = Singleton z) (y : Y) (i : f x y) :
     Included (g y) (Singleton z) := by
   intro v j; rw [← h]; exact ⟨y,i,j⟩
 theorem set_compose_inv' (h : set_compose f g x = Singleton z) :
     ∃ u, f x u ∧ Included (g u) (Singleton z) := by
   have k : set_compose f g x z := by rw [h]; rfl
   obtain ⟨u,i,_⟩ := k
-  exact ⟨u,i,set_compose_inv f g x u z h i⟩
+  exact ⟨u,i,set_compose_inv f g x z h u i⟩
 theorem union_unit_r (A : Ensemble X) : Union A Empty_set = A := by funext v; simp [Union,Empty_set]
 theorem union_unit_l (A : Ensemble X) : Union Empty_set A = A := by funext v; simp [Union,Empty_set]
 theorem sub_singleton_set_compose_first (i : sub_singleton (f x)) (j : ∀ u, sub_singleton (g u)) :
