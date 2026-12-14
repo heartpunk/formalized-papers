@@ -26,16 +26,19 @@ The host runs lean4export at `c9f8373f8a37a65c0ed9bfd20480a3d7481a163e` on Lean 
 The script retains the raw export, the input with the two primitive names `Eq` and `Quot` spelled as required by this importer, and the Rocq log in the printed receipt directory.
 It rejects missing requested declarations and skipped imports. The image build depends on external package repositories.
 
-`Port.v` imports proof terms in fail mode. `Compare.v` proves transport of definitions and statements between the authors' code and those imports.
+`Port.v` imports proof terms in fail mode. `Compare.v` and `Auxiliary.v` prove transport of definitions and statements between the authors' code and those imports.
 `Holds` exposes imported strict propositions to Rocq. Conversions use classical logic, functional and ensemble extensionality and the importer's treatment of proof irrelevance.
-Inspect `Print Assumptions` in the log for each result. The import environment reports definitional UIP and unsafe hierarchy for some generated declarations. Lean dependencies include propositional extensionality, quotient soundness and classical choice.
-A successful import checks a proof in that environment. A separate equivalence proof is needed to compare statements. The `checked_` theorems obtain the types from the declarations themselves. Auxiliary lemmas without a named comparison are import-checked only.
+Inspect `Print Assumptions` in the log for each comparison. The import environment reports definitional UIP and unsafe hierarchy for some generated declarations. Lean dependencies include propositional extensionality, quotient soundness and classical choice.
+The comparison proofs relate the source statements to the imported statements under the data conversions. They compare logical content, including premises, without requiring the two proof scripts to take identical steps. For a witness in a subtype, the check compares its value and the defining property.
+
+`inventory.sh` matches the pinned source declarations to `checked_` names, accounting for module prefixes and spelling differences. This is a coverage check. Rocq separately compiles the proofs and the generated `Audit.v`, which prints each comparison and its assumptions. The receipt includes `expected`, `comparisons`, `Audit.v` and `rocq.log`.
 
 ## ICTAC 2023
 
 [Submission](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/4d2136d9920bfe9f0a1a11bb9dd15b3efbb05136) · [archived artifact](https://doi.org/10.5281/zenodo.8096802)
 
 The Lean files mirror the names of the nine source files. Names use lists of bytes with round trips for Rocq strings. `Compat.v` supplies the two old arithmetic lemma names used in SmallStep. The upstream files are unchanged.
+The inventory contains 124 results and five example proofs. The two examples defining programs are checked by `send_example` and `send_loop_example`.
 
 - `send_denot_fun` covers termination and divergence. `all_branches` relates each function and domain pair, including empty domains, by structural induction and finite loop unfolding.
 - `step_correspondence`, `star_correspondence`, `send_acc`, `send_pc` and `feasible_correspondence` cover trace execution. `Sstep_correspondence` and `multi_correspondence` cover direct execution.

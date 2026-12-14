@@ -20,6 +20,7 @@ lean --run Main.lean ICTAC -- "${declarations[@]}" > Lean4.out
 # Importer v0.0.1 registers these two primitives under their Lean 3 names.
 sed -e 's/ #NS 0 Quot$/ #NS 0 quot/' -e 's/ #NS 0 Eq$/ #NS 0 eq/' Lean4.out > Port.out
 test -s Port.out
+source "$root/checks/ICTAC/inventory.sh"
 git hash-object Port.out
 engine=(docker)
 if [[ ${USE_SUDO:-0} == 1 ]]; then engine=(sudo -n docker); fi
@@ -30,8 +31,9 @@ if [[ -n ${CGROUP_PARENT:-} ]]; then opts+=(--cgroup-parent "$CGROUP_PARENT"); f
 "${engine[@]}" run --rm --cpus 2 --memory 3g --memory-swap 3g --pids-limit 128 --cap-drop ALL --network none \
   "${opts[@]}" -v "$work:/input:ro" -v "$root/checks/ICTAC:/checks:ro" -w /tmp/test \
   "$image" bash -ec '
+  set -o pipefail
   eval "$(opam env)"
-  cp -r /input/upstream /input/Port.out /checks/*.v .
+  cp -r /input/upstream /input/Port.out /input/Audit.v /checks/*.v .
   rocq c Port.v
   for f in Expr Syntax Maps Limits BigStep; do rocq c -w -deprecated -Q upstream BigStepSymbEx upstream/$f.v; done
   rocq c Compat.v
@@ -40,6 +42,9 @@ if [[ -n ${CGROUP_PARENT:-} ]]; then opts+=(--cgroup-parent "$CGROUP_PARENT"); f
   rocq c -w -deprecated -Q upstream BigStepSymbEx upstream/Direct.v
   rocq c -w -deprecated -Q upstream BigStepSymbEx upstream/BigStepExamples.v
   rocq c -Q upstream BigStepSymbEx Compare.v
+  rocq c -Q upstream BigStepSymbEx Auxiliary.v
+  rocq c -Q upstream BigStepSymbEx Audit.v | tee /tmp/comparisons.log
+  if grep -E "^(.*\.)?(BAnd_assoc|Prg_assoc) :" /tmp/comparisons.log; then exit 1; fi
   cat /sys/fs/cgroup/memory.events
   ' 2>&1 | tee rocq.log
 if grep -E '^(Skipped|Skipping|Error:)' rocq.log; then exit 1; fi

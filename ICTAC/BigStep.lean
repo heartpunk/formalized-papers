@@ -190,7 +190,7 @@ theorem denot_while1__S (h : denot__S p (F,A)) :
       (Intersection A (inverse_image F (Complement (denot__B b))))) :=
   Union_Fam.Fam_intro (i := 1) ⟨id, Complement (denot__B b), F, A, rfl, h, rfl, rfl⟩
 
-theorem denot_while__S (h : denot__S p (F,A)) (k : denot__S (SWhile b p) (G,B)) :
+theorem denot_while__S (F : Valuation → Valuation) (A : Ensemble Valuation) (G : Valuation → Valuation) (B : Ensemble Valuation) (h : denot__S p (F,A)) (k : denot__S (SWhile b p) (G,B)) :
     denot__S (SWhile b p) (fun v => G (F v), Intersection (denot__B b)
       (Intersection A (inverse_image F B))) := by
   rw [denot__S] at k ⊢
@@ -215,7 +215,7 @@ theorem loop_complete (i : Nat) (p : Stmt) (g : Bexpr) (v w : Valuation)
       | zero => contradiction
       | succ j =>
         obtain ⟨G,C,hG,e,hC⟩ := ih j (Nat.lt_succ_self j) (F v) tail
-        exact ⟨_,_,denot_while__S g p F G B C hF hG, e, he,hB,hC⟩
+        exact ⟨_,_,denot_while__S g p F B G C hF hG, e, he,hB,hC⟩
 
 theorem complete (p : Stmt) (v w : Valuation) (h : denot_fun p v = some w) :
     ∃ F B, denot__S p (F,B) ∧ F v = w ∧ B v := by
