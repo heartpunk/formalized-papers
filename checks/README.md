@@ -43,3 +43,18 @@ The inventory contains 124 results and five example proofs. The two examples def
 - `send_denot_fun` covers termination and divergence. `all_branches` relates each function and domain pair, including empty domains, by structural induction and finite loop unfolding.
 - `step_correspondence`, `star_correspondence`, `send_acc`, `send_pc` and `feasible_correspondence` cover trace execution. `Sstep_correspondence` and `multi_correspondence` cover direct execution.
 - The type comparisons include both main theorems, both directions of Proposition 1, the direct corollaries and the explicit disjointness premise of partial functionality. The limit construction extracts a value after proving unique existence.
+
+## TCS 2025
+
+[Journal revision](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/dc73cccea813a53b40717a48d5f77c72298d87e2) · [archived artifact](https://doi.org/10.5281/zenodo.14698419)
+
+```sh
+nix develop -c bash checks/TCS/run.sh ../ICTAC-DenotSymbEx ../lean4export
+```
+
+The journal revision has different syntax. Its ten Lean modules and Rocq build are isolated from the conference revision.
+
+- `trace_concrete`, `trace_symbolic`, `program_traces`, `program_concrete` and `program_symbolic` relate results for all traces and programs. The operational checks distinguish literal configurations from agreement of path conditions by denotation.
+- `tdl_eval` and `pdl_eval` relate both logics on all formulas. Type comparisons include the weakest preconditions, determinism, loop histories under the original deterministic-body premise, symbolic execution and operational results.
+- [Expr.v](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Expr.v#L35-L36) and [Syntax.v](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Syntax.v#L38) assume associativity as equality of raw trees. Distinct nestings have different constructors in their subtrees. Lean names both propositions and passes the premises explicitly. The checks relate each premise and the corresponding result separately, without using either axiom to establish equivalence. In particular `while_T` takes program associativity and `completeness` takes conjunction associativity.
+- [Operational.v](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Operational.v#L223-L238) aborts `SE_canonical_step`. Only the proved direction `canonical_SE_step` is ported.
