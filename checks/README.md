@@ -1,0 +1,42 @@
+# LF Lean checks
+
+Run from the repository root with Lean 4.36.0, Bash 4+, Docker, Git and tar.
+The first argument is a clone of [the authors' development](https://github.com/Aqissiaq/ICTAC-DenotSymbEx).
+The second is [lean4export](https://github.com/leanprover/lean4export).
+The scripts read pinned Git objects, independent of either checkout's working tree.
+
+```sh
+nix develop -c lake build
+nix develop -c bash checks/ICTAC/run.sh ../ICTAC-DenotSymbEx ../lean4export
+```
+
+Set `USE_SUDO=1` for passwordless sudo Docker and `CGROUP_PARENT` for a Docker cgroup parent if needed.
+The isolated container has two CPUs, 3 GiB of memory, no swap and no network.
+To recreate the local image from [LF Lean](https://github.com/theorem-labs/lf-lean/tree/2c0d52ee93e808c9e09fb6852b43fe080adef8bb) when it is absent, use a fresh directory.
+
+```sh
+context=$(mktemp -d)
+git -C ../lf-lean archive 2c0d52ee93e808c9e09fb6852b43fe080adef8bb | tar -C "$context" -xf -
+patch -d "$context" -p1 < checks/image.patch
+docker build -t lf-lean:papers-2c0d52e "$context"
+```
+
+The patch pins rocq-lean-import 0.0.1, a compatible Dune range and the image's bootstrap Lean version.
+The host runs lean4export at `c9f8373f8a37a65c0ed9bfd20480a3d7481a163e` on Lean 4.36.0.
+The script retains the raw export, the input with the two primitive names `Eq` and `Quot` spelled as required by this importer, and the Rocq log in the printed receipt directory.
+It rejects missing requested declarations and skipped imports. The image build depends on external package repositories.
+
+`Port.v` imports proof terms in fail mode. `Compare.v` proves transport of definitions and statements between the authors' code and those imports.
+`Holds` exposes imported strict propositions to Rocq. Conversions use classical logic, functional and ensemble extensionality and the importer's treatment of proof irrelevance.
+Inspect `Print Assumptions` in the log for each result. The import environment reports definitional UIP and unsafe hierarchy for some generated declarations. Lean dependencies include propositional extensionality, quotient soundness and classical choice.
+A successful import checks a proof in that environment. A separate equivalence proof is needed to compare statements. The `checked_` theorems obtain the types from the declarations themselves. Auxiliary lemmas without a named comparison are import-checked only.
+
+## ICTAC 2023
+
+[Submission](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/4d2136d9920bfe9f0a1a11bb9dd15b3efbb05136) · [archived artifact](https://doi.org/10.5281/zenodo.8096802)
+
+The Lean files mirror the names of the nine source files. Names use lists of bytes with round trips for Rocq strings. `Compat.v` supplies the two old arithmetic lemma names used in SmallStep. The upstream files are unchanged.
+
+- `send_denot_fun` covers termination and divergence. `all_branches` relates each function and domain pair, including empty domains, by structural induction and finite loop unfolding.
+- `step_correspondence`, `star_correspondence`, `send_acc`, `send_pc` and `feasible_correspondence` cover trace execution. `Sstep_correspondence` and `multi_correspondence` cover direct execution.
+- The type comparisons include both main theorems, both directions of Proposition 1, the direct corollaries and the explicit disjointness premise of partial functionality. The limit construction extracts a value after proving unique existence.
