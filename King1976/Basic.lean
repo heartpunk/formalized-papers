@@ -288,4 +288,107 @@ theorem symbolic_step_sound (prog : Program) (sym : SymConfig)
         simp [symbolicStep, h, SymConfig.represents, PathCondition.eval, hp,
           eval_toPC ι s c rfl, hc]
 
+/-! ## Feasible paths (§4) and commutativity (§5)
+
+The raw successor list keeps both guards. A tree edge requires a witness
+for the child's condition. On a forced branch the added conjunct is
+redundant, so conditions are understood extensionally. -/
+
+def instantiate (i : InputAssignment) (s : SymConfig) : ConcreteConfig :=
+  ⟨s.store.evalAt i, s.label⟩
+
+theorem step_exact (p : Program) (s t : SymConfig) (i : InputAssignment)
+    (h : t ∈ symbolicStep p s) (ht : t.pc.eval i = true) :
+    s.pc.eval i = true ∧ concreteStep p (instantiate i s) = some (instantiate i t) ∧
+    ∀ u ∈ symbolicStep p s, u.pc.eval i = true → u = t := by
+  cases hp : p s.label with
+  | none => simp [symbolicStep, hp] at h
+  | some a =>
+    cases a with
+    | halt => simp [symbolicStep, hp] at h
+    | assign x e n =>
+      simp [symbolicStep, hp] at h
+      subst t
+      simp [instantiate, concreteStep, symbolicStep, hp, ht]
+      funext y
+      by_cases hy : y = x
+      · simpa [write, SymStore.evalAt, hy] using (eval_toSym i s.store e rfl).symm
+      · simp [write, SymStore.evalAt, hy]
+    | branch c a b =>
+      simp [symbolicStep, hp] at h
+      rcases h with rfl | rfl <;>
+        simp [PathCondition.eval, eval_toPC i s.store c rfl] at ht <;>
+        simp [instantiate, concreteStep, symbolicStep, hp, PathCondition.eval,
+          eval_toPC i s.store c rfl, ht.1, ht.2]
+
+inductive Leaf (p : Program) : SymConfig → List SymConfig → SymConfig → Prop
+  | halt {s} : p s.label = some .halt → (∃ i, s.pc.eval i = true) → Leaf p s [] s
+  | step {s t xs z} : t ∈ symbolicStep p s → Leaf p t xs z → Leaf p s (t :: xs) z
+
+inductive Run (p : Program) : ConcreteConfig → List ConcreteConfig → ConcreteConfig → Prop
+  | halt {s} : p s.label = some .halt → Run p s [] s
+  | step {s t xs z} : concreteStep p s = some t → Run p t xs z → Run p s (t :: xs) z
+
+variable {p : Program} {s z : SymConfig} {xs : List SymConfig}
+
+theorem Leaf.realize (h : Leaf p s xs z) (i : InputAssignment) (hz : z.pc.eval i = true) :
+    s.pc.eval i = true ∧
+    Run p (instantiate i s) (xs.map (instantiate i)) (instantiate i z) := by
+  induction h with
+  | halt hp _ => exact ⟨hz, .halt hp⟩
+  | step he _ ih =>
+    obtain ⟨ht, hr⟩ := ih hz
+    obtain ⟨hs, hc, _⟩ := step_exact _ _ _ i he ht
+    exact ⟨hs, .step hc hr⟩
+
+theorem Leaf.witness (h : Leaf p s xs z) :
+    ∃ i, Run p (instantiate i s) (xs.map (instantiate i)) (instantiate i z) ∧
+      z.pc.eval i = true := by
+  have : ∃ i, z.pc.eval i = true := by
+    induction h with
+    | halt _ h => exact h
+    | step _ _ ih => exact ih
+  obtain ⟨i, hi⟩ := this
+  exact ⟨i, (h.realize i hi).2, hi⟩
+
+theorem Leaf.unique {ys w} (h : Leaf p s xs z) (g : Leaf p s ys w)
+    (i : InputAssignment) (hz : z.pc.eval i = true) (hw : w.pc.eval i = true) :
+    xs = ys ∧ z = w := by
+  induction h generalizing ys w with
+  | halt hp _ =>
+    cases g with
+    | halt => exact ⟨rfl, rfl⟩
+    | step he _ => simp [symbolicStep, hp] at he
+  | step he tail ih =>
+    cases g with
+    | halt hp _ => simp [symbolicStep, hp] at he
+    | step hf rest =>
+      have eq := (step_exact _ _ _ i he (tail.realize i hz).1).2.2 _ hf (rest.realize i hw).1
+      subst_vars
+      obtain ⟨rfl, rfl⟩ := ih rest hz hw
+      exact ⟨rfl, rfl⟩
+
+theorem commutativity (entry : Label) (i : InputAssignment) (cs : List ConcreteConfig)
+    (out : ConcreteConfig) :
+    Run p ⟨i, entry⟩ cs out ↔
+      ∃ ts u, Leaf p (.init entry) ts u ∧ u.pc.eval i = true ∧
+        ts.map (instantiate i) = cs ∧ instantiate i u = out := by
+  suffices lift : ∀ {c cs out}, Run p c cs out → ∀ s : SymConfig, s.represents i c →
+      ∃ ts u, Leaf p s ts u ∧ u.pc.eval i = true ∧
+        ts.map (instantiate i) = cs ∧ instantiate i u = out by
+    constructor
+    · exact fun h => lift h _ ⟨rfl, rfl, rfl⟩
+    · rintro ⟨ts, u, h, hu, rfl, rfl⟩
+      exact (h.realize i hu).2
+  intro c cs out h
+  induction h with
+  | halt hp =>
+    rintro s ⟨hs, hv, hl⟩
+    exact ⟨[], s, .halt (hl.symm ▸ hp) ⟨i, hv⟩, hv, rfl, by simp [instantiate, hs, hl]⟩
+  | step he _ ih =>
+    intro s hr
+    obtain ⟨t, ht, hr'⟩ := symbolic_step_sound p s i _ _ hr he
+    obtain ⟨ts, u, h, hu, rfl, rfl⟩ := ih t hr'
+    exact ⟨t :: ts, u, .step ht h, hu, by simp [instantiate, hr'.1, hr'.2.2], rfl⟩
+
 end King1976
