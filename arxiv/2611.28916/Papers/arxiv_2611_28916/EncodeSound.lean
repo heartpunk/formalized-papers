@@ -49,7 +49,7 @@ theorem select_exact {d : String} (bs : List Arm)
 
 /-- The side condition collection for a vector is exactly the dynamic rank check. -/
 theorem actuals_checked (xs : List Item)
-    (h : ∀ x ∈ xs, Exact D A ρ x.2.2 (eval D θ x.1)) :
+    (h : ∀ x ∈ xs, Visit D θ (xs.map Prod.fst) x.1 → Exact D A ρ x.2.2 (eval D θ x.1)) :
     (xs.map arg).mapM (fun p => (p.out D A ρ).read) =
       (open Classical in do
         let vs ← (xs.map Prod.fst).mapM (eval D θ)
@@ -113,7 +113,15 @@ theorem local_result (hd : Good D) (hm : AgreesOn D A θ e) (ht : Models D T θ)
     · exact (unary_agree op hx.2).2
   | @bin T e f p q op _ _ _ _ ih ik =>
     have hx := ih (hm.restrict .left) ht hl he
-    have hy := ik (hm.restrict .right) ht hl he
+    by_cases fails : eval D θ e = none
+    · rw [eval, fails]
+      constructor
+      · rw [Packet.out, Out.read_partial, hx.cast, fails]
+        rfl
+      · intro v bad
+        contradiction
+    obtain ⟨_, ok⟩ := Option.ne_none_iff_exists'.mp fails
+    have hy := ik (hm.restrict (.right ok)) ht hl he
     rw [eval]
     constructor
     · rw [Packet.out, Out.read_partial, hx.cast, hy.cast]
@@ -144,8 +152,8 @@ theorem local_result (hd : Good D) (hm : AgreesOn D A θ e) (ht : Models D T θ)
     · rw [Packet.out]; exact Out.read_truth false
     · intro v eq; cases eq; exact .bool
   | @app T f t xs decl _ _ ih =>
-    have hx := actuals_checked xs (fun x h =>
-      ih x h (hm.restrict (.app (List.mem_map_of_mem h))) ht hl he)
+    have hx := actuals_checked xs (fun x h visit =>
+      ih x h (hm.restrict (.app decl visit)) ht hl he)
     rw [eval, decl]
     constructor
     · rw [Packet.out, hx]
@@ -163,8 +171,8 @@ theorem local_result (hd : Good D) (hm : AgreesOn D A θ e) (ht : Models D T θ)
       next h => exact hd.call _ _ _ _ _ decl h hx
       next => contradiction
   | @ctor T c d xs decl _ _ ih =>
-    have hx := actuals_checked xs (fun x h =>
-      ih x h (hm.restrict (.ctor (List.mem_map_of_mem h))) ht hl he)
+    have hx := actuals_checked xs (fun x h visit =>
+      ih x h (hm.restrict (.ctor decl visit)) ht hl he)
     rw [eval, decl]
     constructor
     · rw [Packet.out, Out.read_partial, hx]
@@ -183,8 +191,8 @@ theorem local_result (hd : Good D) (hm : AgreesOn D A θ e) (ht : Models D T θ)
       next => contradiction
   | list xs _ ih =>
     constructor
-    · rw [eval, Packet.out, Out.read_partial, items xs (fun x h =>
-        ih x h (hm.restrict (.list (List.mem_map_of_mem h))) ht hl he)]
+    · rw [eval, Packet.out, Out.read_partial, items xs (fun x h visit =>
+        ih x h (hm.restrict (.list visit)) ht hl he)]
       cases (xs.map Prod.fst).mapM (eval D θ) <;> rfl
     · intro v hv
       rw [eval] at hv

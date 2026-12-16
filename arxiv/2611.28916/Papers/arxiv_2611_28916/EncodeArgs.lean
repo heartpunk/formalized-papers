@@ -17,6 +17,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 public import Papers.arxiv_2611_28916.EncodeOps
 
+public import Papers.arxiv_2611_28916.EncodeUses
+
 public section
 
 namespace Papers.arxiv_2611_28916.Enc
@@ -25,7 +27,8 @@ variable {D : Decl} {A : Model} {θ : Env} {ρ : Valuation} {T : Ctx}
 
 /-- Cast each actual argument to the formal sort, accumulating all tests. -/
 theorem actuals (xs : List Item)
-    (h : ∀ x ∈ xs, Exact D A ρ x.2.2 (eval D θ x.1)) (vs : List V) :
+    (h : ∀ x ∈ xs, Visit D θ (xs.map Prod.fst) x.1 → Exact D A ρ x.2.2 (eval D θ x.1))
+    (vs : List V) :
     (xs.map arg).mapM (fun p => (p.out D A ρ).read) = some vs ↔
       (xs.map Prod.fst).mapM (eval D θ) = some vs ∧ Args D vs (xs.map (·.2.1)) := by
   induction xs generalizing vs with
@@ -34,30 +37,33 @@ theorem actuals (xs : List Item)
     | nil => exact iff_of_true rfl ⟨rfl, .nil⟩
     | cons => simp
   | cons x xs ih =>
-    have hx := h x (.head _)
-    have rest := ih (fun a ha => h a (.tail _ ha))
+    have hx := h x (.head _) .head
+    have rest {v} (ev : eval D θ x.1 = some v) :=
+      ih (fun a ha visit => h a (.tail _ ha) (.tail ev visit))
     simp only [List.map_cons, arg, List.mapM_cons, Bind.bind, Pure.pure,
       Option.bind_eq_some_iff, Option.some.injEq]
     rw [hx.cast]
     constructor
     · rintro ⟨v, hv, vs, hs, rfl⟩
       obtain ⟨ev, tv⟩ := project_some.mp hv
-      obtain ⟨es, ts⟩ := (rest vs).mp hs
+      obtain ⟨es, ts⟩ := (rest ev vs).mp hs
       exact ⟨⟨v, ev, vs, es, rfl⟩, .cons tv ts⟩
     · rintro ⟨⟨v, hv, vs, hs, rfl⟩, ty⟩
       cases ty with
-      | cons tv ts => exact ⟨v, project_some.mpr ⟨hv, tv⟩, vs, (rest vs).mpr ⟨hs, ts⟩, rfl⟩
+      | cons tv ts => exact ⟨v, project_some.mpr ⟨hv, tv⟩, vs, (rest hv vs).mpr ⟨hs, ts⟩, rfl⟩
 
 /-- Wrapper coercions in list construction leave the normalized payloads intact. -/
 theorem items (xs : List (Expr × Packet))
-    (h : ∀ x ∈ xs, Exact D A ρ x.2 (eval D θ x.1)) :
+    (h : ∀ x ∈ xs, Visit D θ (xs.map Prod.fst) x.1 → Exact D A ρ x.2 (eval D θ x.1)) :
     (xs.map (fun x => asTy x.2 .dyn)).mapM (fun p => (p.out D A ρ).read) =
       (xs.map Prod.fst).mapM (eval D θ) := by
   induction xs with
   | nil => rfl
   | cons x xs ih =>
-    simp only [List.map_cons, List.mapM_cons, (h x (.head _)).wrap,
-      ih (fun a ha => h a (.tail _ ha))]
+    simp only [List.map_cons, List.mapM_cons, (h x (.head _) .head).wrap]
+    cases hx : eval D θ x.1 with
+    | none => rfl
+    | some v => rw [ih (fun a ha visit => h a (.tail _ ha) (.tail hx visit))]
 
 /-- An admissible call agrees with the source denotation. If the call is
 inadmissible, no choice of the fallback value can supply a witness. -/

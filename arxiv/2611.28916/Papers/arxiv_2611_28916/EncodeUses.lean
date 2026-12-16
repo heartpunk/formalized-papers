@@ -25,19 +25,27 @@ inductive Chosen (θ : Env) (v : V) : List (Pattern × Expr) → Env → Expr �
   | skip {p e bs η u} : Pattern.bind p θ v = none → Chosen θ v bs η u →
       Chosen θ v ((p, e) :: bs) η u
 
+/-- The argument is reached before the first failure, including that failure. -/
+inductive Visit (D : Decl) (θ : Env) : List Expr → Expr → Prop where
+  | head {x xs} : Visit D θ (x :: xs) x
+  | tail {x xs e v} : eval D θ x = some v → Visit D θ xs e → Visit D θ (x :: xs) e
+
 /-- Direct dependencies of an expression on the logical function environment.
-Ordinary operands contribute their dependencies, including a potentially failing
+Only evaluated operands contribute dependencies, including a potentially failing
 operand of a test. Only the selected arm of a match contributes dependencies. -/
 inductive Uses (D : Decl) : Env → Expr → String → List V → Prop where
   | call {θ f es vs} : es.mapM (eval D θ) = some vs → Uses D θ (.app f es) f vs
   | un {θ op e f vs} : Uses D θ e f vs → Uses D θ (.un op e) f vs
   | left {θ op e a f vs} : Uses D θ e f vs → Uses D θ (.bin op e a) f vs
-  | right {θ op e a f vs} : Uses D θ a f vs → Uses D θ (.bin op e a) f vs
+  | right {θ op e a f vs v} : eval D θ e = some v →
+      Uses D θ a f vs → Uses D θ (.bin op e a) f vs
   | test {θ e t f vs} : Uses D θ e f vs → Uses D θ (.test e t) f vs
   | tester {θ e c f vs} : Uses D θ e f vs → Uses D θ (.isCtor e c) f vs
-  | app {θ g es e f vs} : e ∈ es → Uses D θ e f vs → Uses D θ (.app g es) f vs
-  | ctor {θ c es e f vs} : e ∈ es → Uses D θ e f vs → Uses D θ (.ctor c es) f vs
-  | list {θ es e f vs} : e ∈ es → Uses D θ e f vs → Uses D θ (.list es) f vs
+  | app {θ g es e f vs ts t} : D.func g = some (ts, t) →
+      Visit D θ es e → Uses D θ e f vs → Uses D θ (.app g es) f vs
+  | ctor {θ c es e f vs ts d} : D.ctor c = some (ts, d) →
+      Visit D θ es e → Uses D θ e f vs → Uses D θ (.ctor c es) f vs
+  | list {θ es e f vs} : Visit D θ es e → Uses D θ e f vs → Uses D θ (.list es) f vs
   | scrut {θ e d bs f vs} : Uses D θ e f vs → Uses D θ (.matchE e d bs) f vs
   | arm {θ e d bs f vs v η a} : eval D θ e = some v → HasType D v (.adt d) →
       Chosen θ v bs η a → Uses D η a f vs → Uses D θ (.matchE e d bs) f vs

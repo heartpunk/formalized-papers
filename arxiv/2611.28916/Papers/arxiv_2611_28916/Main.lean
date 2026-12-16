@@ -17,7 +17,7 @@ public import Papers.arxiv_2611_28916.Division
 public import Papers.arxiv_2611_28916.EncodeArithmetic
 public import Papers.arxiv_2611_28916.EncodeCasts
 public import Papers.arxiv_2611_28916.EncodeNative
-public import Papers.arxiv_2611_28916.EquationQuery
+public import Papers.arxiv_2611_28916.Source
 public import Papers.arxiv_2611_28916.ExampleInsert
 public import Papers.arxiv_2611_28916.ExampleList
 public import Papers.arxiv_2611_28916.Folded
