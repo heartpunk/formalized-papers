@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT"]
 
 [leanOptions]
 autoImplicit = false
@@ -55,3 +55,9 @@ name = "DerivativeGuided"
 srcDir = "journals/derivative-guided-symbolic-execution"
 roots = []
 globs = ["Papers.derivative_guided_symbolic_execution.+"]
+
+[[lean_lib]]
+name = "CSEtoSMT"
+srcDir = "arxiv/2611.28916"
+roots = []
+globs = ["Papers.arxiv_2611_28916.+"]
