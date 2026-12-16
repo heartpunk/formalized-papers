@@ -92,5 +92,6 @@ in {
     ifm = leanCheck { name = "IFM"; targets = "IFM TCS.Maps"; };
     king = leanCheck { name = "King1976"; report = "King"; };
     katamaran = leanCheck { name = "Katamaran"; };
+    cse2024 = leanCheck { name = "CSE2024"; };
   };
 }
