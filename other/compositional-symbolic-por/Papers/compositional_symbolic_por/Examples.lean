@@ -94,6 +94,27 @@ theorem literal_no_target : ¬ Run SStep literalProgram .empty .skip target := b
   have bad : target ∉ Search.terminals 6 literalProgram .empty := by decide
   exact bad (Search.terminals_complete (by rfl : Search.bounded 6 literalProgram .empty = true) h)
 
+/-- The actual false-branch trace retains the uppercase guard and assignment. -/
+@[expose] def literalTarget : Sym :=
+  .snoc (.snoc (pair wx wy) (.test (.neg (.le (.var "X") (.num 1))))) (.write ⟨"Y", .num 3⟩)
+
+/-- The literal guard still depends on the initial X, despite the assignment to x. -/
+theorem literal_run (v : Val) :
+    Run SStep literalProgram .empty .skip literalTarget ∧
+    (Feasible v literalTarget ↔ Guard.eval v (.le (.var "X") (.num 1)) = false) := by
+  constructor
+  · exact Search.terminals_sound
+      (by decide : literalTarget ∈ Search.terminals 6 literalProgram .empty)
+  · change Feasible v (.snoc (pair wx wy) (.test (.neg (.le (.var "X") (.num 1))))) ↔ _
+    rw [feasible_neg]
+    exact ⟨fun h => h.2, fun h => ⟨rfl, h⟩⟩
+
+/-- The unrelated final display also fails for the literal program. -/
+theorem literal_no_last : ¬ Run SStep literalProgram .empty .skip lastDisplay := by
+  intro h
+  have bad : lastDisplay ∉ Search.terminals 6 literalProgram .empty := by decide
+  exact bad (Search.terminals_complete (by rfl : Search.bounded 6 literalProgram .empty = true) h)
+
 /-- All distinct symbolic traces of terminating executions of this program. -/
 @[expose] def outcomes : List Sym := (Search.terminals 6 program .empty).eraseDups
 
