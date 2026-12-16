@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "derivative-guided-symbolic-execution"
+  description: "Lean 4 formalization of \"Derivative-Guided Symbolic Execution\" (derivative-guided-symbolic-execution)."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Derivative-Guided Symbolic Execution"
+    authors:
+      - "Yongwei Yuan"
+      - "Zhe Zhou"
+      - "Julia Belyakova"
+      - "Suresh Jagannathan"
+    id: "derivative-guided-symbolic-execution"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2025
+    url: "https://www.cs.purdue.edu/homes/suresh/papers/popl25.pdf"
+    source_category: "journals"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"

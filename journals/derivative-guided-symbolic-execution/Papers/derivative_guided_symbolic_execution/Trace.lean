@@ -1,0 +1,183 @@
+module
+
+/- Source paper attribution (adapted work):
+Yongwei Yuan, Zhe Zhou, Julia Belyakova and Suresh Jagannathan,
+“Derivative-Guided Symbolic Execution”, Proc. ACM Program. Lang. 9, POPL,
+article 50 (2025). https://doi.org/10.1145/3704886
+The source is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+and provided without warranties. This AI-assisted Lean adaptation formalizes the
+mathematical semantics and proofs. No endorsement by the authors is implied.
+See README.md for attribution and notices.
+-/
+
+/-
+Copyright (c) 2026 Sophie Smithburg (heartpunk)
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+
+public import Papers.derivative_guided_symbolic_execution.Regular
+
+public section
+
+namespace Papers.derivative_guided_symbolic_execution
+
+/-! ## §§5–6. Symbolic traces, residuality and intersection -/
+
+/-- A symbolic trace, modulo associativity and units of concatenation. -/
+abbrev Path (W E : Type) := List (Lit W E)
+
+variable {W E : Type}
+
+/-- A concrete word matches its sequence of event qualifiers at a single valuation. -/
+@[expose] def Accept : Path W E → W → List E → Prop
+  | [], _, w => w = []
+  | _ :: _, _, [] => False
+  | l :: p, σ, e :: w => l σ e ∧ Accept p σ w
+
+variable {p q : Path W E} {σ : W} {w : List E}
+
+/-- All represented words have the same length, even under different valuations. -/
+theorem Accept.length (h : Accept p σ w) : p.length = w.length := by
+  induction p generalizing w with
+  | nil => cases h; rfl
+  | cons l p ih =>
+    cases w with
+    | nil => cases h
+    | cons e w => exact congrArg Nat.succ (ih h.2)
+
+/-- Symbolic concatenation denotes language concatenation. -/
+theorem accept_append :
+    Accept (p ++ q) σ w ↔ SeqLang (Accept p σ) (Accept q σ) w := by
+  induction p generalizing w with
+  | nil =>
+    constructor
+    · exact fun h => ⟨[], w, rfl, rfl, h⟩
+    · rintro ⟨a, b, rfl, ha, hb⟩
+      cases ha
+      exact hb
+  | cons l p ih =>
+    cases w with
+    | nil =>
+      constructor
+      · intro h; cases h
+      · rintro ⟨a, b, h, ha, hb⟩
+        cases a with
+        | nil => cases ha
+        | cons => cases h
+    | cons e w =>
+      rw [List.cons_append, Accept, ih, SeqLang.uncons]
+      simp [Accept, SeqLang, and_left_comm, and_comm, exists_and_left]
+
+/-- Append two accepted words, preserving their valuation. -/
+theorem Accept.append {u : List E} (h : Accept p σ w) (k : Accept q σ u) :
+    Accept (p ++ q) σ (w ++ u) :=
+  accept_append.mpr ⟨w, u, rfl, h, k⟩
+
+/-- Pairwise conjunction, used only for compatible lengths. -/
+@[expose] def intersect (p q : Path W E) : Path W E :=
+  List.zipWith (fun l k σ e => l σ e ∧ k σ e) p q
+
+/-- The premise of DAdmit or DAppend specifying its exact trace conjunction. -/
+@[expose] def Conj (p q t : Path W E) : Prop :=
+  ∀ σ w, Accept t σ w ↔ Accept p σ w ∧ Accept q σ w
+
+/-- Section 6, last equations. Pairwise event conjunction computes trace conjunction. -/
+theorem intersect_correct (h : p.length = q.length) : Conj p q (intersect p q) := by
+  intro σ w
+  induction p generalizing q w with
+  | nil =>
+    cases q <;> simp_all [Accept, intersect]
+  | cons l p ih =>
+    cases q with
+    | nil => cases h
+    | cons k q =>
+      cases w with
+      | nil => simp [intersect, Accept]
+      | cons e w =>
+        have eq := ih (q := q) (Nat.succ.inj h) w
+        simp only [intersect, List.zipWith_cons_cons, Accept] at eq ⊢
+        rw [eq]
+        exact ⟨fun ⟨⟨a, b⟩, c, d⟩ => ⟨⟨a, c⟩, b, d⟩,
+          fun ⟨⟨a, c⟩, b, d⟩ => ⟨⟨a, b⟩, c, d⟩⟩
+
+/-- Definition 5.1 specialized to a symbolic trace on the left. -/
+@[expose] def Sub (p : Path W E) (r : RE W E) : Prop :=
+  ∀ σ w, Accept p σ w → r.lang σ w
+
+/-- Definition 4.2 for the derivative semantics. -/
+@[expose] def Reachable (φ : W → Prop) (p : Path W E) : Prop :=
+  ∃ σ w, φ σ ∧ Accept p σ w
+
+/-- Definition 5.5. Equality of derivatives is equality of residual languages.
+The relation does not prescribe the result at valuations where the path has no model. -/
+@[expose] def Derivative (p : Path W E) (r t : RE W E) : Prop :=
+  ∀ σ w, Accept p σ w → ∀ u, t.lang σ u ↔ r.lang σ (w ++ u)
+
+/-- Definition 5.4. A prefix must have a uniform symbolic derivative. -/
+@[expose] def IsPrefix (p : Path W E) (r : RE W E) : Prop :=
+  ∃ t, Derivative p r t
+
+namespace Derivative
+
+variable {r s t : RE W E}
+
+/-- Equivalence with Definition 5.5 phrased with concrete derivatives. -/
+theorem quotients :
+    Derivative p r t ↔
+      ∀ σ w, Accept p σ w → ∀ u, t.lang σ u ↔ (RE.deriv σ w r).lang σ u := by
+  simp only [Derivative, RE.deriv_correct]
+
+/-- Empty prefix. -/
+theorem eps (r : RE W E) : Derivative [] r r := by
+  intro σ w h
+  cases h
+  exact fun _ => Iff.rfl
+
+/-- Concatenated prefixes compose left quotients. -/
+theorem append (d : Derivative p r s) (f : Derivative q s t) :
+    Derivative (p ++ q) r t := by
+  intro σ w h u
+  obtain ⟨a, b, rfl, ha, hb⟩ := accept_append.mp h
+  rw [f σ b hb, d σ a ha, List.append_assoc]
+
+/-- Restricting the set of represented traces preserves the derivative. -/
+theorem restrict (d : Derivative p r t) (h : ∀ σ w, Accept q σ w → Accept p σ w) :
+    Derivative q r t :=
+  fun σ w hw => d σ w (h σ w hw)
+
+/-- Corollary 5.6. Residuality holds without a feasibility premise. -/
+theorem residual (d : Derivative p r t) {u : List E} (h : Accept p σ w)
+    (k : t.lang σ u) : r.lang σ (w ++ u) :=
+  (d σ w h u).mp k
+
+/-- All realizations of a prefix have the same acceptance bit. -/
+theorem test (d : Derivative p r t) (h : Accept p σ w) :
+    t.nu = true ↔ r.lang σ w := by
+  rw [RE.nullable _ σ, d σ w h, List.append_nil]
+
+/-- Corrected Corollary 5.8 with an explicit witness for the reverse directions. -/
+theorem nullable_iff (d : Derivative p r t) (h : Accept p σ w) :
+    (Sub p r ↔ t.nu = true) ∧ (Sub p r.neg ↔ ¬ t.nu = true) := by
+  constructor
+  · exact ⟨fun k => (d.test h).mpr (k _ _ h), fun k _ _ l => (d.test l).mp k⟩
+  · exact ⟨fun k b => k _ _ h ((d.test h).mp b), fun k _ _ l b => k ((d.test l).mpr b)⟩
+
+end Derivative
+
+/-- Page 23. Length of a shortest prefix leading to the empty residual, when one exists. -/
+@[expose] def DistToDead (r : RE W E) (n : Nat) : Prop :=
+  (∃ p, Derivative p r .zero ∧ p.length = n) ∧
+    ∀ q, Derivative q r .zero → n ≤ q.length
+
+/-- Corollary 5.8 as printed fails for the legal event ⊥. Both inclusions hold. -/
+theorem empty_prefix :
+    ∃ (p : Path Unit Unit) (r t : RE Unit Unit),
+      Derivative p r t ∧ Sub p r ∧ Sub p r.neg ∧ ¬ t.nu = true := by
+  let p : Path Unit Unit := [fun _ _ => False]
+  have h : ∀ σ w, ¬ Accept p σ w := by
+    intro σ w
+    cases w <;> simp [p, Accept]
+  exact ⟨p, .zero, .zero, fun σ w a => (h σ w a).elim,
+    fun σ w a => (h σ w a).elim, fun σ w a => (h σ w a).elim, by decide⟩
+
+end Papers.derivative_guided_symbolic_execution
