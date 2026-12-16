@@ -33,6 +33,7 @@ The corresponding flake checks build their own prerequisites.
 | FAC2021 | [FAC2021](FAC2021.lean) | Basic programs, recursion, arrays and heaps |
 | Comparison | [Comparison](Comparison.lean) | [Three-way agreement](../Comparison/README.md) |
 | Katamaran | [Katamaran](Katamaran.lean) | [Verification conditions, refinement and adequacy](../journals/katamaran/README.md) |
+| CSE2024 | [CSE2024](CSE2024.lean) | [Compositional correctness and incorrectness](../other/compositional-symbolic-execution-for-correctness-and-incorrectness-reasoning/README.md) |
 
 ## What runs
 

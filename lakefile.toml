@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024"]
 
 [leanOptions]
 autoImplicit = false
@@ -37,3 +37,9 @@ name = "Katamaran"
 srcDir = "journals/katamaran"
 roots = []
 globs = ["Papers.katamaran.+"]
+
+[[lean_lib]]
+name = "CSE2024"
+srcDir = "other/compositional-symbolic-execution-for-correctness-and-incorrectness-reasoning"
+roots = []
+globs = ["Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.+"]
