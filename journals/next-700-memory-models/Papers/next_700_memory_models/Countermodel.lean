@@ -79,6 +79,14 @@ available for all argument tuples, with a read returning the empty tuple. -/
 /-- The corresponding concrete error binding. -/
 @[expose] def result : Store Val := fault [] (.vec [])
 
+/-- A.2: the input domain equals pv(C), satisfying either inclusion. The
+diagnostic written by the rule itself precludes extending this to the output. -/
+theorem store_conventions :
+    (∀ x, (lookup [] x).isSome = true ↔ x ∈ command.pv) ∧
+    "err" ∉ command.pv ∧ "ret" ∉ command.pv ∧
+    lookup result "err" = some (.vec []) := by
+  simp [command, Cmd.pv, lookup, result, fault]
+
 /-- There are no logical variables in the example. -/
 @[expose] def emptyEnv : Env := fun _ => none
 

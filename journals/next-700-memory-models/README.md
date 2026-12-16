@@ -60,6 +60,13 @@ stores. A.2 prints dom(s) ⊆ pv(C) while its prose requires no missing variable
 These are opposite inclusions. Neither convention is silently imposed on every
 intermediate command.
 
+`Printed.store_conventions` checks both inclusions at entry and the absence of
+reserved variables from the command. The only step writes the terminal diagnostic
+`err`, as required on pp. 373:9 and 373:12. If A.2's exclusion of reserved names
+“during execution” is imposed even on terminal diagnostics, the example is
+excluded, as are those rules' diagnostic outputs. The refutations use the
+source/entry convention and allow the rules to report their results.
+
 ## Checks
 
 From the standalone package with the pinned Lean 4.36.0 toolchain and PaperLib revision, run
