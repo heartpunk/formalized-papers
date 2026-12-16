@@ -5,6 +5,13 @@ open Papers.arxiv_2611_28916
 
 #print axioms Check.Checked.verified
 #print axioms Check.external_ox
+#print axioms Check.Source.correspondence
+#print axioms Check.Source.denotes
+#print axioms Check.Source.wellFounded
+#print axioms Check.Source.satisfies
+#print axioms Check.Source.model
+#print axioms Check.Source.query_iff
+#print axioms Check.Source.verify
 #print axioms Check.success_external
 #print axioms Check.verify_external
 #print axioms Front.Data.requests_wf

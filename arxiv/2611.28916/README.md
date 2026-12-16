@@ -27,7 +27,7 @@ Import [Main.lean](Papers/arxiv_2611_28916/Main.lean). All names below are relat
 
 [EndToEnd.lean](Papers/arxiv_2611_28916/EndToEnd.lean) combines the results. `Check.verify_with_solver` discharges the OX guard obligation in recursive verification using the actual encoding relation, source function validity and compliance on guarded ground queries. It still needs the old contracts, lemma validity, memory support and a verified body. `Check.exact_covers` and `Check.view_queries` give a mathematical choice of presentation for every representable path. A path with no presentation is retained. This leaves the construction of an efficient materializer open.
 
-[EquationQuery.lean](Papers/arxiv_2611_28916/EquationQuery.lean) strengthens that interface. `Check.equations_iff`, `Check.with_equations` and `Check.verify_with_equations` use the generated equations in the query. The solver need not be assumed to reproduce the source denotation. `SMT.Generated.satisfies` derives agreement for **any** normalized model of those equations by functional induction. This requires well-founded dependencies in the expression presentation. `Enc.Uses` counts all operand subexpressions, the selected match arm, and calls with evaluated arguments. The dependency relation considers preconditions and enabled bodies only. Well-foundedness is explicit because extensional agreement of a separate presentation with a terminating source function would not itself guarantee termination of that presentation.
+[EquationQuery.lean](Papers/arxiv_2611_28916/EquationQuery.lean) strengthens that interface. `Check.equations_iff`, `Check.with_equations` and `Check.verify_with_equations` use the generated equations in the query. The solver need not be assumed to reproduce the source denotation. `SMT.Generated.satisfies` derives agreement for **any** normalized model of those equations by functional induction. This requires well-founded dependencies in the expression presentation. `Enc.Uses` follows left-to-right evaluation through the first failed operand, the selected match arm, and calls with evaluated arguments. The dependency relation considers preconditions and enabled bodies only. Well-foundedness is explicit because extensional agreement of a separate presentation with a terminating source function would not itself guarantee termination of that presentation.
 
 ## Formalization Notes
 
@@ -192,15 +192,23 @@ general error projection reads err. The assertions and consumption are semantic,
 without a syntax-level compiler for fresh substitution or learned bindings.
 Accurate signature metadata and return-expression coverage are still required.
 
-For §4.4 and Appendix B.3, `Front.Data.requests_wf` derives well-foundedness
-of actual requests by induction on finite evaluations. `Check.dependency_of_requests`
-transfers this to SMT dependencies when every collected edge is an actual
-request. The source uses continuation trees, while the presentation is supplied
-separately as expressions. There is no general tree-to-expression translation.
-In particular `Uses.right` and `Uses.app` include operands skipped if an earlier
-operand fails (compare `Enc.eval` in EncodeExpr). Thus even a short-circuiting
-translation would need a more precise dependency analysis or a separate proof
-for those extra edges. `verify_external` takes this correspondence explicitly.
+For §4.4 and Appendix B.3, [Source.lean](Papers/arxiv_2611_28916/Source.lean)
+uses one table of expression definitions for both the recursive source semantics
+and the generated SMT equations. `Check.Source.compile` constructs request trees
+before any termination proof. A failed operand stops evaluation, including in
+argument lists. A match evaluates only the first matching arm.
+`result` relates these trees to expression evaluation. `denotes` handles
+parameter binding and guard and body results. `correspondence` shows that
+each collected dependency is an actual request, so `Front.Data.requests_wf`
+supplies the induction order for `satisfies`. The same construction gives
+`model`, `query_iff` and `verify`, the specialization of `Check.verify_external`.
+
+The caller still establishes source validity (including termination on the
+required inputs), well-formedness, matching formal and signature lengths, and
+consistent expression typing. No separate dependency order or correspondence
+proof is required for this translation. For independently supplied trees and
+expressions, the more general interface still requires correspondence. The
+A.3 return coverage assumption is independent of this construction.
 
 ## Checks
 
