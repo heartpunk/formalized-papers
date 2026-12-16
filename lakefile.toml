@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison"]
 
 [leanOptions]
 autoImplicit = false
@@ -28,3 +28,6 @@ name = "FAC2021"
 srcDir = "journals/symbolic-execution-formally-explained"
 roots = []
 globs = ["Papers.symbolic_execution_formally_explained.+"]
+
+[[lean_lib]]
+name = "Comparison"
