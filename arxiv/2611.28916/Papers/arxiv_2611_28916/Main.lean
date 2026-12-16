@@ -1,0 +1,29 @@
+module
+
+/- Source paper attribution (adapted work):
+Shivanandan Tamil Kumaran, Andreas Lööw and Philippa Gardner. An End-to-End Theory for
+Compositional Symbolic Execution: From Expressive Specifications to SMT (Extended Version).
+https://arxiv.org/abs/2611.28916v1, 21 November 2026. © the authors, CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). AI-assisted Lean adaptation.
+No warranties or endorsement by the authors. See README.md for scope and changes.
+-/
+
+/-
+Copyright (c) 2026 Sophie Smithburg (heartpunk)
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+
+public import Papers.arxiv_2611_28916.Division
+public import Papers.arxiv_2611_28916.EncodeArithmetic
+public import Papers.arxiv_2611_28916.EncodeCasts
+public import Papers.arxiv_2611_28916.EncodeNative
+public import Papers.arxiv_2611_28916.EquationQuery
+public import Papers.arxiv_2611_28916.ExampleInsert
+public import Papers.arxiv_2611_28916.ExampleList
+public import Papers.arxiv_2611_28916.Folded
+public import Papers.arxiv_2611_28916.FrontDataMatch
+public import Papers.arxiv_2611_28916.FrontLookup
+public import Papers.arxiv_2611_28916.Materialize
+public import Papers.arxiv_2611_28916.SMTRanks
+
+/-! Import this module to load the entire development, including the worked examples. -/

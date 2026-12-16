@@ -95,5 +95,6 @@ in {
     cse2024 = leanCheck { name = "CSE2024"; };
     next700 = leanCheck { name = "Next700"; };
     derivatives = leanCheck { name = "DerivativeGuided"; };
+    smt = leanCheck { name = "CSEtoSMT"; };
   };
 }
