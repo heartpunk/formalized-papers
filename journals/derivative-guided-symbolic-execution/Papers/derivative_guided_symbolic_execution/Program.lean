@@ -205,6 +205,48 @@ theorem rejects_unit (ts : List Ty) : ¬ SortedFresh (fun _ => .unit) (.int :: t
   have bad : HasSort .unit .int := h.1
   cases bad
 
+/-- Restricting Definition 5.1 to sorted worlds can strictly enlarge inclusion.
+The qualifier x = true ∨ x = false is exhaustive only for a Boolean input. -/
+theorem inclusion_gap :
+    ∃ r t : RE World Event, (∀ σ w, HasSort (σ (.input .bool 0)) .bool →
+      r.lang σ w → t.lang σ w) ∧ ¬ r.Incl t := by
+  refine ⟨.lit (fun _ _ => True), .lit (fun σ _ =>
+    σ (.input .bool 0) = .bool true ∨ σ (.input .bool 0) = .bool false), ?_, ?_⟩
+  · rintro σ w h ⟨e, rfl, _⟩
+    refine ⟨e, rfl, ?_⟩
+    change σ (.input .bool 0) = .bool true ∨ σ (.input .bool 0) = .bool false
+    generalize σ (.input .bool 0) = v at h ⊢
+    cases h with
+    | bool b => cases b <;> first | exact Or.inl rfl | exact Or.inr rfl
+  · intro inc
+    let e : Event := ⟨0, .unit, .unit⟩
+    obtain ⟨_, _, h⟩ := inc (fun _ => .unit) [e] ⟨e, rfl, trivial⟩
+    cases h <;> contradiction
+
+/-- GenSym appends one serial number. Nested let reduction propagates the supply.
+Thus a sorted final assignment is sorted at each earlier step. -/
+theorem sorted_before {x y : Program} {a} (step : Step x a y)
+    {inputs : List (Ty × Nat)} {σ : World} (h : Sorted inputs y σ) :
+    Sorted inputs x σ := by
+  induction step with
+  | genSym => exact ⟨h.1, h.2.2⟩
+  | letExp _ ih => exact ih h
+  | _ => exact h
+
+/-- Theorem 5.19 for a given run and sorted counterexample. Keep the original
+assignment, word and result, including the full path inclusion conclusion. -/
+theorem typed_complete {inputs : List (Ty × Nat)} (m : Mode) {e : Expr}
+    {x : Program} {φ : World → Prop} {t post : RE World Event} {σ : World}
+    {w : List Event} (run : Naive Step (start e) topPC .eps x φ t)
+    (b : Sorted inputs x σ ∧ φ σ) (a : t.lang σ w) (z : ¬ post.lang σ w) :
+    ∃ d, Search Step m (start e) topPC ([], post) x φ d ∧ Sub d.1 t ∧
+      (¬ d.2.nu = true) ∧ Sorted inputs x σ ∧ φ σ ∧ Accept d.1 σ w := by
+  obtain ⟨u, hu, l⟩ := Naive.lift_word m run a
+  cases hu
+  obtain ⟨d, path, hd, sub⟩ := l ([], post) rfl (fun _ _ k => k)
+  obtain ⟨i, _, _, _⟩ := path.simulate (.eps post) (r := .eps) (fun _ _ k => k)
+  exact ⟨d, path, sub, fun n => z ((i.test hd).mp n), b.1, b.2, hd⟩
+
 /-- The simulation preserves the very same well-sorted witness in each direction. -/
 theorem typed_falsification_iff (inputs : List (Ty × Nat)) (m : Mode) (e : Expr)
     (post : RE World Event) :
@@ -214,11 +256,8 @@ theorem typed_falsification_iff (inputs : List (Ty × Nat)) (m : Mode) (e : Expr
       Reachable (fun σ => Sorted inputs x σ ∧ φ σ) d.1 ∧ ¬ d.2.nu = true := by
   constructor
   · rintro ⟨x, φ, t, v, run, σ, w, b, a, z⟩
-    obtain ⟨u, hu, l⟩ := Naive.lift_word m run a
-    cases hu
-    obtain ⟨d, path, hd, _⟩ := l ([], post) rfl (fun _ _ k => k)
-    obtain ⟨i, _, _, _⟩ := path.simulate (.eps post) (r := .eps) (fun _ _ k => k)
-    exact ⟨x, φ, d, v, path, ⟨σ, w, b, hd⟩, fun n => z ((i.test hd).mp n)⟩
+    obtain ⟨d, path, _, bad, sorted, pc, hd⟩ := typed_complete m run b a z
+    exact ⟨x, φ, d, v, path, ⟨σ, w, ⟨sorted, pc⟩, hd⟩, bad⟩
   · rintro ⟨x, φ, d, v, run, ⟨σ, w, b, a⟩, hn⟩
     obtain ⟨i, t, k, j⟩ := run.simulate (.eps post) (r := .eps) (fun _ _ h => h)
     exact ⟨x, φ, t, v, k, σ, w, b, j _ _ a, fun z => hn ((i.test a).mpr z)⟩

@@ -59,7 +59,18 @@ For Definition 4.1 use `Program.typed_falsification_iff` and
 must respect those declarations and each type issued by GenSym on its path.
 Unused sorts need no inhabitants. The unrestricted results are generic lemmas
 over raw assignments. Intermediate inclusions still quantify over raw worlds.
-Completeness of input declarations and operator typing remain caller obligations.
+Definitions 5.1–5.2 quantify over every interpretation. Under a sorted reading,
+raw inclusion is strictly stronger (`Program.inclusion_gap` uses a Boolean input).
+Thus an inclusion premise can exclude a typed-only transition. Theorem 5.16 here
+covers the encoded transitions. For Theorem 5.19, `Program.typed_complete`
+constructs a path even with raw inclusion, keeping the given naïve result,
+assignment and word. This does not require equality of the two transition sets.
+
+`Program.sorted_before` propagates sortedness backwards through every step,
+including nested lets. GenSym indexes by the number of prior generations.
+Input and generated constructors are disjoint. The semantic expression interface
+still permits undeclared inputs or references to future serials. Closure, complete
+declarations, operator typing and theory axioms are not checked by this interface.
 
 ## Checks
 

@@ -41,6 +41,9 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Table.test_correct
 #print axioms Table.generated
 
+#print axioms Program.inclusion_gap
+#print axioms Program.sorted_before
+#print axioms Program.typed_complete
 #print axioms Program.rejects_unit
 #print axioms Program.typed_falsification_iff
 #print axioms typed_finite_layers_suffice
