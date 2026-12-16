@@ -15,7 +15,7 @@ container has two CPUs, 3 GiB of memory and no swap. The existing `run.sh`
 entry points call the same flake commands and ignore legacy checkout arguments.
 
 To build the image archive alone, use `nix build .#checker-image`. For a
-Docker-free run, `nix flake check -L` on Linux builds King and iFM, prints
+Docker-free run, `nix flake check -L` on Linux builds King, FAC 2021 and iFM, prints
 their axiom reports and runs the ICTAC and TCS Rocq comparisons in Nix. To keep a native receipt,
 use e.g. `nix build .#checks.x86_64-linux.tcs` and inspect `result/`.
 On Apple Silicon macOS the Lean development shell still supports
@@ -45,6 +45,19 @@ Inspect `Print Assumptions` in the log for each comparison. The import environme
 The comparison proofs relate the source statements to the imported statements under the data conversions. They compare logical content, including premises, without requiring the two proof scripts to take identical steps. For a witness in a subtype, the check compares its value and the defining property.
 
 `inventory.sh` matches the pinned source declarations to `checked_` names, accounting for module prefixes and spelling differences. This is a coverage check. Rocq separately compiles the proofs and the generated `Audit.v`, which prints each comparison and its assumptions. The receipt includes `expected`, `comparisons`, `Audit.v` and `rocq.log`.
+
+## Formal Aspects of Computing 2021
+
+[Symbolic execution formally explained](../journals/symbolic-execution-formally-explained/)
+is an independent translation of the [published paper](https://doi.org/10.1007/s00165-020-00527-y).
+Run `lake build FAC2021` and `lake env lean checks/FAC2021.lean` from this
+repository. The Linux flake runs the same check. It audits the Lean axioms and
+includes the counterexamples alongside the positive results. No Rocq artifact
+is used for this paper.
+
+The [notes](../journals/symbolic-execution-formally-explained/README.md#formalization-notes)
+explain the total local map in Proposition 3.1, how allocation can discard a
+nil-pointer error in Theorem 4.5 and which statements hold under the printed rules.
 
 ## iFM 2024
 
