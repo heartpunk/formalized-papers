@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700"]
 
 [leanOptions]
 autoImplicit = false
@@ -43,3 +43,9 @@ name = "CSE2024"
 srcDir = "other/compositional-symbolic-execution-for-correctness-and-incorrectness-reasoning"
 roots = []
 globs = ["Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.+"]
+
+[[lean_lib]]
+name = "Next700"
+srcDir = "journals/next-700-memory-models"
+roots = []
+globs = ["Papers.next_700_memory_models.+"]
