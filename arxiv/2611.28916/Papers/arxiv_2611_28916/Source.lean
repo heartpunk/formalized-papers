@@ -279,6 +279,7 @@ theorem uses_request (h : Valid Ψ) {f : String} {ts : List Ty} {t : Ty}
 /-- Reuse the source evaluator's bindings and checked value boundary. -/
 @[expose] def raw (ρ : Front.Data.Bindings D) : Env := fun x => (ρ x).map Subtype.val
 
+/-- Return a checked source value or propagate failure at the function boundary. -/
 @[expose] noncomputable def finish (D : Decl) (r : Option V) : Tree (Val D) :=
   .done (r.bind (checked D))
 
@@ -290,6 +291,7 @@ theorem uses_request (h : Valid Ψ) {f : String} {ts : List Ty} {t : Ty}
   pre ρ _ := compile D (raw ρ) d.pre (finish D)
   body ρ _ := compile D (raw ρ) d.body (finish D)
 
+/-- Compile exactly the functions declared in the source signature. -/
 @[expose] noncomputable def source (D : Decl) (F : String → SMT.Definition) : Functions D :=
   fun f => (D.func f).map fun p => function D (F f) p.1 p.2
 
