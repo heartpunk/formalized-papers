@@ -54,17 +54,18 @@ This is substantive even on a reachable path. In `Linked.reachable_history`, the
 
 ### Translation scope
 
-For Definition 4.1 use `Program.typed_falsification_iff` and
-`typed_finite_layers_suffice`. Supply all declared symbolic inputs. The witness
-must respect those declarations and each type issued by GenSym on its path.
-Unused sorts need no inhabitants. The unrestricted results are generic lemmas
-over raw assignments. Intermediate inclusions still quantify over raw worlds.
-Definitions 5.1–5.2 quantify over every interpretation. Under a sorted reading,
-raw inclusion is strictly stronger (`Program.inclusion_gap` uses a Boolean input).
-Thus an inclusion premise can exclude a typed-only transition. Theorem 5.16 here
-covers the encoded transitions. For Theorem 5.19, `Program.typed_complete`
-constructs a path even with raw inclusion, keeping the given naïve result,
-assignment and word. This does not require equality of the two transition sets.
+For Definitions 4.1, 5.1–5.2 and 5.5, use `Program.Scoped` for Figure 6.
+Each sample, conjunction and continuation is chosen once for the whole
+current scope. Its laws quantify over all assignments sorted at that step,
+independently of the path condition. `Scoped.boolean_append` takes a sample
+excluded by the raw inclusion test.
+
+`Scoped.simulate` proves Lemmas 5.14–5.15 for these transitions. `Scoped.sound`
+and `Scoped.complete` give Theorems 5.16 and 5.19 for a given word and
+assignment. `typed_finite_layers_suffice` connects this larger declarative
+relation to the finite-layer generator by falsification equivalence. It does
+not require every sorted choice to be enumerated. The generic raw-world
+proofs remain useful for constructing witnesses in the reverse direction.
 
 `Program.sorted_before` propagates sortedness backwards through every step,
 including nested lets. GenSym indexes by the number of prior generations.

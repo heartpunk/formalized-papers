@@ -41,12 +41,17 @@ theorem finite_layers_suffice (e : Expr) (post : RE World Event) :
 using only finite layers. No bound on the size of a required witness is assumed. -/
 theorem typed_finite_layers_suffice (inputs : List (Ty × Nat)) (e : Expr) (post : RE World Event) :
     (∃ x φ d, Program.terminal x ∧
-      Search Program.Step .free (Program.start e) topPC ([], post) x φ d ∧
+      Program.Scoped inputs e post x φ d ∧
       Reachable (fun σ => Program.Sorted inputs x σ ∧ φ σ) d.1 ∧ ¬ d.2.nu = true) ↔
     ∃ x φ d, Program.terminal x ∧
       Search Program.Step .search (Program.start e) topPC ([], post) x φ d ∧
-      Reachable (fun σ => Program.Sorted inputs x σ ∧ φ σ) d.1 ∧ ¬ d.2.nu = true :=
-  (Program.typed_falsification_iff inputs .free e post).symm.trans
-    (Program.typed_falsification_iff inputs .search e post)
+      Reachable (fun σ => Program.Sorted inputs x σ ∧ φ σ) d.1 ∧ ¬ d.2.nu = true := by
+  constructor
+  · rintro ⟨x, φ, d, v, run, ⟨σ, w, h, a⟩, bad⟩
+    obtain ⟨t, path, b⟩ := run.sound h.1 a bad
+    exact (Program.typed_falsification_iff inputs .search e post).mp
+      ⟨x, φ, t, v, path, σ, w, h, b⟩
+  · rintro ⟨x, φ, d, v, run, sat, bad⟩
+    exact ⟨x, φ, d, v, .of_search run, sat, bad⟩
 
 end Papers.derivative_guided_symbolic_execution
