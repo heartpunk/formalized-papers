@@ -59,6 +59,8 @@ open Papers.compositional_symbolic_por
 #print axioms Examples.dependent_but_commuting
 
 #print axioms Examples.literal_no_target
+#print axioms Examples.literal_run
+#print axioms Examples.literal_no_last
 
 -- Include private helpers and every imported declaration from this package.
 open Lean in

@@ -53,6 +53,9 @@ Definition 4.1 can choose any equivalent incoming trace. In particular, `por_inc
 
 `Examples.literalProgram` keeps X and Y in the conditional of Example 2.9.
 `literal_no_target` tests the opening lowercase target against that program.
+On p. 9:6, `literal_run` gives the corresponding uppercase trace. The guard
+depends on the initial X even after x := 3. `literal_no_last` rejects the final
+display for this reading as well.
 Example 4.2 switches to a lowercase guard and retains uppercase writes.
 The reuse example below the normalized derivation uses lowercase throughout.
 
