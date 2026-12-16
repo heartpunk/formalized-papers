@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "next-700-memory-models"
+  description: "Lean 4 formalization of \"Compositional Symbolic Execution for the Next 700 Memory Models\" (next-700-memory-models)."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Compositional Symbolic Execution for the Next 700 Memory Models"
+    authors:
+      - "Andreas Lööw"
+      - "Seung Hoon Park"
+      - "Daniele Nantes-Sobrinho"
+      - "Sacha-Élie Ayoun"
+      - "Opale Sjöstedt"
+      - "Philippa Gardner"
+    id: "next-700-memory-models"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2025
+    url: "https://doi.org/10.1145/3763151"
+    source_category: "journals"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
