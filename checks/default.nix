@@ -93,5 +93,6 @@ in {
     king = leanCheck { name = "King1976"; report = "King"; };
     katamaran = leanCheck { name = "Katamaran"; };
     cse2024 = leanCheck { name = "CSE2024"; };
+    next700 = leanCheck { name = "Next700"; };
   };
 }
