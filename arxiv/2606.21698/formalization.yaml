@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2606.21698"
+  description: "Lean 4 formalization of symbolic SOS, one-step coverage, syncrete bisimulation and finite-path correctness and completeness."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Correct and Complete Symbolic Execution for Free"
+    authors:
+      - "Erik Voogd"
+      - "Einar Broch Johnsen"
+      - "Åsmund Aqissiaq Arild Kløvstad"
+      - "Jurriaan Rot"
+      - "Alexandra Silva"
+    id: "arxiv:2606.21698"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2606.21698v1"
+    source_category: "arxiv"
+    arxiv: "2606.21698"
+    arxiv_version: "v1"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  axioms:
+    - propext
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"

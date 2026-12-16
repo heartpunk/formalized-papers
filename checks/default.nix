@@ -76,6 +76,14 @@ in {
   checks = {
     ictac = ictac.check;
     tcs = tcs.check;
+    ifm = pkgs.runCommand "IFM-check" { nativeBuildInputs = [ pkgs.lean ]; } ''
+      export HOME="$TMPDIR"
+      cp -r --no-preserve=mode ${src} source
+      cd source
+      lake build IFM TCS.Maps
+      lake env lean checks/IFM.lean > "$out"
+      cat "$out"
+    '';
     king = pkgs.runCommand "King1976-check" { nativeBuildInputs = [ pkgs.lean ]; } ''
       export HOME="$TMPDIR"
       cp -r --no-preserve=mode ${src} source
