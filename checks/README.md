@@ -35,6 +35,7 @@ The corresponding flake checks build their own prerequisites.
 | Katamaran | [Katamaran](Katamaran.lean) | [Verification conditions, refinement and adequacy](../journals/katamaran/README.md) |
 | CSE2024 | [CSE2024](CSE2024.lean) | [Compositional correctness and incorrectness](../other/compositional-symbolic-execution-for-correctness-and-incorrectness-reasoning/README.md) |
 | Next700 | [Next700](Next700.lean) | [Parametric symbolic execution and memory models](../journals/next-700-memory-models/README.md) |
+| DerivativeGuided | [DerivativeGuided](DerivativeGuided.lean) | [Trace semantics, symbolic derivatives and falsification](../journals/derivative-guided-symbolic-execution/README.md) |
 
 ## What runs
 

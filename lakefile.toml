@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided"]
 
 [leanOptions]
 autoImplicit = false
@@ -49,3 +49,9 @@ name = "Next700"
 srcDir = "journals/next-700-memory-models"
 roots = []
 globs = ["Papers.next_700_memory_models.+"]
+
+[[lean_lib]]
+name = "DerivativeGuided"
+srcDir = "journals/derivative-guided-symbolic-execution"
+roots = []
+globs = ["Papers.derivative_guided_symbolic_execution.+"]
