@@ -1,30 +1,43 @@
-# LF Lean checks
+# Reproducing the Lean and Rocq checks
 
-Run from the repository root with Lean 4.36.0, Bash 4+, Docker, Git and tar.
-The first argument is a clone of [the authors' development](https://github.com/Aqissiaq/ICTAC-DenotSymbEx).
-The second is [lean4export](https://github.com/leanprover/lean4export).
-The scripts read pinned Git objects, independent of either checkout's working tree.
-
-```sh
-nix develop -c lake build
-nix develop -c bash checks/ICTAC/run.sh ../ICTAC-DenotSymbEx ../lean4export
-```
-
-Set `USE_SUDO=1` for passwordless sudo Docker and `CGROUP_PARENT` for a Docker cgroup parent if needed.
-The isolated container has two CPUs, 3 GiB of memory, no swap and no network.
-To recreate the local image from [LF Lean](https://github.com/theorem-labs/lf-lean/tree/2c0d52ee93e808c9e09fb6852b43fe080adef8bb) when it is absent, use a fresh directory.
+Run from the repository root on Linux with Nix flakes enabled. The Docker commands
+build the Lean exports in Nix, load the checker image from the Nix store, then run
+Rocq without network access. No separate Git clones or prebuilt image are needed.
 
 ```sh
-context=$(mktemp -d)
-git -C ../lf-lean archive 2c0d52ee93e808c9e09fb6852b43fe080adef8bb | tar -C "$context" -xf -
-patch -d "$context" -p1 < checks/image.patch
-docker build -t lf-lean:papers-2c0d52e "$context"
+nix run .#check-ictac
+nix run .#check-tcs
 ```
 
-The patch pins rocq-lean-import 0.0.1, a compatible Dune range and the image's bootstrap Lean version.
-The host runs lean4export at `c9f8373f8a37a65c0ed9bfd20480a3d7481a163e` on Lean 4.36.0.
-The script retains the raw export, the input with the two primitive names `Eq` and `Quot` spelled as required by this importer, and the Rocq log in the printed receipt directory.
-It rejects missing requested declarations and skipped imports. The image build depends on external package repositories.
+Set `USE_SUDO=1` for passwordless sudo Docker and `CGROUP_PARENT` for a Docker
+cgroup parent if needed. Use a local daemon that can mount the Nix store. Each
+container has two CPUs, 3 GiB of memory and no swap. The existing `run.sh`
+entry points call the same flake commands and ignore legacy checkout arguments.
+
+To build the image archive alone, use `nix build .#checker-image`. For a
+Docker-free run, `nix flake check -L` on Linux builds King, prints its three
+axiom reports and runs both Rocq comparisons in Nix. To keep a native receipt,
+use e.g. `nix build .#checks.x86_64-linux.tcs` and inspect `result/`.
+On Apple Silicon macOS the Lean development shell still supports
+`nix develop -c lake build`. Run the comparison targets on Linux.
+
+## What runs
+
+- The locked Lean 4.36.0 toolchain compiles both the paper and the pinned
+  [lean4export sources](https://github.com/leanprover/lean4export/tree/c9f8373f8a37a65c0ed9bfd20480a3d7481a163e).
+  The exporter reads the resulting modules under the same Lean version.
+- [The image](checker.nix) uses stock Rocq 9.1.1, its standard library and
+  [rocq-lean-import 0.0.1](https://github.com/rocq-community/rocq-lean-import/tree/d8017d9b67051c0cd6a98c785e2abe08d801c042).
+  Nix pins the sources and builds the image with `dockerTools`. It contains no
+  Lean toolchain. Both runners execute [the same verification script](verify.sh).
+- The printed Docker receipt directory contains the Nix paths and resolved image
+  ID in `provenance`. Both forms of receipt contain the Lean version, the raw
+  export `Lean4.out`, the normalized `Port.out`, their SHA-256 hashes, upstream
+  sources, comparison files and `rocq.log`. The importer expects the primitive
+  names `Eq` and `Quot` as `eq` and `quot`. Missing requests, skipped imports and
+  incomplete comparison inventories fail the run.
+
+## What is checked
 
 `Port.v` imports proof terms in fail mode. `Compare.v` and `Auxiliary.v` prove transport of definitions and statements between the authors' code and those imports.
 `Holds` exposes imported strict propositions to Rocq. Conversions use classical logic, functional and ensemble extensionality and the importer's treatment of proof irrelevance.
@@ -47,10 +60,6 @@ The inventory contains 124 results and five example proofs. The two examples def
 ## TCS 2025
 
 [Journal revision](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/dc73cccea813a53b40717a48d5f77c72298d87e2) · [archived artifact](https://doi.org/10.5281/zenodo.14698419)
-
-```sh
-nix develop -c bash checks/TCS/run.sh ../ICTAC-DenotSymbEx ../lean4export
-```
 
 The journal revision has different syntax. Its ten Lean modules and Rocq build are isolated from the conference revision.
 The inventory contains 162 completed results and two axiom statements. The audit rejects dependencies of the comparison proofs on either source associativity axiom.

@@ -15,13 +15,18 @@
         "x86_64-linux"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system);
+      packagesFor = system: import nixpkgs {
+        inherit system;
+        overlays = [ (lean4-nix.readToolchainFile ./lean-toolchain) ];
+      };
+      linuxChecks = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system:
+        import ./checks { pkgs = packagesFor system; src = self; });
     in {
+      packages = builtins.mapAttrs (_: c: c.packages) linuxChecks;
+      checks = builtins.mapAttrs (_: c: c.checks) linuxChecks;
+
       devShells = forAllSystems (system:
-        let
-          pkgs = import nixpkgs {
-            inherit system;
-            overlays = [ (lean4-nix.readToolchainFile ./lean-toolchain) ];
-          };
+        let pkgs = packagesFor system;
         in {
           default = pkgs.mkShell {
             packages = [
