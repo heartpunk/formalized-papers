@@ -49,6 +49,13 @@ Stores are total functions on strings. Arithmetic uses natural numbers. A symbol
 
 Definition 4.1 can choose any equivalent incoming trace. In particular, `por_includes` shows that the relation permits all direct steps. The formalism alone gives no speedup bound. [Representatives.lean](Papers/compositional_symbolic_por/Representatives.lean) separately restricts continuation to one selected representative per input. Selection must preserve the relevant equivalence, but can discard the identity choice. `Representatives.total` and `Representatives.both` prove coverage in both directions. `Representatives.merge` and `Representatives.covers` show a concrete reuse policy for Example 4.2. No global canonicalizer or search algorithm is assumed.
 
+### Translation scope
+
+`Examples.literalProgram` keeps X and Y in the conditional of Example 2.9.
+`literal_no_target` tests the opening lowercase target against that program.
+Example 4.2 switches to a lowercase guard and retains uppercase writes.
+The reuse example below the normalized derivation uses lowercase throughout.
+
 ## Checks
 
 From this standalone package, using Lean 4.36.0 and the pinned PaperLib revision, run
