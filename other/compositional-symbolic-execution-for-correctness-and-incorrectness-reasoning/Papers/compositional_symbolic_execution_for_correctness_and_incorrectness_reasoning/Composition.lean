@@ -111,36 +111,41 @@ Setup has no heap effects and either succeeds or supplies a diagnostic. -/
 /-- Full symbolic traces. The input substitution and fresh-name bound on a call
 are computed from its input state. Abort is distinct from language and missing
 errors. In particular an abort of a prefix propagates through the sequence. -/
-inductive Exec (E : Engine) (m : Mode) : Command → Sym → Outcome → Sym → Prop where
+inductive ExecWith (policy : Policy) (E : Engine) (m : Mode) :
+    Command → Sym → Outcome → Sym → Prop where
   | block {s c P o Q t} (pre : Reads E.d s P)
-      (path : Trace .repaired E.γ c P o Q) (post : Reads E.d t Q) :
-      Exec E m (.inlineBlock c) s o t
+      (path : Trace policy E.γ c P o Q) (post : Reads E.d t Q) :
+      ExecWith policy E m (.inlineBlock c) s o t
   | read {x a view s o T}
       (split : s = extendState (view s).1 (view s).2)
       (read : Lookup (view s).1 x a o T) :
-      Exec E m (.lookup x a view) s o (extendState T (view s).2)
+      ExecWith policy E m (.lookup x a view) s o (extendState T (view s).2)
   | call {y f q θ n s o t} (member : q ∈ E.Γ f m)
       (invoke : Invoke E.ops m q y (θ s) (cut s (setup E f q) true) (n s) o t) :
-      Exec E m (.call y f q θ n) s o t
+      ExecWith policy E m (.call y f q θ n) s o t
   | callAbort {y f q θ n s} (member : q ∈ E.Γ f m)
       (bad : E.ops.abort q.pre (θ s) (cut s (setup E f q) true)) :
-      Exec E m (.call y f q θ n) s .abort s
+      ExecWith policy E m (.call y f q θ n) s .abort s
   | callErr {y f q θ n s} (hs : sat (failed s (setup E f q)).pc) :
-      Exec E m (.call y f q θ n) s .err (failed s (setup E f q))
-  | fold {D θ s t} (h : Fold D E.ops.cons m (θ s) s t) : Exec E m (.fold D θ) s .ok t
+      ExecWith policy E m (.call y f q θ n) s .err (failed s (setup E f q))
+  | fold {D θ s t} (h : Fold D E.ops.cons m (θ s) s t) : ExecWith policy E m (.fold D θ) s .ok t
   | foldAbort {D θ s} (h : CSE.foldAbort D E.ops (θ s) s) :
-      Exec E m (.fold D θ) s .abort s
-  | unfoldPred {D s t} (h : Unfold E.ops D s t) : Exec E m (.unfoldPred D) s .ok t
-  | unfoldAbort {D s} (h : absent D s) : Exec E m (.unfoldPred D) s .abort s
-  | next {c b s t o u} (first : Exec E m c s .ok t) (last : Exec E m b t o u) :
-      Exec E m (.seq c b) s o u
-  | stop {c b s t o} (first : Exec E m c s o t) (bad : o ≠ .ok) :
-      Exec E m (.seq c b) s o t
+      ExecWith policy E m (.fold D θ) s .abort s
+  | unfoldPred {D s t} (h : Unfold E.ops D s t) : ExecWith policy E m (.unfoldPred D) s .ok t
+  | unfoldAbort {D s} (h : absent D s) : ExecWith policy E m (.unfoldPred D) s .abort s
+  | next {c b s t o u} (first : ExecWith policy E m c s .ok t)
+      (last : ExecWith policy E m b t o u) :
+      ExecWith policy E m (.seq c b) s o u
+  | stop {c b s t o} (first : ExecWith policy E m c s o t) (bad : o ≠ .ok) :
+      ExecWith policy E m (.seq c b) s o t
   | branch {a b x s o t v} (hs : sat (cut s (guard x) v).pc)
-      (body : Exec E m (if v then a else b) (cut s (guard x) v) o t) :
-      Exec E m (.branch x a b) s o t
+      (body : ExecWith policy E m (if v then a else b) (cut s (guard x) v) o t) :
+      ExecWith policy E m (.branch x a b) s o t
   | badTest {a b x s} (hs : sat (failed s (guard x)).pc) :
-      Exec E m (.branch x a b) s .err (failed s (guard x))
+      ExecWith policy E m (.branch x a b) s .err (failed s (guard x))
+
+/-- The coherent policy used in the conditional proofs below. -/
+abbrev Exec := ExecWith .repaired
 
 section
 
@@ -437,6 +442,42 @@ theorem verify_premise (ctx : Valid E .ox) (f : Verify.Function)
   intro u wf clear e σ o z pre run
   rw [body] at run
   exact theorem3_ox ctx (prepared u wf clear) clear pre run
+
+namespace Printed
+
+/-- The printed core rules also govern inline blocks. -/
+abbrev Exec := ExecWith .printed
+
+/-- Concrete interpretation before correcting any core rule. -/
+@[expose] def concrete (E : Engine) (c : Command) : Transition :=
+  fun σ o z => Run .printed E.γ (erase c) σ o z
+
+/-- Interpret specifications against the same printed calls. -/
+@[expose] def Valid (E : Engine) (m : Mode) : Prop :=
+  ∀ f q, q ∈ E.Γ f m → ∀ y,
+    let r := fun σ o τ => Run .printed E.γ (.call y f (q.args.map Prod.snd)) σ o τ
+    match m with
+    | .ox => q.ox E.d y r
+    | .ux => q.ux E.d y r
+
+/-- Strict exactness at fold sites, without the proof obligations in Ready. -/
+@[expose] def ExactFolds (d : Preds) : Command → Prop
+  | .fold D _ => ∀ ρ z, Exact (meaning d (D.packed ρ z))
+  | .seq a b | .branch _ a b => ExactFolds d a ∧ ExactFolds d b
+  | _ => True
+
+/-- Theorem 3, OX obligation for the printed rules. -/
+@[expose] def Theorem3OX (E : Engine) (c : Command) : Prop :=
+  Valid E .ox → ∀ s, (∀ t, ¬ Exec E .ox c s .abort t) →
+    ∀ e σ o z, s.holds E.d e σ → concrete E c σ o z →
+      ∃ t δ, Exec E .ox c s o t ∧ Extends e δ ∧ t.holds E.d δ z
+
+/-- Theorem 3, UX obligation for the printed rules. -/
+@[expose] def Theorem3UX (E : Engine) (c : Command) : Prop :=
+  ExactFolds E.d c → Valid E .ux → ∀ s o t e z, Exec E .ux c s o t →
+    o ≠ .abort → t.holds E.d e z → ∃ σ, s.holds E.d e σ ∧ concrete E c σ o z
+
+end Printed
 
 end Full
 

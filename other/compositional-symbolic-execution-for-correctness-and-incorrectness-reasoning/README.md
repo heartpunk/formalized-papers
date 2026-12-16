@@ -50,6 +50,16 @@ OX is over-approximate execution for verification. UX is under-approximate execu
 - **Repair.** If a fix constrains a fresh value to zero, retaining only its spatial cell also allows one. `CSE.RepairExample.theorem7_constrained_fix` checks the distinction. The illustrated true fix replays.
 - **Return.** `CSE.Verify.ReturnExample.return_gap` checks that verifying an error postcondition for `skip; return 1/0` does not establish the defined-return clause of D.1.
 
+### Translation scope
+
+The policy in `Full.ExecWith` controls inline execution. `Full.Printed.Valid`
+and `Full.Printed.concrete` use that same printed policy for calls and erasure.
+`Full.Printed.Theorem3OX`, `Full.Printed.Theorem3UX` and `Synthesis.PrintedSynthesis`
+are propositions only. The UX judgment represents ordinary results separately
+from analysis aborts. Synthesis still takes explicit evidence for the free
+variables of the anti-frame and the correspondence of annotations to source.
+The existing proofs use the repaired policy and additional readiness conditions.
+
 ## Checks
 
 From this package directory use the pinned Lean 4.36.0 toolchain and PaperLib revision.
