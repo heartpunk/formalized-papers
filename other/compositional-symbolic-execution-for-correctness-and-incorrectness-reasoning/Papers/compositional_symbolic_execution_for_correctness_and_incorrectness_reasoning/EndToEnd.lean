@@ -74,6 +74,18 @@ theorem full_synthesis (ctx : Full.Valid E .ux) (production : E.ops.prod = Produ
     body support generated
   exact ⟨done, valid, fun safe => internalize safe done valid⟩
 
+/-- Check strict exactness throughout a bi-abductive program. -/
+@[expose] def exactTree (d : Preds) : Tree Full.Command → Prop
+  | .leaf a => Full.Printed.ExactFolds d a
+  | .seq a b => exactTree d a ∧ exactTree d b
+
+/-- Theorem 8 obligation without filtering the generated paths through Ready. -/
+@[expose] def PrintedSynthesis : Prop :=
+  Full.Printed.Valid E .ux → E.ops.prod = Produce → exactTree E.d c →
+    plain c = program f → Supported g.anti xs →
+    synthesise E.ops (Full.Printed.Exec E .ux) fix names c (Verify.body .printed E.γ f) q g →
+      final g.outcome ∧ Internal E.d .printed E.γ f q g xs
+
 end Synthesis
 
 end Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.CSE
