@@ -105,4 +105,33 @@ theorem terminates (all : ∀ f xs, ∃ r, Eval ψ (ψ f xs) r) (x : Tree α) :
 
 end Eval
 
+/-- Direct requests of a computation. Follow only the continuation actually
+selected by a terminating evaluation. Nested requests belong to the callee. -/
+inductive Requests (ψ : Expand α) : Tree α → String × List α → Prop where
+  | here {f xs k} : Requests ψ (.ask f xs k) (f, xs)
+  | later {f xs k a c} : Eval ψ (ψ f xs) a → Requests ψ (k a) c →
+      Requests ψ (.ask f xs k) c
+
+/-- A direct callee is evaluated by a proper subderivation. -/
+theorem Eval.accessible {ψ : Expand α} {x : Tree α} {r : Option α}
+    (ev : Eval ψ x r) :
+    ∀ c, Requests ψ x c → Acc (fun b a => Requests ψ (ψ a.1 a.2) b) c := by
+  induction ev with
+  | done => intro c h; cases h
+  | ask first _ ih rest =>
+    intro c req
+    cases req with
+    | here => exact Acc.intro _ ih
+    | later other next =>
+      cases first.unique other
+      exact rest _ next
+
+/-- No ranking function is needed for the call graph of the evaluated trees. -/
+theorem requests_wf {ψ : Expand α} (total : ∀ f xs, ∃ r, Eval ψ (ψ f xs) r) :
+    WellFounded (fun b a => Requests ψ (ψ a.1 a.2) b) := by
+  constructor
+  rintro ⟨f, xs⟩
+  obtain ⟨_, ev⟩ := total f xs
+  exact Acc.intro _ ev.accessible
+
 end Papers.arxiv_2611_28916.Front.Data

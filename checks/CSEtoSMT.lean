@@ -3,6 +3,13 @@ import Papers.arxiv_2611_28916.Main
 
 open Papers.arxiv_2611_28916
 
+#print axioms Check.Checked.verified
+#print axioms Check.external_ox
+#print axioms Check.success_external
+#print axioms Check.verify_external
+#print axioms Front.Data.requests_wf
+#print axioms Check.dependency_of_requests
+#print axioms SMT.self_call_obstruction
 #print axioms Front.ox
 #print axioms Front.recursive_verification
 #print axioms Front.recursive_return

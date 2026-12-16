@@ -44,6 +44,29 @@ body consults it. Both argument lists are checked at their declared types. -/
 
 variable {D : Decl} {A : Model} {F : String → Definition}
 
+/-- The converse obligation before adding the dependency induction hypothesis.
+Denotation alone specifies results, without specifying the source call tree. -/
+@[expose] def ConverseObligation (D : Decl) (F : String → Definition) : Prop :=
+  Good D → Denotes D F → ConsistentDefinitions D F →
+    ∀ A, Generated D F A → Satisfies D A
+
+/-- A nullary self-call in an enabled body rules out the auxiliary premise,
+even when the denotation of that body agrees with the function on every input. -/
+theorem self_call_obstruction {f : String} {t : Ty}
+    (decl : D.func f = some ([], t))
+    (enabled : (D.call f []).isSome = true) (body : (F f).body = .app f []) :
+    ¬ WellFounded (Dependency D F) := by
+  have loop : Dependency D F (f, []) (f, []) := by
+    refine ⟨[], t, [], t, decl, .nil, decl, .nil, Or.inr ⟨enabled, ?_⟩⟩
+    rw [body]
+    exact .call rfl
+  intro wf
+  have ir : ∀ c, ¬ Dependency D F c c := by
+    intro c
+    induction c using wf.induction with
+    | h c ih => exact fun edge => ih c edge edge
+  exact ir _ loop
+
 /-- Agreement at a single argument tuple, the induction motive for generated equations. -/
 @[expose] def AgreesAt (D : Decl) (A : Model) (c : String × List V) : Prop :=
   ∀ ts t, D.func c.1 = some (ts, t) → Args D c.2 ts →
