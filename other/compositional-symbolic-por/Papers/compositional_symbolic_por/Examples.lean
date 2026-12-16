@@ -83,6 +83,17 @@ theorem target_feasible (v : Val) : Feasible v target := by
 /-- No execution of this program extends beyond this depth. -/
 theorem bound : Search.bounded 6 program .empty = true := rfl
 
+/-- Example 2.9 before normalizing the capitalization of the conditional. -/
+@[expose] def literalProgram : Stmt :=
+  .par (.par (.assign wy.x wy.e) (.assign wx.x wx.e))
+    (.cond (.le (.var "X") (.num 1)) (.assign "Y" (.num 2)) (.assign "Y" (.num 3)))
+
+/-- With case-sensitive identifiers the advertised lowercase trace is impossible. -/
+theorem literal_no_target : ¬ Run SStep literalProgram .empty .skip target := by
+  intro h
+  have bad : target ∉ Search.terminals 6 literalProgram .empty := by decide
+  exact bad (Search.terminals_complete (by rfl : Search.bounded 6 literalProgram .empty = true) h)
+
 /-- All distinct symbolic traces of terminating executions of this program. -/
 @[expose] def outcomes : List Sym := (Search.terminals 6 program .empty).eraseDups
 
