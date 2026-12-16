@@ -8,6 +8,17 @@ let
     hash = "sha256-wtFjSNEE4MhLZ638X1SaaT33RNljsLXUvhA/XpvanSw=";
   };
 
+  leanCheck = { name, targets ? name, report ? name }: pkgs.runCommand "${name}-check" {
+    nativeBuildInputs = [ pkgs.lean ];
+  } ''
+    export HOME="$TMPDIR"
+    cp -r --no-preserve=mode ${src} source
+    cd source
+    lake build ${targets}
+    lake env lean checks/${report}.lean > "$out"
+    cat "$out"
+  '';
+
   paper = name: rev: hash:
     let
       upstream = pkgs.fetchFromGitHub {
@@ -76,37 +87,10 @@ in {
   checks = {
     ictac = ictac.check;
     tcs = tcs.check;
-    comparison = pkgs.runCommand "Comparison-check" { nativeBuildInputs = [ pkgs.lean ]; } ''
-      export HOME="$TMPDIR"
-      cp -r --no-preserve=mode ${src} source
-      cd source
-      lake build Comparison
-      lake env lean checks/Comparison.lean > "$out"
-      cat "$out"
-    '';
-    fac2021 = pkgs.runCommand "FAC2021-check" { nativeBuildInputs = [ pkgs.lean ]; } ''
-      export HOME="$TMPDIR"
-      cp -r --no-preserve=mode ${src} source
-      cd source
-      lake build FAC2021
-      lake env lean checks/FAC2021.lean > "$out"
-      cat "$out"
-    '';
-    ifm = pkgs.runCommand "IFM-check" { nativeBuildInputs = [ pkgs.lean ]; } ''
-      export HOME="$TMPDIR"
-      cp -r --no-preserve=mode ${src} source
-      cd source
-      lake build IFM TCS.Maps
-      lake env lean checks/IFM.lean > "$out"
-      cat "$out"
-    '';
-    king = pkgs.runCommand "King1976-check" { nativeBuildInputs = [ pkgs.lean ]; } ''
-      export HOME="$TMPDIR"
-      cp -r --no-preserve=mode ${src} source
-      cd source
-      lake build King1976
-      lake env lean checks/King.lean > "$out"
-      cat "$out"
-    '';
+    comparison = leanCheck { name = "Comparison"; };
+    fac2021 = leanCheck { name = "FAC2021"; };
+    ifm = leanCheck { name = "IFM"; targets = "IFM TCS.Maps"; };
+    king = leanCheck { name = "King1976"; report = "King"; };
+    katamaran = leanCheck { name = "Katamaran"; };
   };
 }
