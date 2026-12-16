@@ -155,15 +155,15 @@ theorem extend_verified {n : String} {f : FunctionDef} {S : Spec} {Q : PostPlan}
     (prod : ProduceResOX D) (cons : ConsumeResOX D) (ox : EngineOX D γ Γ .ox)
     (scope : WellScoped D S Q) (certificate : VerifyOX D Γ f S Q o) :
     Valid D γ (Γ.insert n S) := by
-  refine ⟨?_, valid.2⟩
+  refine ⟨valid.1, ?_, valid.2.2⟩
   intro r T h
   by_cases eq : r = n
   · subst r
     simp [Context.insert] at h
     rcases h with rfl | mem
     · exact ⟨f, fn, verify_ox prod cons ox scope certificate⟩
-    · exact valid.1 _ _ mem
+    · exact valid.2.1 _ _ mem
   · simp [Context.insert, eq] at h
-    exact valid.1 _ _ h
+    exact valid.2.1 _ _ h
 
 end Papers.next_700_memory_models

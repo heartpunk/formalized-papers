@@ -89,6 +89,7 @@ internal executions in the OX direction. UX requires an actual incoming state. -
 
 /-- Context validity, plus the interpretation of the user-defined predicate disjuncts. -/
 @[expose] def Valid (D : Model M H) (γ : Impl) (Γ : Context) : Prop :=
+  ImplWF γ ∧
   (∀ n S, S ∈ Γ.specs n → ∃ f, γ n = some f ∧ ValidSpec D γ f S) ∧
   (∀ n θ i u vi vu x, vals θ i = some vi → vals θ u = some vu →
     (D.pred n vi vu x ↔ ∃ b ∈ Γ.predicates n, Holds D θ (b.body i u) x)) ∧
