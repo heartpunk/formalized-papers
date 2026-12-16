@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "compositional-symbolic-por"
+  description: "Lean 4 formalization of \"Compositional Correctness and Completeness for Symbolic Partial Order Reduction\" (compositional-symbolic-por)."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Compositional Correctness and Completeness for Symbolic Partial Order Reduction"
+    authors:
+      - "Åsmund Aqissiaq Arild Kløvstad"
+      - "Eduard Kamburjan"
+      - "Einar Broch Johnsen"
+    id: "compositional-symbolic-por"
+    type: "other"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2023
+    url: "https://doi.org/10.4230/LIPIcs.CONCUR.2023.9"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  axioms:
+    - propext
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
