@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # King 1976: Symbolic Execution and Program Testing
 
@@ -10,23 +14,19 @@ The paper introduces symbolic execution: running a program with symbolic
 inputs instead of concrete values, collecting path conditions that describe
 which inputs take each execution path.
 
-## Core Concepts Formalized
-
-1. **Programs** as sequences of statements (assign, branch, halt)
-2. **Symbolic state** = (pc : PathCondition, store : Var → SymExpr, stmt : Stmt)
-3. **Concrete state** = (store : Var → Value, stmt : Stmt)
-4. **Symbolic execution** produces a tree of symbolic states
-5. **Soundness**: every concrete execution corresponds to a path in the
-   symbolic execution tree whose path condition is satisfied by the
-   concrete inputs
+We model the ideal integer fragment of §§2–5. Each variable has an initial
+input. Subtraction uses multiplication by -1. Halt returns the whole store.
+Missing labels are stuck. We omit dynamic reads, uninitialized values,
+EFFIGY and any decision procedure for polynomial constraints.
 -/
-
-import Mathlib.Data.Finset.Basic
 
 set_option autoImplicit false
 set_option relaxedAutoImplicit false
 
 namespace King1976
+
+def write {α : Type} (s : Nat → α) (x : Nat) (v : α) : Nat → α :=
+  fun y => if y = x then v else s y
 
 /-! ## Syntax: A Simple Imperative Language
 
@@ -102,7 +102,7 @@ def concreteStep (prog : Program) (cfg : ConcreteConfig) :
   | some .halt => none
   | some (.assign x e next) =>
       let v := e.evalConcrete cfg.store
-      some ⟨Function.update cfg.store x v, next⟩
+      some ⟨write cfg.store x v, next⟩
   | some (.branch c l₁ l₂) =>
       if c.evalConcrete cfg.store then some ⟨cfg.store, l₁⟩
       else some ⟨cfg.store, l₂⟩
@@ -165,7 +165,7 @@ def symbolicStep (prog : Program) (cfg : SymConfig) :
   | some .halt => []
   | some (.assign x e next) =>
       let symVal := e.toSym cfg.store
-      [⟨Function.update cfg.store x symVal, cfg.pc, next⟩]
+      [⟨write cfg.store x symVal, cfg.pc, next⟩]
   | some (.branch c l₁ l₂) =>
       let symCond := c.toPC cfg.store
       [ ⟨cfg.store, .and cfg.pc symCond, l₁⟩,
@@ -223,7 +223,7 @@ def SymConfig.represents (sym : SymConfig) (ι : InputAssignment)
 
     This is the homomorphism property that makes symbolic execution work. -/
 theorem eval_toSym (ι : InputAssignment) (σ : SymStore) (e : Expr)
-    (hσ : σ.evalAt ι = conStore) :
+    {conStore : ConcreteStore} (hσ : σ.evalAt ι = conStore) :
     (e.toSym σ).eval ι = e.evalConcrete conStore := by
   induction e with
   | lit v => simp [Expr.toSym, SymExpr.eval, Expr.evalConcrete]
@@ -241,7 +241,7 @@ theorem eval_toSym (ι : InputAssignment) (σ : SymStore) (e : Expr)
 /-- Key lemma: lifting a condition through a symbolic store and evaluating
     equals direct concrete evaluation. -/
 theorem eval_toPC (ι : InputAssignment) (σ : SymStore) (c : Cond)
-    (hσ : σ.evalAt ι = conStore) :
+    {conStore : ConcreteStore} (hσ : σ.evalAt ι = conStore) :
     (c.toPC σ).eval ι = c.evalConcrete conStore := by
   induction c with
   | true => simp [Cond.toPC, PathCondition.eval, Cond.evalConcrete]
@@ -262,63 +262,138 @@ theorem eval_toPC (ι : InputAssignment) (σ : SymStore) (c : Cond)
     and the concrete config steps to con', then there exists a symbolic
     successor that represents con'.
 
-    This is the core of King's Theorem 1. -/
+    Forward direction of §5 for one step. -/
 theorem symbolic_step_sound (prog : Program) (sym : SymConfig)
     (ι : InputAssignment) (con con' : ConcreteConfig)
     (hRep : sym.represents ι con)
     (hStep : concreteStep prog con = some con') :
     ∃ sym' ∈ symbolicStep prog sym,
       sym'.represents ι con' := by
-  obtain ⟨hStore, hPC, hLabel⟩ := hRep
-  simp [concreteStep] at hStep
-  simp [symbolicStep]
-  rw [hLabel] at hStep ⊢
-  -- Case split on the statement at the current label
-  match hProg : prog con.label with
-  | none => simp [hProg] at hStep
-  | some .halt => simp [hProg] at hStep
-  | some (.assign x e next) =>
-    simp [hProg] at hStep ⊢
-    refine ⟨⟨Function.update sym.store x (e.toSym sym.store), sym.pc, next⟩,
-            Or.inl rfl, ?_, ?_, ?_⟩
-    · -- store equality
-      obtain ⟨rfl⟩ := hStep
-      ext v
-      simp [SymStore.evalAt, ConcreteStore]
-      by_cases hv : v = x
-      · subst hv
-        simp [Function.update]
-        exact eval_toSym ι sym.store e hStore
-      · simp [Function.update, hv]
-        change (sym.store v).eval ι = con.store v
-        rw [← hStore]
-        rfl
-    · -- path condition
-      obtain ⟨rfl⟩ := hStep
-      exact hPC
-    · -- label
-      obtain ⟨rfl⟩ := hStep
-      rfl
-  | some (.branch c l₁ l₂) =>
-    simp [hProg] at hStep ⊢
-    by_cases hCond : c.evalConcrete con.store
-    · -- true branch
-      simp [hCond] at hStep
-      refine ⟨⟨sym.store, .and sym.pc (c.toPC sym.store), l₁⟩,
-              Or.inl rfl, ?_, ?_, ?_⟩
-      · obtain ⟨rfl⟩ := hStep; exact hStore
-      · simp [PathCondition.eval]
-        rw [eval_toPC ι sym.store c hStore]
-        simp [hPC, hCond]
-      · obtain ⟨rfl⟩ := hStep; rfl
-    · -- false branch
-      simp [hCond] at hStep
-      refine ⟨⟨sym.store, .and sym.pc (.not (c.toPC sym.store)), l₂⟩,
-              Or.inr (Or.inl rfl), ?_, ?_, ?_⟩
-      · obtain ⟨rfl⟩ := hStep; exact hStore
-      · simp [PathCondition.eval]
-        rw [eval_toPC ι sym.store c hStore]
-        simp [hPC, hCond]
-      · obtain ⟨rfl⟩ := hStep; rfl
+  rcases sym with ⟨s, pc, l⟩
+  rcases con with ⟨t, k⟩
+  change s.evalAt ι = t ∧ pc.eval ι = true ∧ l = k at hRep
+  obtain ⟨rfl, hp, rfl⟩ := hRep
+  cases h : prog l with
+  | none => simp [concreteStep, h] at hStep
+  | some a =>
+    cases a with
+    | halt => simp [concreteStep, h] at hStep
+    | assign x e n =>
+      simp [concreteStep, h] at hStep
+      subst con'
+      simp [symbolicStep, h, SymConfig.represents, hp]
+      funext y
+      by_cases hy : y = x
+      · simpa [SymStore.evalAt, write, hy] using eval_toSym ι s e rfl
+      · simp [SymStore.evalAt, write, hy]
+    | branch c a b =>
+      cases hc : c.evalConcrete (s.evalAt ι) <;>
+        simp [concreteStep, h, hc] at hStep <;> subst con' <;>
+        simp [symbolicStep, h, SymConfig.represents, PathCondition.eval, hp,
+          eval_toPC ι s c rfl, hc]
+
+/-! ## Feasible paths (§4) and commutativity (§5)
+
+The raw successor list keeps both guards. A tree edge requires a witness
+for the child's condition. On a forced branch the added conjunct is
+redundant, so conditions are understood extensionally. -/
+
+def instantiate (i : InputAssignment) (s : SymConfig) : ConcreteConfig :=
+  ⟨s.store.evalAt i, s.label⟩
+
+theorem step_exact (p : Program) (s t : SymConfig) (i : InputAssignment)
+    (h : t ∈ symbolicStep p s) (ht : t.pc.eval i = true) :
+    s.pc.eval i = true ∧ concreteStep p (instantiate i s) = some (instantiate i t) ∧
+    ∀ u ∈ symbolicStep p s, u.pc.eval i = true → u = t := by
+  cases hp : p s.label with
+  | none => simp [symbolicStep, hp] at h
+  | some a =>
+    cases a with
+    | halt => simp [symbolicStep, hp] at h
+    | assign x e n =>
+      simp [symbolicStep, hp] at h
+      subst t
+      simp [instantiate, concreteStep, symbolicStep, hp, ht]
+      apply congrArg (fun store => ConcreteConfig.mk store n)
+      funext y
+      by_cases hy : y = x
+      · simpa [write, SymStore.evalAt, hy] using (eval_toSym i s.store e rfl).symm
+      · simp [write, SymStore.evalAt, hy]
+    | branch c a b =>
+      simp [symbolicStep, hp] at h
+      rcases h with rfl | rfl <;>
+        simp [PathCondition.eval, eval_toPC i s.store c rfl] at ht <;>
+        simp [instantiate, concreteStep, symbolicStep, hp, PathCondition.eval,
+          eval_toPC i s.store c rfl, ht.1, ht.2]
+
+inductive Leaf (p : Program) : SymConfig → List SymConfig → SymConfig → Prop
+  | halt {s} : p s.label = some .halt → (∃ i, s.pc.eval i = true) → Leaf p s [] s
+  | step {s t xs z} : t ∈ symbolicStep p s → Leaf p t xs z → Leaf p s (t :: xs) z
+
+inductive Run (p : Program) : ConcreteConfig → List ConcreteConfig → ConcreteConfig → Prop
+  | halt {s} : p s.label = some .halt → Run p s [] s
+  | step {s t xs z} : concreteStep p s = some t → Run p t xs z → Run p s (t :: xs) z
+
+variable {p : Program} {s z : SymConfig} {xs : List SymConfig}
+
+theorem Leaf.realize (h : Leaf p s xs z) (i : InputAssignment) (hz : z.pc.eval i = true) :
+    s.pc.eval i = true ∧
+    Run p (instantiate i s) (xs.map (instantiate i)) (instantiate i z) := by
+  induction h with
+  | halt hp _ => exact ⟨hz, .halt hp⟩
+  | step he _ ih =>
+    obtain ⟨ht, hr⟩ := ih hz
+    obtain ⟨hs, hc, _⟩ := step_exact _ _ _ i he ht
+    exact ⟨hs, .step hc hr⟩
+
+theorem Leaf.witness (h : Leaf p s xs z) :
+    ∃ i, Run p (instantiate i s) (xs.map (instantiate i)) (instantiate i z) ∧
+      z.pc.eval i = true := by
+  have : ∃ i, z.pc.eval i = true := by
+    induction h with
+    | halt _ h => exact h
+    | step _ _ ih => exact ih
+  obtain ⟨i, hi⟩ := this
+  exact ⟨i, (h.realize i hi).2, hi⟩
+
+theorem Leaf.unique {ys w} (h : Leaf p s xs z) (g : Leaf p s ys w)
+    (i : InputAssignment) (hz : z.pc.eval i = true) (hw : w.pc.eval i = true) :
+    xs = ys ∧ z = w := by
+  induction h generalizing ys w with
+  | halt hp _ =>
+    cases g with
+    | halt => exact ⟨rfl, rfl⟩
+    | step he _ => simp [symbolicStep, hp] at he
+  | step he tail ih =>
+    cases g with
+    | halt hp _ => simp [symbolicStep, hp] at he
+    | step hf rest =>
+      have eq := (step_exact _ _ _ i he (tail.realize i hz).1).2.2 _ hf (rest.realize i hw).1
+      subst_vars
+      obtain ⟨rfl, rfl⟩ := ih rest hz hw
+      exact ⟨rfl, rfl⟩
+
+theorem commutativity (entry : Label) (i : InputAssignment) (cs : List ConcreteConfig)
+    (out : ConcreteConfig) :
+    Run p ⟨i, entry⟩ cs out ↔
+      ∃ ts u, Leaf p (.init entry) ts u ∧ u.pc.eval i = true ∧
+        ts.map (instantiate i) = cs ∧ instantiate i u = out := by
+  suffices lift : ∀ {c cs out}, Run p c cs out → ∀ s : SymConfig, s.represents i c →
+      ∃ ts u, Leaf p s ts u ∧ u.pc.eval i = true ∧
+        ts.map (instantiate i) = cs ∧ instantiate i u = out by
+    constructor
+    · exact fun h => lift h _ ⟨rfl, rfl, rfl⟩
+    · rintro ⟨ts, u, h, hu, rfl, rfl⟩
+      exact (h.realize i hu).2
+  intro c cs out h
+  induction h with
+  | halt hp =>
+    rintro s ⟨hs, hv, hl⟩
+    exact ⟨[], s, .halt (hl.symm ▸ hp) ⟨i, hv⟩, hv, rfl, by simp [instantiate, hs, hl]⟩
+  | step he _ ih =>
+    intro s hr
+    obtain ⟨t, ht, hr'⟩ := symbolic_step_sound p s i _ _ hr he
+    obtain ⟨ts, u, h, hu, rfl, rfl⟩ := ih t hr'
+    exact ⟨t :: ts, u, .step ht h, hu, by simp [instantiate, hr'.1, hr'.2.2], rfl⟩
 
 end King1976
