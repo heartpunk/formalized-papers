@@ -1,0 +1,57 @@
+import Lean
+import Papers.symbolic_execution_formally_explained.AllocationExample
+import Papers.symbolic_execution_formally_explained.Distribution
+import Papers.symbolic_execution_formally_explained.FieldArrays
+import Papers.symbolic_execution_formally_explained.Functionality
+import Papers.symbolic_execution_formally_explained.RecursionExample
+
+open Papers.symbolic_execution_formally_explained
+
+#print axioms eval_after
+#print axioms assignment
+#print axioms Basic.correctness
+#print axioms Basic.completeness
+#print axioms Basic.Witness.concrete_loop
+#print axioms Arrays.bases_agree
+#print axioms Arrays.two_writes
+#print axioms Recursion.substitution_scope
+#print axioms Recursion.main_counterexample
+#print axioms Recursion.path_scope
+#print axioms Recursion.substitution
+#print axioms Recursion.assignment
+#print axioms Recursion.correctness
+#print axioms Recursion.completeness
+#print axioms Recursion.Witness.nested_calls
+#print axioms Heap.delta_iff
+#print axioms Heap.eval_subst
+#print axioms Heap.eval_new
+#print axioms Heap.Path.functional
+#print axioms Heap.read_ite_iff
+#print axioms Heap.strict_distribution
+#print axioms Heap.path_of_execution
+#print axioms Heap.printed_iff
+#print axioms Heap.printed_of_defined
+#print axioms Heap.missing_premise
+#print axioms Heap.faultTrace_generated
+#print axioms Heap.OneClass.fault_prefix
+#print axioms Heap.allocation_counterexample
+#print axioms Heap.discard_iff
+#print axioms Heap.checked_iff
+#print axioms Heap.checked_rejects
+#print axioms Heap.live_receiver
+#print axioms Heap.field_write
+
+-- Inspect all imported paper modules, including their private helpers.
+open Lean in
+run_cmd do
+  let header := (← getEnv).header
+  let mut count : Nat := 0
+  for mod in header.moduleNames, data in header.moduleData do
+    if `Papers.symbolic_execution_formally_explained |>.isPrefixOf mod then
+      for name in data.constNames do
+        for ax in ← collectAxioms name do
+          unless ax == ``propext || ax == ``Quot.sound do
+            throwError "{name} uses unexpected axiom {ax}"
+        count := count + 1
+  if count == 0 then throwError "No FAC 2021 declarations found"
+  logInfo m!"Checked axioms of {count} declarations."
