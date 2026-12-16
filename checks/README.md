@@ -48,10 +48,17 @@ The comparison proofs relate the source statements to the imported statements un
 
 ## iFM 2024
 
-The [standalone package](../arxiv/2606.21698/) formalizes the two substitution
-lemmas in [arXiv:2606.21698v1](https://arxiv.org/abs/2606.21698v1).
+The [standalone package](../arxiv/2606.21698/) derives concrete and symbolic
+semantics from the rule format in [arXiv:2606.21698v1](https://arxiv.org/abs/2606.21698v1).
+It proves the substitution lemmas, identity bisimulation and finite-path
+correctness and completeness. For Proposition 1 it checks pairwise disjointness,
+the exact condition for coverage and counterexamples at termination. The
+[formalization notes](../arxiv/2606.21698/README.md#formalization-notes) explain
+the role of the termination symbol and the scope of the examples.
+
 Run `lake build IFM TCS.Maps` and `lake env lean checks/IFM.lean` from this
-repository, or use the Linux flake check.
+repository, or use the Linux flake check. The latter also runs the Rocq
+comparisons. The standalone iFM modules import no earlier paper.
 
 [IFM.lean](IFM.lean) specializes Lemma 1 to the TCS expression language and
 proves that evaluation and evaluation after substitution agree with the TCS

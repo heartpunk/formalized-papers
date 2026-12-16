@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-2606.21698"
-  description: "Initial Lean 4 formalization of state and meta-substitution, Lemmas 1 and 2."
+  description: "Lean 4 formalization of symbolic SOS, one-step coverage, syncrete bisimulation and finite-path correctness and completeness."
   authors:
     - "Sophie Smithburg (heartpunk)"
   license: "Apache-2.0"

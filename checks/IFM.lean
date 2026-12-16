@@ -1,4 +1,8 @@
+import Lean
+import Papers.arxiv_2606_21698.Arrays
 import Papers.arxiv_2606_21698.Example
+import Papers.arxiv_2606_21698.Sampling
+import Papers.arxiv_2606_21698.WhileExamples
 import TCS.Maps
 
 open Papers.arxiv_2606_21698
@@ -6,6 +10,23 @@ open Papers.arxiv_2606_21698
 #print axioms eval_after
 #print axioms satisfies_after
 #print axioms meta_substitution
+#print axioms concrete_rule
+#print axioms coverage
+#print axioms coverage_enabled
+#print axioms terminal_boundary
+#print axioms nested_boundary
+#print axioms identity_bisimulation
+#print axioms correctness
+#print axioms completeness
+#print axioms While.abs_symbolic
+#print axioms While.abs_branch_feasible
+#print axioms While.abs_final
+#print axioms While.loop_once
+#print axioms While.seq_boundary
+#print axioms Arrays.assignment_guard
+#print axioms Arrays.concrete_assignment
+#print axioms Sampling.sample_agreement
+#print axioms Sampling.sample_index
 #print axioms Example.assignment_outputs
 #print axioms Example.guard_changes
 
@@ -116,3 +137,18 @@ example : @boolean = @TCS.comp_subB := rfl
 #print axioms boolean
 
 end IFMCheck
+
+-- Audit all declarations in the imported iFM modules, including private helpers.
+-- The two bridge proofs live in this file, outside the standalone package.
+open Lean in
+run_cmd do
+  let header := (← getEnv).header
+  let mut names := #[``IFMCheck.arithmetic, ``IFMCheck.boolean]
+  for mod in header.moduleNames, data in header.moduleData do
+    if `Papers.arxiv_2606_21698 |>.isPrefixOf mod then
+      names := names ++ data.constNames
+  for name in names do
+    for ax in ← collectAxioms name do
+      unless ax == ``propext || ax == ``Quot.sound do
+        throwError "{name} uses unexpected axiom {ax}"
+  logInfo m!"Checked axioms of {names.size} declarations including the two bridge proofs."
