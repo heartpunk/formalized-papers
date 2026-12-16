@@ -168,6 +168,40 @@ Declarations are relative to `Papers.arxiv_2611_28916.Examples`.
 
 Section 7 and Appendix D.4 describe experiments. This package neither measures solver performance nor certifies the Gillian bridge, code extraction, SMT-LIB serialization or a deployed solver. The preprint says the experiment extracts only the expression encoder and skips negative typing and representability guards. The theorem about the full operational check does not automatically transfer to that experiment.
 
+### Translation scope
+
+`Check.Checked` requires an entailment query for every symbolic return
+evaluation. With no evaluation the universal condition is vacuous.
+`verify_with_equations` separately requires `ReturnCoverage` to supply a
+representative on each retained path and uses the full state test. `Check.External`
+models A.1 in both directions. `external_ox` exports internal validity given
+signature metadata, entry equality and postcondition projection. The caller
+supplies the implementation signature because the generic command map erases it.
+
+`SMT.ConverseObligation` records the stronger converse for arbitrary presentations
+as a proposition. `self_call_obstruction` isolates why an enabled self-call
+cannot meet the auxiliary induction premise. It does not refute the paper's
+claim about a translation generated from the source itself.
+
+`Check.verify_external` specializes A.3 (p. 7:32) to `successSpec`. It uses
+the declared parameters and null-initialized locals, the actual two entailment
+checks on value membership, and a postcondition bound to the signature's return
+expression. It derives the A.1 OX projection with locals existentially hidden.
+There is no successful verification of a retained error path in A.3. A.1's
+general error projection reads err. The assertions and consumption are semantic,
+without a syntax-level compiler for fresh substitution or learned bindings.
+Accurate signature metadata and return-expression coverage are still required.
+
+For §4.4 and Appendix B.3, `Front.Data.requests_wf` derives well-foundedness
+of actual requests by induction on finite evaluations. `Check.dependency_of_requests`
+transfers this to SMT dependencies when every collected edge is an actual
+request. The source uses continuation trees, while the presentation is supplied
+separately as expressions. There is no general tree-to-expression translation.
+In particular `Uses.right` and `Uses.app` include operands skipped if an earlier
+operand fails (compare `Enc.eval` in EncodeExpr). Thus even a short-circuiting
+translation would need a more precise dependency analysis or a separate proof
+for those extra edges. `verify_external` takes this correspondence explicitly.
+
 ## Checks
 
 From the standalone package with Lean 4.36.0 and the pinned PaperLib revision, run
