@@ -7,6 +7,7 @@ open Papers.next_700_memory_models
 #print axioms consume_ux
 #print axioms produce_ox
 #print axioms produce_ux
+#print axioms Printed.store_conventions
 #print axioms Printed.counterexample
 #print axioms eval_frame_ux
 #print axioms bi_of_ux
