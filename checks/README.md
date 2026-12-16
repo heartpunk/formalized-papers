@@ -43,3 +43,42 @@ The inventory contains 124 results and five example proofs. The two examples def
 - `send_denot_fun` covers termination and divergence. `all_branches` relates each function and domain pair, including empty domains, by structural induction and finite loop unfolding.
 - `step_correspondence`, `star_correspondence`, `send_acc`, `send_pc` and `feasible_correspondence` cover trace execution. `Sstep_correspondence` and `multi_correspondence` cover direct execution.
 - The type comparisons include both main theorems, both directions of Proposition 1, the direct corollaries and the explicit disjointness premise of partial functionality. The limit construction extracts a value after proving unique existence.
+
+## TCS 2025
+
+[Journal revision](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/dc73cccea813a53b40717a48d5f77c72298d87e2) · [archived artifact](https://doi.org/10.5281/zenodo.14698419)
+
+```sh
+nix develop -c bash checks/TCS/run.sh ../ICTAC-DenotSymbEx ../lean4export
+```
+
+The journal revision has different syntax. Its ten Lean modules and Rocq build are isolated from the conference revision.
+The inventory contains 162 completed results and two axiom statements. The audit rejects dependencies of the comparison proofs on either source associativity axiom.
+
+- `trace_concrete`, `trace_symbolic`, `program_traces`, `program_concrete` and `program_symbolic` relate results for all traces and programs. The operational checks distinguish literal configurations from agreement of path conditions by denotation.
+- `tdl_eval` and `pdl_eval` relate both logics on all formulas. Type comparisons include the weakest preconditions, determinism, loop histories under the original deterministic-body premise, symbolic execution and operational results.
+- [Operational.v](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Operational.v#L223-L238) aborts `SE_canonical_step`. Only the proved direction `canonical_SE_step` is ported.
+
+### Associativity in the journal artifact
+
+Sequencing and conjunction are associative under evaluation. The authors instead
+postulate equality of raw syntax trees. Either axiom alone implies a contradiction
+by constructor injectivity and disjointness.
+
+- [`Prg_assoc`](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Syntax.v#L28-L38) with three `PSkip` arguments forces
+  `PSkip = PSeq PSkip PSkip` by comparing the left children.
+  [`while_T`](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Operational.v#L109-L124) uses it to reassociate the residual program.
+- [`BAnd_assoc`](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Expr.v#L35-L36) with three `BTrue` arguments similarly forces
+  `BTrue = BAnd BTrue BTrue`. The assertion case of
+  [`compose_step`](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Operational.v#L435-L449) uses it to reassociate a path condition.
+  The dependency reaches [`SE_canonical`, `seq_canonical`, `loop_complete` and operational `completeness`](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Operational.v#L491-L647).
+  [Operational `soundness`](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Operational.v#L380-L395) uses neither axiom.
+
+The Lean port keeps these propositions as explicit premises. The comparison proofs
+check the premises and conclusions separately. Agreement with the source therefore
+leaves the affected operational results conditional.
+
+A downstream adaptor could compare residual programs modulo reassociation and
+path conditions by equality of their satisfying valuations. It would need to prove
+that stepping respects those relations and reprove the affected results without
+the axioms. This port preserves the published statements.
