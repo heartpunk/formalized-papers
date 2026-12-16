@@ -52,13 +52,38 @@ OX is over-approximate execution for verification. UX is under-approximate execu
 
 ### Translation scope
 
-The policy in `Full.ExecWith` controls inline execution. `Full.Printed.Valid`
-and `Full.Printed.concrete` use that same printed policy for calls and erasure.
-`Full.Printed.Theorem3OX`, `Full.Printed.Theorem3UX` and `Synthesis.PrintedSynthesis`
-are propositions only. The UX judgment represents ordinary results separately
-from analysis aborts. Synthesis still takes explicit evidence for the free
-variables of the anti-frame and the correspondence of annotations to source.
-The existing proofs use the repaired policy and additional readiness conditions.
+The proceedings’ Theorem 3 (§5, p. 25:17) is represented by two propositions.
+`Full.Printed.Theorem3OX` uses all derivable branches as the outcome set and excludes
+every reachable abort. It allows an extending valuation. `Theorem3UX` keeps the
+same valuation and requires strict exactness at every syntactic fold, even in
+untaken branches. An abort has no ordinary result to replay. The call contracts
+in `Full.Printed.Valid` are mode-specific framed conditions. They are not proved
+equivalent to Appendix D.1's finite, mixed-mode environment with internalizations.
+
+* `FoldExample.printed_ox_fails` lifts the A.2/B.2 free-miss discrepancy to an
+  inline block, including a proof that no abort is possible. This depends on
+  completing the proceedings with those extended rules.
+* `FoldExample.printed_ux_fails` lifts the strictly exact fold above to the full
+  formula. Neither example uses a call. Both have empty specification contexts.
+
+Proceedings §8.3, pp. 25:22–23, Theorem 8 is **Theorem 9** in the extended
+version. `Synthesis.PrintedSynthesis` checks one implementation at a time.
+`Verify.ReturnExample.synthesis_gap` refutes it using the well-scoped
+`skip; return 1/0` from `well_formed`. Production of emp succeeds and step 3
+executes the return assignment, giving a modeled error post. D.1 requires
+an error execution of the body itself, but skip succeeds. No repair, fold,
+calls, or extra free variables are used. This concerns languages permitting
+undefined return expressions. `full_synthesis` retains the separate defined-return
+premise for internalization and uses repaired semantics and readiness.
+
+In general `Candidate.post` projects ret or err and hides all names except
+`Verify.names q ++ xs`. `Supported` only says xs suffices for the anti-frame.
+Extra names could suppress existential hiding. Denotational chunks do not
+supply their exact syntactic free variables. Also, the generation engine can
+inspect its implementation context. A single generated specification valid
+across *all* implementations satisfying Γ (D.1, p. 25:44) does not follow
+from a pointwise proof for that engine. The example needs only the empty
+context and exact empty support.
 
 ## Checks
 

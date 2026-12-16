@@ -19,6 +19,8 @@ open Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_r
 #print axioms CSE.call_ox
 #print axioms CSE.call_ux
 #print axioms CSE.FoldExample.theorem3_fold_gap
+#print axioms CSE.FoldExample.printed_ox_fails
+#print axioms CSE.FoldExample.printed_ux_fails
 #print axioms CSE.Full.theorem3_ox
 #print axioms CSE.Full.theorem3_ux
 #print axioms CSE.theorem6_consume
@@ -31,6 +33,7 @@ open Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_r
 #print axioms Core.testing_repaired
 #print axioms CSE.Verify.verifyOX_sound
 #print axioms CSE.Verify.ReturnExample.return_gap
+#print axioms CSE.Verify.ReturnExample.synthesis_gap
 #print axioms CSE.Verify.extend_context
 #print axioms CSE.Synthesis.theorem8
 #print axioms CSE.Synthesis.full_synthesis

@@ -15,7 +15,7 @@ Copyright (c) 2026 Sophie Smithburg (heartpunk)
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Predicates
+public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Composition
 
 public section
 
@@ -181,6 +181,51 @@ theorem theorem3_fold_gap :
       rw [show before.res = [token "q" arg] from rfl, models_one] at hm
       change meaningQP "q" [.nat 1] [] σ.heap at hm
       simp [meaningQP] at hm
+
+/-- The fold gap refutes the full UX formula, independently of the unused operations.
+The empty specification context is valid and the only folded predicate is exact. -/
+theorem printed_ux_fails (abort : AbortOp) (prod : ProduceOp) :
+    ¬ Full.Printed.Theorem3UX (Core.noFunctions, fun _ _ => [], meaningQP, cons, abort, prod)
+      (.fold defP fun _ => arg) := by
+  intro sound
+  obtain ⟨t, σ, step, model, missing⟩ := theorem3_fold_gap.2
+  obtain ⟨u, hu, _⟩ := sound exactP (by intro f q h; cases h) before .ok t [.nat 1] σ
+    (.fold step) (by decide) model
+  exact missing ⟨u, hu⟩
+
+open Core
+
+/-- A.2 and B.2 also separate the OX conclusion at the full inline-block boundary.
+Every possible symbolic input path reads the same empty state. -/
+theorem printed_ox_fails (ops : Ops) :
+    ¬ Full.Printed.Theorem3OX (noFunctions, fun _ _ => [], meaningQP, ops)
+      (.inlineBlock freeZero) := by
+  let s : Sym := ⟨fun _ => some emptyState.sto, [], fun _ => True⟩
+  have hs : ∀ e, s.holds meaningQP e emptyState := fun _ => ⟨trivial, rfl, rfl⟩
+  intro sound
+  have safe : ∀ t, ¬ Full.Printed.Exec (noFunctions, fun _ _ => [], meaningQP, ops)
+      .ox (.inlineBlock freeZero) s .abort t := by
+    intro t run
+    cases run with
+    | block pre path _ =>
+      cases path with
+      | fixed _ sat =>
+        obtain ⟨e, u, h⟩ := sat
+        simp only [Path.lift, (pre e _).mpr (hs e)] at h
+        change (none : Option State) = some u at h
+        contradiction
+      | choice hc _ _ => contradiction
+  obtain ⟨t, δ, run, _, model⟩ := sound (by intro f q h; cases h) s safe [] _ _ _
+    (hs []) free_concrete
+  cases run with
+  | block pre path post =>
+    have h := (post δ _).mpr model
+    cases path with
+    | fixed _ _ =>
+      simp only [Path.lift, (pre δ _).mpr (hs δ)] at h
+      change some (missingZero "MissingNegCell") = some (missingZero "MissingCell") at h
+      exact tags_differ (Option.some.inj h).symm
+    | choice hc _ _ => contradiction
 
 end FoldExample
 

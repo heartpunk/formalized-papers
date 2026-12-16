@@ -18,6 +18,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Testing
 public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Discrepancies
 public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Verification
+public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.EndToEnd
 
 public section
 
@@ -209,6 +210,62 @@ theorem return_gap (d : Preds) :
   obtain ⟨v, hv⟩ := h.safe θ empty σ (fun _ h => by contradiction) rfl step
   change none = some v at hv
   contradiction
+
+open Synthesis
+
+/-- §8.3, steps 1–4 produce an error post even though the body cannot fault.
+The anti-frame is empty, so the empty support is exact. No repair or fold occurs. -/
+theorem synthesis_gap (fix : Repair) (names : Names) :
+    ∃ g : Candidate, ¬ PrintedSynthesis
+      (E := (noFunctions, fun _ _ => [], opaquePreds, ops))
+      (c := .leaf (.inlineBlock (program procedure))) (f := procedure) (q := spec)
+      (g := g) (fix := fix) (names := names) (xs := []) := by
+  let s := (seed code spec).add [] top
+  let z := put emptyState "err" (evalError divideZero)
+  let t : Sym := ⟨fun _ => some z.sto, [], top⟩
+  have pc : ∀ e, s.pc e :=
+    fun _ => ⟨(by intro x hx; cases hx), trivial, empty, rfl⟩
+  have pre : Full.Reads opaquePreds s (ground emptyState) := by
+    rintro e ⟨u, h⟩
+    change some emptyState = some (State.mk u h) ↔
+      s.pc e ∧ some emptyState.sto = some u ∧ h = empty
+    constructor
+    · intro eq
+      cases eq
+      exact ⟨pc _, rfl, rfl⟩
+    · rintro ⟨_, eq, rfl⟩
+      cases eq
+      rfl
+  have post : ∀ e σ, some z = some σ ↔ t.holds opaquePreds e σ := by
+    rintro e ⟨u, h⟩
+    change some z = some (State.mk u h) ↔ True ∧ some z.sto = some u ∧ h = empty
+    constructor
+    · intro eq
+      have eqs := Option.some.inj eq
+      exact ⟨trivial, congrArg (fun σ => some σ.sto) eqs, (congrArg State.heap eqs).symm⟩
+    · rintro ⟨_, eq, rfl⟩
+      cases eq
+      rfl
+  let g : Candidate := ⟨.err, [], t⟩
+  refine ⟨g, ?_⟩
+  intro sound
+  have gen : synthesise ops
+      (Full.Printed.Exec (noFunctions, fun _ _ => [], opaquePreds, ops) .ux)
+      fix names (.leaf (.inlineBlock (program procedure))) code spec g := by
+    refine ⟨s, ⟨[], List.mem_singleton_self _, [], top, .nil, ⟨[], pc []⟩, rfl⟩,
+      .base (.block pre (.next (.fixed rfl ⟨[], emptyState, rfl⟩)
+        (.fixed rfl ⟨[], z, rfl⟩)) ?_) (Or.inr rfl)⟩
+    exact post
+  have valid := (sound (by intro f q h; cases h) rfl trivial rfl
+    (by intro e δ a c hc; cases hc) gen).2
+  have witness : g.post opaquePreds spec [] [] z :=
+    ⟨[], fun _ _ => rfl, toAsrt_iff.mpr
+      ⟨z.sto, (post [] z).mp rfl, fun _ _ _ h => h⟩⟩
+  obtain ⟨_, _, _, _, run, _⟩ := valid [] z witness
+  cases run with
+  | atom h =>
+    change some (Outcome.ok, _) = some (Outcome.err, _) at h
+    cases h
 
 end Verify.ReturnExample
 
