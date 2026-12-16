@@ -262,6 +262,137 @@ theorem typed_falsification_iff (inputs : List (Ty × Nat)) (m : Mode) (e : Expr
     obtain ⟨i, t, k, j⟩ := run.simulate (.eps post) (r := .eps) (fun _ _ h => h)
     exact ⟨x, φ, t, v, k, σ, w, b, j _ _ a, fun z => hn ((i.test a).mpr z)⟩
 
+/-- Figure 6 from the initial program. Each rule chooses one symbolic sample
+and residual for all sorted assignments in the current scope. Unlike Run's
+fixed move relation, these premises consult the source control's supply. -/
+inductive Scoped (inputs : List (Ty × Nat)) (e : Expr) (post : RE World Event) :
+    Program → (World → Prop) → Context World Event → Prop where
+  | init : Scoped inputs e post (start e) topPC ([], post)
+  | skip {x y φ c} : Scoped inputs e post x φ c → Step x .skip y → Scoped inputs e post y φ c
+  | assume {x y φ c ψ} : Scoped inputs e post x φ c → Step x (.assume ψ) y →
+      Scoped inputs e post y (fun σ => φ σ ∧ ψ σ) c
+  | admitTrace {x y φ p q r v t} : Scoped inputs e post x φ (p, r) →
+      Step x (.admitTrace t) y →
+      (∀ σ, Sorted inputs x σ → ∀ w, Accept q σ w → t.lang σ w) →
+      (∀ σ, Sorted inputs x σ → ∀ w, Accept v σ w ↔ Accept p σ w ∧ Accept q σ w) →
+      Scoped inputs e post y φ (v, r)
+  | append {x y φ p q r l v} {s t : RE World Event} : Scoped inputs e post x φ (p, r) →
+      Step x (.append t) y →
+      (∀ σ, Sorted inputs x σ → ∀ w, Accept q σ w → t.lang σ w) →
+      (∀ σ, Sorted inputs x σ → ∀ w, Accept l σ w → ∀ u,
+        s.lang σ u ↔ r.lang σ (w ++ u)) →
+      (∀ σ, Sorted inputs x σ → ∀ w, Accept v σ w ↔ Accept q σ w ∧ Accept l σ w) →
+      Scoped inputs e post y φ (p ++ v, s)
+
+namespace Scoped
+
+variable {inputs : List (Ty × Nat)} {e : Expr} {post : RE World Event}
+  {x : Program} {φ : World → Prop} {d : Context World Event}
+
+/-- Every enumerated transition qualifies at its own source scope. -/
+theorem of_search (run : Search Step .search (start e) topPC ([], post) x φ d) :
+    Scoped inputs e post x φ d := by
+  induction run with
+  | refl => exact .init
+  | snoc _ step move ih =>
+    cases move with
+    | skip => exact .skip ih step
+    | assume => exact .assume ih step
+    | admitTrace a k => exact .admitTrace ih step (fun σ _ => a.sub σ) (fun σ _ => k σ)
+    | append a b k =>
+      exact .append ih step (fun σ _ => a.sub σ) (fun σ _ => b.sound σ) (fun σ _ => k σ)
+
+/-- Lemmas 5.14 and 5.15 with sorted intermediate inclusion and derivatives.
+The same naïve run works for every sorted assignment. -/
+theorem simulate (run : Scoped inputs e post x φ d) :
+    ∃ t, Naive Step (start e) topPC .eps x φ t ∧
+      ∀ σ, Sorted inputs x σ → ∀ w, Accept d.1 σ w →
+        t.lang σ w ∧ ∀ u, d.2.lang σ u ↔ post.lang σ (w ++ u) := by
+  induction run with
+  | init =>
+    refine ⟨.eps, .refl, ?_⟩
+    intro σ _ w h
+    exact ⟨h, Derivative.eps post σ w h⟩
+  | skip _ step ih | assume _ step ih =>
+    obtain ⟨t, path, inv⟩ := ih
+    exact ⟨t, .snoc path step rfl, fun σ h => inv σ (sorted_before step h)⟩
+  | admitTrace _ step sample conj ih =>
+    obtain ⟨t, path, inv⟩ := ih
+    refine ⟨_, .snoc path step rfl, ?_⟩
+    intro σ h w hw
+    have old := sorted_before step h
+    obtain ⟨a, b⟩ := (conj σ old w).mp hw
+    obtain ⟨c, k⟩ := inv σ old w a
+    exact ⟨⟨c, sample σ old w b⟩, k⟩
+  | append _ step sample deriv conj ih =>
+    obtain ⟨t, path, inv⟩ := ih
+    refine ⟨_, .snoc path step rfl, ?_⟩
+    intro σ h w hw
+    have old := sorted_before step h
+    obtain ⟨a, b, rfl, ha, hb⟩ := accept_append.mp hw
+    obtain ⟨c, k⟩ := inv σ old a ha
+    obtain ⟨q, l⟩ := (conj σ old b).mp hb
+    refine ⟨⟨a, b, rfl, c, sample σ old b q⟩, ?_⟩
+    intro u
+    rw [List.append_assoc]
+    exact (deriv σ old b l u).trans (k _)
+
+/-- Theorem 5.16 for every sorted-only declarative run, including those that
+would fail an inclusion or derivative test at a malformed assignment. -/
+theorem sound (run : Scoped inputs e post x φ d)
+    {σ : World} {w : List Event} (h : Sorted inputs x σ) (hw : Accept d.1 σ w)
+    (bad : ¬ d.2.nu = true) :
+    ∃ t, Naive Step (start e) topPC .eps x φ t ∧ (t.meet post.neg).lang σ w := by
+  obtain ⟨t, path, inv⟩ := run.simulate
+  obtain ⟨a, b⟩ := inv σ h w hw
+  refine ⟨t, path, a, ?_⟩
+  intro ok
+  apply bad
+  apply (RE.nullable _ σ).mpr
+  apply (b []).mpr
+  rwa [List.append_nil]
+
+/-- Theorem 5.19 at a fixed assignment and word, retaining the given naïve
+endpoint and inclusion for every interpretation of the symbols in scope. -/
+theorem complete {σ : World} {w : List Event} {t : RE World Event}
+    (run : Naive Step (start e) topPC .eps x φ t)
+    (h : Sorted inputs x σ ∧ φ σ) (bad : (t.meet post.neg).lang σ w) :
+    ∃ c, Scoped inputs e post x φ c ∧ Accept c.1 σ w ∧ (¬ c.2.nu = true) ∧
+      ∀ δ, Sorted inputs x δ → ∀ u, Accept c.1 δ u → t.lang δ u := by
+  obtain ⟨c, path, sub, hn, _, _, hw⟩ := typed_complete (post := post) .search run h bad.1 bad.2
+  exact ⟨c, of_search path, hw, hn, fun δ _ => sub δ⟩
+
+/-- DAppend can take the universal one-event sample for a Boolean tautology.
+The same sample fails the raw premise at a unit-valued assignment. -/
+theorem boolean_append :
+    let r : RE Env Event := .lit (fun ρ _ =>
+      ρ.world (.input .bool 0) = .bool true ∨ ρ.world (.input .bool 0) = .bool false)
+    let p : Path World Event := [fun _ _ => True]
+    Scoped [(.bool, 0)] (.append r) .zero (start .unit) topPC (p, .zero) ∧
+      ¬ Sub p (r.reindex Env.closed) := by
+  intro r p
+  constructor
+  · refine Scoped.append (q := p) (l := p) (v := p) .init .append ?_ ?_ ?_
+    · intro σ h w hw
+      cases w with
+      | nil => cases hw
+      | cons a u =>
+        have eq : u = [] := hw.2
+        subst u
+        refine ⟨a, rfl, ?_⟩
+        have hs : HasSort (σ (.input .bool 0)) .bool := h.1 _ (List.mem_singleton_self _)
+        change σ (.input .bool 0) = .bool true ∨ σ (.input .bool 0) = .bool false
+        generalize σ (.input .bool 0) = v at hs ⊢
+        cases hs with
+        | bool b => cases b <;> first | exact Or.inl rfl | exact Or.inr rfl
+    · exact fun _ _ _ _ _ => Iff.rfl
+    · exact fun _ _ _ => ⟨fun h => ⟨h, h⟩, And.left⟩
+  · intro sub
+    obtain ⟨_, _, h⟩ := sub (fun _ => .unit) [⟨0, .unit, .unit⟩] ⟨trivial, rfl⟩
+    cases h <;> contradiction
+
+end Scoped
+
 end Program
 
 end Papers.derivative_guided_symbolic_execution

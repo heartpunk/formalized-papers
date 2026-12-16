@@ -43,6 +43,10 @@ open Papers.derivative_guided_symbolic_execution
 
 #print axioms Program.inclusion_gap
 #print axioms Program.sorted_before
+#print axioms Program.Scoped.sound
+#print axioms Program.Scoped.boolean_append
+#print axioms Program.Scoped.complete
+#print axioms Program.Scoped.simulate
 #print axioms Program.typed_complete
 #print axioms Program.rejects_unit
 #print axioms Program.typed_falsification_iff
