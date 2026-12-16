@@ -41,6 +41,10 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Table.test_correct
 #print axioms Table.generated
 
+#print axioms Program.rejects_unit
+#print axioms Program.typed_falsification_iff
+#print axioms typed_finite_layers_suffice
+
 -- Include private helpers and every imported declaration from this package.
 open Lean in
 run_cmd do

@@ -47,7 +47,18 @@ inductive Symbol where
   | input (τ : Ty) (name : Nat)
   | fresh (τ : Ty) (serial : Nat)
 
-/-- Definition 4.1, a valuation of symbolic variables. -/
+/-- A constant inhabits its declared first-order type. -/
+inductive HasSort : Const → Ty → Prop where
+  | unit : HasSort .unit .unit
+  | bool (b : Bool) : HasSort (.bool b) .bool
+  | int (z : Int) : HasSort (.int z) .int
+  | other (i v : Nat) : HasSort (.other i v) (.sort i)
+  | tuple {n} {xs : Fin n → Const} {ts : Fin n → Ty} :
+      (∀ i, HasSort (xs i) (ts i)) → HasSort (.tuple n xs) (.prod n ts)
+  | ctor {n} {tags : Fin n → Nat} {ts : Fin n → Ty} (i : Fin n) {v : Const} :
+      HasSort v (ts i) → HasSort (.ctor (tags i) v) (.sum n tags ts)
+
+/-- Raw assignments. Program.Sorted restricts these to the symbols in scope. -/
 abbrev World := Symbol → Const
 
 /-- Free program variables are allowed under binders in open predicates. -/
