@@ -133,15 +133,15 @@ end
 
 /-- The supply is explicit bookkeeping for the freshness side condition of GenSym. -/
 structure Program where
-  /-- First unissued symbolic name. -/
-  next : Nat
+  /-- Issued types, newest first. The length is the first unused name. -/
+  generated : List Ty
   /-- Current monadic expression. -/
   expr : Expr
 
 namespace Program
 
 /-- Initial input symbols are separate from names issued by GenSym. -/
-@[expose] def start (e : Expr) : Program := ⟨0, e⟩
+@[expose] def start (e : Expr) : Program := ⟨[], e⟩
 
 /-- Falsification queries end at a value. -/
 @[expose] def terminal (x : Program) : Prop := ∃ v, x.expr = .val v
@@ -150,7 +150,7 @@ namespace Program
 updates are applied by the action and context relations in `Effects`. -/
 inductive Step : Control Program World Event where
   | genSym {n τ} :
-    Step ⟨n, .gen τ⟩ .skip ⟨n + 1, .val (.first fun ρ => ρ.world (.fresh τ n))⟩
+    Step ⟨n, .gen τ⟩ .skip ⟨τ :: n, .val (.first fun ρ => ρ.world (.fresh τ n.length))⟩
   | abortProp {n x e} : Step ⟨n, .bind x .abort e⟩ .skip ⟨n, .abort⟩
   | assume {n φ} :
     Step ⟨n, .assume φ⟩ (.assume (φ ∘ Env.closed)) ⟨n, .unit⟩
@@ -189,6 +189,39 @@ theorem falsification_iff (m : Mode) (e : Expr) (post : RE World Event) :
     exact ⟨x, φ, d, v, path, h, hn⟩
   · rintro ⟨x, φ, d, v, run, sat, hn⟩
     exact run.sound v sat hn
+
+/-- A fresh symbol retains its original serial number as the context grows. -/
+@[expose] def SortedFresh (σ : World) : List Ty → Prop
+  | [] => True
+  | τ :: ts => HasSort (σ (.fresh τ ts.length)) τ ∧ SortedFresh σ ts
+
+/-- Check the declared inputs and all symbols generated on this particular path. -/
+@[expose] def Sorted (inputs : List (Ty × Nat)) (x : Program) (σ : World) : Prop :=
+  (∀ p ∈ inputs, HasSort (σ (.input p.1 p.2)) p.1) ∧ SortedFresh σ x.generated
+
+/-- An assignment sending every symbol to unit cannot witness an integer generation. -/
+theorem rejects_unit (ts : List Ty) : ¬ SortedFresh (fun _ => .unit) (.int :: ts) := by
+  intro h
+  have bad : HasSort .unit .int := h.1
+  cases bad
+
+/-- The simulation preserves the very same well-sorted witness in each direction. -/
+theorem typed_falsification_iff (inputs : List (Ty × Nat)) (m : Mode) (e : Expr)
+    (post : RE World Event) :
+    (∃ x φ t, terminal x ∧ Naive Step (start e) topPC .eps x φ t ∧
+      RE.Sat (fun σ => Sorted inputs x σ ∧ φ σ) (t.meet post.neg)) ↔
+    ∃ x φ d, terminal x ∧ Search Step m (start e) topPC ([], post) x φ d ∧
+      Reachable (fun σ => Sorted inputs x σ ∧ φ σ) d.1 ∧ ¬ d.2.nu = true := by
+  constructor
+  · rintro ⟨x, φ, t, v, run, σ, w, b, a, z⟩
+    obtain ⟨u, hu, l⟩ := Naive.lift_word m run a
+    cases hu
+    obtain ⟨d, path, hd, _⟩ := l ([], post) rfl (fun _ _ k => k)
+    obtain ⟨i, _, _, _⟩ := path.simulate (.eps post) (r := .eps) (fun _ _ k => k)
+    exact ⟨x, φ, d, v, path, ⟨σ, w, b, hd⟩, fun n => z ((i.test hd).mp n)⟩
+  · rintro ⟨x, φ, d, v, run, ⟨σ, w, b, a⟩, hn⟩
+    obtain ⟨i, t, k, j⟩ := run.simulate (.eps post) (r := .eps) (fun _ _ h => h)
+    exact ⟨x, φ, t, v, k, σ, w, b, j _ _ a, fun z => hn ((i.test a).mpr z)⟩
 
 end Program
 

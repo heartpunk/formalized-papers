@@ -52,6 +52,15 @@ This is substantive even on a reachable path. In `Linked.reachable_history`, the
 - `Mode.free` admits semantic witnesses. `Mode.search` chooses from layers indexed by length. The theorem concerns existence over all finite executions. It gives no universal depth bound or termination guarantee for an implementation.
 - The source-language front end, solver, scheduling heuristics, timings and benchmark measurements of §7 are outside this formalization.
 
+### Translation scope
+
+For Definition 4.1 use `Program.typed_falsification_iff` and
+`typed_finite_layers_suffice`. Supply all declared symbolic inputs. The witness
+must respect those declarations and each type issued by GenSym on its path.
+Unused sorts need no inhabitants. The unrestricted results are generic lemmas
+over raw assignments. Intermediate inclusions still quantify over raw worlds.
+Completeness of input declarations and operator typing remain caller obligations.
+
 ## Checks
 
 From the standalone package with the pinned Lean 4.36.0 toolchain and PaperLib revision, run
