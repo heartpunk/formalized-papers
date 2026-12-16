@@ -92,7 +92,9 @@ theorem truePC (θ : Env) : SatPC θ [] := by simp [SatPC]
 The OX frame proof chooses the actual smaller miss, with matching payload. -/
 theorem hypotheses : Both model impl context := by
   constructor
-  · simp [Valid, context, model]
+  · have wf : ImplWF impl :=
+      ⟨⟨[], fun _ _ h => by cases h⟩, fun _ _ h => by cases h⟩
+    simp [Valid, wf, context, model]
   · intro a f w n i o b u j h
     exact ⟨o, (), u, h, fun _ => ⟨rfl, rfl, trivial⟩⟩
   · intro a n i o b u f w h _ _

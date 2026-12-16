@@ -53,6 +53,16 @@ structure FunctionDef where
 /-- Implementation context γ. -/
 abbrev Impl := String → Option FunctionDef
 
+/-- Appendices A.2 and A.4. The return expression cannot introduce another local. -/
+@[expose] def FunctionDef.WellFormed (f : FunctionDef) : Prop :=
+  f.params.Nodup ∧ (∀ x ∈ f.result.vars, x ∈ f.params ++ f.body.pv) ∧
+    ∀ x ∈ f.params ++ f.body.pv, x ≠ "err" ∧ x ≠ "ret"
+
+/-- A finite partial function with well-formed entries. -/
+@[expose] def ImplWF (γ : Impl) : Prop :=
+  (∃ names : List String, ∀ n f, γ n = some f → n ∈ names) ∧
+    ∀ n f, γ n = some f → f.WellFormed
+
 /-- A callee receives parameters and null-initialized locals in a fresh store. -/
 @[expose] def FunctionDef.enter (f : FunctionDef) (vs : List Val) : Store Val :=
   f.params.zip vs ++ (f.body.pv.filter (fun x => !f.params.contains x)).map

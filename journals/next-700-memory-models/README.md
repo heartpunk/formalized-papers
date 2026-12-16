@@ -51,6 +51,15 @@ All names below are relative to [`Papers.next_700_memory_models`](Papers/next_70
 | 6.5 | Figures 5–7. `CHERI.second` and `CHERI.misplaced` check the fragment examples. `CHERI.full_region` splits an aligned capability. `CHERI.store_layout`, `CHERI.write_tag` and `CHERI.store_wf` cover successful stores, tag fragments and well-formedness. |
 | 6.6 | `Fractional.FVF.produce_chunk_ox` and `Fractional.FVF.consume_chunk_ox` for chunk production and successful unique-match consumption. |
 
+### Translation scope
+
+`Valid` now includes `ImplWF` from A.2 and A.4. The implementation context
+has finite support, formals are distinct, return variables are in scope and
+function code excludes reserved names. Raw `Eval` remains available on arbitrary
+stores. A.2 prints dom(s) ⊆ pv(C) while its prose requires no missing variables.
+These are opposite inclusions. Neither convention is silently imposed on every
+intermediate command.
+
 ## Checks
 
 From the standalone package with the pinned Lean 4.36.0 toolchain and PaperLib revision, run
