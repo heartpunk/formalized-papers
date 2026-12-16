@@ -55,7 +55,21 @@ The inventory contains 124 results and five example proofs. The two examples def
 
 - `send_denot_fun` covers termination and divergence. `all_branches` relates each function and domain pair, including empty domains, by structural induction and finite loop unfolding.
 - `step_correspondence`, `star_correspondence`, `send_acc`, `send_pc` and `feasible_correspondence` cover trace execution. `Sstep_correspondence` and `multi_correspondence` cover direct execution.
-- The type comparisons include both main theorems, both directions of Proposition 1, the direct corollaries and the explicit disjointness premise of partial functionality. The limit construction extracts a value after proving unique existence.
+- The type comparisons cover the artifact's versions of the main results, both directions of Proposition 1, the direct corollaries and the explicit disjointness premise of partial functionality. The limit construction extracts a value after proving unique existence.
+
+### Scope relative to the ICTAC paper
+
+The [paper](https://ebjohnsen.org/publication/23-ictac/23-ictac.pdf) states a
+bijection in Theorem 2 (§4.2). In both the submission and this port,
+`small_to_big` maps feasible traces to pieces and `big_to_small` supplies a
+preimage for each nonempty piece. `big_small_correspondence` relates existence
+on the two sides. These results do not establish injectivity. Similarly, direct
+`completeness` gives existence without the uniqueness in Corollary 2 (§4.3).
+The disjointness claim in Lemma 1 is a premise of `big_step_is_partial_function`.
+The graph correspondence in Theorem 1 does not require that premise.
+
+The submission uses a concrete expression language over natural numbers and
+stops at WHILE. The procedure extension in §5 is outside this port.
 
 ## TCS 2025
 
@@ -67,6 +81,16 @@ The inventory contains 162 completed results and two axiom statements. The audit
 - `trace_concrete`, `trace_symbolic`, `program_traces`, `program_concrete` and `program_symbolic` relate results for all traces and programs. The operational checks distinguish literal configurations from agreement of path conditions by denotation.
 - `tdl_eval` and `pdl_eval` relate both logics on all formulas. Type comparisons include the weakest preconditions, determinism, loop histories under the original deterministic-body premise, symbolic execution and operational results.
 - [Operational.v](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/dc73cccea813a53b40717a48d5f77c72298d87e2/Operational.v#L223-L238) aborts `SE_canonical_step`. Only the proved direction `canonical_SE_step` is ported.
+
+### Scope relative to the journal article
+
+The [article](https://doi.org/10.1016/j.tcs.2025.115263) works with general
+signatures. The artifact and this port use natural numbers, addition and order.
+In §7, p. 12, Proposition 2 states a multi-step result with `σ′ = σ₁ ⋆ σ`.
+Its proof uses `σ′ = σ ⋆ σ₁`. The order matters. With `σ(x) = 0`, executing
+`x := 1` yields `x ↦ 1`, whereas `σ₁ ⋆ σ` still maps `x` to 0.
+`canonical_SE_step` follows the proof order for one step. The multi-step
+`SE_canonical` transports in the reverse direction under the premise below.
 
 ### Associativity in the journal artifact
 
@@ -85,9 +109,12 @@ by constructor injectivity and disjointness.
 
 The Lean port keeps these propositions as explicit premises. The comparison proofs
 check the premises and conclusions separately. Agreement with the source therefore
-leaves the affected operational results conditional.
+leaves the affected operational results conditional on unsatisfiable premises.
+In particular, this does not establish the unconditional Theorem 4 or
+Proposition 3(iii). The inconsistency of the syntax axioms alone does not
+refute completeness up to semantic equivalence of path conditions.
 
 A downstream adaptor could compare residual programs modulo reassociation and
 path conditions by equality of their satisfying valuations. It would need to prove
 that stepping respects those relations and reprove the affected results without
-the axioms. This port preserves the published statements.
+the axioms. This port preserves the artifact's proof obligations.
