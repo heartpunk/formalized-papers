@@ -49,6 +49,8 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 41–42 | Figure 24, C.1–C.4 | quoteBody, quoteA, body_wf, quote_wf, unquote_wf, decode |
 | 12, 42 | Lemma 5.3 | annotate_pre, interpreted, church_strong |
 | 11–12, 41 | Lemma 5.2 and Theorem 5.4 (partial) | Residual, bridge, church_cost |
+| 12, 43–44 | Figure 12, C.5–C.8, Lemma 5.5 | Scott.fix_wf, unfold_msint, unfold_fix, plain_decode, decode_rep, strong |
+| 13, 44–46 | Figure 13, C.3’s C.1–C.2, Lemma 5.7 | DB.lookup_correct, compile_pre, execute, strong |
 
 ## Formalization Notes
 
@@ -111,6 +113,13 @@ program and applies the repaired cost bound. The input and initial application a
 closed here. The proof uses the actual finite normalization graph, without asserting
 that an object-language specializer computes it or that it is total.
 
+Appendix C reuses C.1 and C.2 for the de Bruijn representation. Scott.plain_decode
+leaves the source variables unlimited, as in the proof of C.8. Scott.decode_rep allows
+different annotations and relates the result by erasure. DB.compile_pre constructs
+the intermediate value. On page 45 dbVar applied to a selector actually returns an
+abstraction applying the selector to its environment. DB.execute includes this extra
+step and returns the unlimited embedding of the source term. Scoped counts enclosing source binders.
+
 ## Empirical coverage
 
 The [author ZIP](http://compilers.cs.ucla.edu/popl18/popl18-artifact.zip) has SHA-256
@@ -129,7 +138,7 @@ raw measurements before using those summaries. No benchmark numbers have been re
 
 Pages 1–7 still lack Table 1, Definition 2.3, some motivating examples.
 Pages 8–13 lack maximality of annotation, the specializer,
-the remaining interpreters and all Jones-optimality proofs. Pages 14–21 lack the typed
+the typed interpreter and all Jones-optimality proofs. Pages 14–21 lack the typed
 calculus, encodings, implementation and projections. Pages 22–29 have no mechanized
 experiments or related-work results. Appendices A–E (pages 30–53) remain open apart
-from A.1–A.7, B.1–B.18 and C.1–C.4 and the cost correspondence above. This inventory covers implemented declarations only.
+from A.1–A.7, B.1–B.18 and the untyped encodings of Appendix C. This inventory covers implemented declarations only.

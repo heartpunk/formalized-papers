@@ -1,3 +1,6 @@
+import Papers.jones_optimal_partial_evaluation.DBInterpreter
+import Papers.jones_optimal_partial_evaluation.DBLookup
+import Papers.jones_optimal_partial_evaluation.Scott
 import Papers.jones_optimal_partial_evaluation.Bridge
 import Papers.jones_optimal_partial_evaluation.ChurchStrong
 import Papers.jones_optimal_partial_evaluation.ChurchAffine
@@ -151,3 +154,22 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Affine.bridge
 #print axioms Affine.church_ground
 #print axioms Affine.church_cost
+#print axioms Affine.Scott.fix_wf
+#print axioms Affine.Scott.unfold_msint
+#print axioms Affine.Scott.unfold_fix
+#print axioms Affine.Scott.maximal
+#print axioms Affine.Scott.decode_rep
+#print axioms Affine.Scott.strong
+#print axioms Affine.DB.stack_value
+#print axioms Affine.DB.lookup_value
+#print axioms Affine.DB.lookup_lift
+#print axioms Affine.DB.lookup_plug
+#print axioms Affine.DB.lookup_mark
+#print axioms Affine.DB.lift_red
+#print axioms Affine.DB.lookup_correct
+#print axioms Affine.DB.emit_value
+#print axioms Affine.DB.compile_pre
+#print axioms Affine.DB.execute
+#print axioms Affine.DB.strong
+#print axioms Affine.Scott.erase_plain
+#print axioms Affine.Scott.plain_decode
