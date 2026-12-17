@@ -100,6 +100,13 @@ private theorem mark_wf (a : Term) {env g s} (h : Fits env g s a) :
         have t := under h i pos
         exact .inl ⟨t.1, List.mem_cons_of_mem _ (List.mem_map.mpr ⟨_, t.2, rfl⟩)⟩
 
+/-- Free variables are permitted in the unlimited context. -/
+theorem annotate_open {e} {g : List Nat} (scope : ∀ i, 0 < uses i e → i ∈ g) :
+    WF g none (annotate e) := by
+  apply mark_wf
+  intro i hi
+  exact .inl ⟨by simp, scope i hi⟩
+
 theorem annotate_wf {e} (h : Ground e) : WF [] none (annotate e) := by
   apply mark_wf
   intro i hi
