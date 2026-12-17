@@ -1,3 +1,12 @@
+import Papers.jones_optimal_partial_evaluation.Weak
+import Papers.jones_optimal_partial_evaluation.Delay
+import Papers.jones_optimal_partial_evaluation.Runs
+import Papers.jones_optimal_partial_evaluation.Preservation
+import Papers.jones_optimal_partial_evaluation.Confluence
+import Papers.jones_optimal_partial_evaluation.Substitution
+import Papers.jones_optimal_partial_evaluation.Numerals
+import Papers.jones_optimal_partial_evaluation.Syntax
+import Papers.jones_optimal_partial_evaluation.Parallel
 import Papers.jones_optimal_partial_evaluation.Annotation
 import Papers.jones_optimal_partial_evaluation.Counterexamples
 import Papers.jones_optimal_partial_evaluation.Affine
@@ -33,3 +42,58 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Affine.omega_closed
 #print axioms Affine.omega_only
 #print axioms Affine.no_specialization
+#print axioms Affine.SSR.parallel
+#print axioms Affine.Red.trans
+#print axioms Affine.Red.map
+#print axioms Affine.Red.both
+#print axioms Affine.Par.invert
+#print axioms Affine.Par.serial
+#print axioms Affine.Agrees.weaken
+#print axioms Affine.Agrees.substitute
+#print axioms Affine.Agrees.beta
+#print axioms Affine.SSR.agrees
+#print axioms Affine.Red.agrees
+#print axioms Affine.scoped_loss
+#print axioms Numerals.check_sound
+#print axioms Numerals.original
+#print axioms Numerals.not_printed
+#print axioms Numerals.specialized
+#print axioms Numerals.example_slowdown
+#print axioms Affine.lift_lift
+#print axioms Affine.cancel
+#print axioms Affine.lift_plug
+#print axioms Affine.plug_lift
+#print axioms Affine.plug_plug
+#print axioms Affine.Par.lifted
+#print axioms Affine.Par.replace
+#print axioms Affine.Arg.weaken
+#print axioms Affine.Par.root
+#print axioms Affine.Par.subst
+#print axioms Affine.Arg.next
+#print axioms Affine.diamond
+#print axioms Affine.confluent
+#print axioms Affine.unique
+#print axioms Affine.WF.mono
+#print axioms Affine.WF.spare
+#print axioms Affine.WF.value
+#print axioms Affine.WF.shifted
+#print axioms Affine.WF.sub
+#print axioms Affine.WF.ordinary_beta
+#print axioms Affine.WF.affine_beta
+#print axioms Affine.preservation
+#print axioms Affine.trace_cost
+#print axioms Affine.Trace.trans
+#print axioms Affine.Trace.map
+#print axioms Affine.combine
+#print axioms Affine.decompose
+#print axioms Affine.Trace.value
+#print axioms Affine.delay
+#print axioms Affine.SSR.subst_value
+#print axioms Affine.SSR.subst_arg
+#print axioms Affine.Weak.ssr
+#print axioms Affine.Eval.weak
+#print axioms Affine.Weak.cbv
+#print axioms Affine.Prefix.cbv
+#print axioms Affine.Weak.bound
+#print axioms Affine.Prefix.bound
+#print axioms Affine.Prefix.result

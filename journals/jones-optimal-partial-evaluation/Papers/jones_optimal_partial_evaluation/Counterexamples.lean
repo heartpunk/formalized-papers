@@ -1,6 +1,6 @@
 module
 
-public import Papers.jones_optimal_partial_evaluation.Affine
+public import Papers.jones_optimal_partial_evaluation.Syntax
 
 /- Source paper attribution (adapted work):
 Matt Brown and Jens Palsberg, “Jones-Optimal Partial Evaluation by Specialization-Safe
@@ -56,6 +56,14 @@ theorem refute46 : ¬ Printed46 := by
   obtain ⟨_, t⟩ := (cost_iff _ _).mp a
   have eq := (run_unique r t).1
   omega
+
+/-- The counterexample is a mode-correct expression even with both uses of index 0. -/
+theorem scoped_loss (g : Env) :
+    ∃ e f : Expr g, SSR e.raw f.raw ∧ Cost (app e.raw idA) 5 ∧ Cost (app f.raw idA) 6 := by
+  have i : Agrees g idA := .lam (.var rfl)
+  have w : Agrees g work := .app i (.app i i)
+  have h : Agrees g before := .app (.lam (.app (.var rfl) (.var rfl))) w
+  exact ⟨⟨_, h⟩, ⟨_, speed_loss.1.agrees h⟩, speed_loss⟩
 
 end Affine
 
