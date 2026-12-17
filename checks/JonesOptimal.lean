@@ -1,3 +1,8 @@
+import Papers.jones_optimal_partial_evaluation.LiteralDecode
+import Papers.jones_optimal_partial_evaluation.Interpretation
+import Papers.jones_optimal_partial_evaluation.PreDecode
+import Papers.jones_optimal_partial_evaluation.HandlerReduction
+import Papers.jones_optimal_partial_evaluation.Interpreter
 import Papers.jones_optimal_partial_evaluation.Derivations
 import Papers.jones_optimal_partial_evaluation.Literal
 import Papers.jones_optimal_partial_evaluation.Quotation
@@ -210,3 +215,17 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Typed.literal_quote_failure
 #print axioms Typed.distinct_outputs
 #print axioms Typed.both_typed
+#print axioms Typed.erase_fold_handlers
+#print axioms Typed.erase_isAll
+#print axioms Typed.erase_inst
+#print axioms Typed.erase_strip
+#print axioms Typed.erase_under
+#print axioms Typed.annotate_run
+#print axioms Typed.project
+#print axioms Typed.tabs_decode
+#print axioms Typed.tapp_decode
+#print axioms Typed.pre_decode
+#print axioms Typed.run_handlers
+#print axioms Typed.interpret
+#print axioms Typed.literal_decode
+#print axioms Typed.literal_interpret

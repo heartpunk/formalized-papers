@@ -61,6 +61,11 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 48–50 | Figure 27, D.7 | isAllType, isAll, printed_isAll_counterexample, isAll_normal |
 | 48, 50 | Figure 29, D.8–10 | inst_normal, strip_normal, under_normal, inhabit_kind |
 
+| 17, 47–48 | Figure 16, D.5 uniqueness | Literal, literal_identity, fixedDer, distinct_outputs, both_typed |
+| 18, 49–51 | Figures 17, 26 (sym only), 28 (pair and projection), 30–31 | interpreter, symA, pairA, sndA, underA, annotate_run |
+| 48, 51–53 | E.1 | theta, project, tabs_decode, tapp_decode, pre_decode, literal_decode |
+| 16, 53 | Lemma 6.3 | run_handlers, interpret, literal_interpret |
+
 ## Formalization Notes
 
 Definition 2.1 supplies selected witnesses. The first three rows retain the conditional
@@ -165,6 +170,16 @@ One derivation converts the type of the bound variable and then converts the
 abstraction back. This concerns syntactic uniqueness across derivations only.
 The general typing theorem for a given derivation remains open.
 
+Appendix E substitutes unUnfold for both fld and unfld on page 48. Page 53
+uses unFold for fld. erase_fold_handlers proves agreement after erasure.
+theta plugs the six erased, annotated handlers under the source binders.
+The proof uses the actual Figure 11 annotation, which marks unused s and u
+affine in unTAbs despite the unlimited marks in Figure 31. The result returns
+the erased source and does not assert typing of the interpreter. The two
+reductions cover all repaired input derivations and separately all literal
+pre-quotations. The latter does not supply a quotation for every printed
+Figure 14 derivation.
+
 ## Empirical coverage
 
 The [author ZIP](http://compilers.cs.ucla.edu/popl18/popl18-artifact.zip) has SHA-256
@@ -183,7 +198,7 @@ raw measurements before using those summaries. No benchmark numbers have been re
 
 Pages 1–7 still lack Table 1, Definition 2.3, some motivating examples.
 Pages 8–13 lack maximality of annotation, the specializer,
-the typed interpreter and all Jones-optimality proofs. Pages 14–21 still lack quotation typing, the typed
+all Jones-optimality proofs. Pages 14–21 still lack quotation typing, typing of the
 interpreter, implementation and projections. Pages 22–29 have no mechanized
 experiments or related-work results. Appendices A–E (pages 30–53) remain open apart
-from A.1–A.7, B.1–B.18 the untyped encodings of Appendix C and the Appendix D entries above. This inventory covers implemented declarations only.
+from A.1–A.7, B.1–B.18 the untyped encodings of Appendix C and the Appendix D and E entries above. This inventory covers implemented declarations only.
