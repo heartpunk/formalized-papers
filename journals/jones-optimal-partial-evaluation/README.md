@@ -37,9 +37,18 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 32–33 | A.7 | diamond |
 | 10, 33 | Theorem 4.3, Corollary 4.4 | confluent, unique |
 | 10, 35 | Theorem 4.2 | preservation |
-| 34–35 | B.1–B.6 | decompose, WF.mono, spare, sub, ordinary_beta, affine_beta, value |
+| 34–35 | B.1–B.6 | decompose, WF.mono, spare, sub, unlimited_subst, affine_subst, value |
 | 36–37 | B.7–B.10 | delay, SSR.subst_value, SSR.subst_arg |
 | 33, 39 | Figure 22, B.14–B.16 | Weak, Prefix, Weak.cbv, Prefix.cbv, Prefix.bound |
+| 37–38 | B.11–B.13 | toValue, Counted.value, closed_postpone |
+| 39 | Corollary B.1 | refuteB1 and the corrected Prefix.result |
+| 40 | B.17–B.18 | rearrange, termination_run |
+| 10–11, 40–41 | Theorem 4.5, Figures 10 and 23 | safety, safe_app |
+| 37 | Definition B.1 | successors, Weak.mem, of_mem, Counted |
+| 11 | Annotation validity | Ground, annotate_wf |
+| 41–42 | Figure 24, C.1–C.4 | quoteBody, quoteA, body_wf, quote_wf, unquote_wf, decode |
+| 12, 42 | Lemma 5.3 | annotate_pre, interpreted, church_strong |
+| 11–12, 41 | Lemma 5.2 and Theorem 5.4 (partial) | Residual, bridge, church_cost |
 
 ## Formalization Notes
 
@@ -52,7 +61,7 @@ TimeCBV is a graph of finite runs. NoSlowerCBV requires a matching run only when
 original terminates. Variable indices count intervening lambdas. Modes annotate occurrences
 and binders. Substitution acts on the index. On well-formed syntax the binder determines
 the mode. The annotation pass counts nested references twice to reject them for affine use.
-The round trip does not prove well-formedness or maximality.
+The annotation validity proof covers closed inputs. Maximality remains open.
 
 The indexed syntax Affine.Expr carries Agrees, which enforces binder modes and permits
 arbitrary usage counts. Raw trees A support structural recursion. Agrees.substitute,
@@ -78,9 +87,29 @@ factoring the application cases by whether the original root can contract.
 - Pages 10–11. Corollary 4.6 checks p while reducing e. Take p to be identity and e to
   apply an affine duplicator to I (I I). SSR-4 duplicates two steps of work, saving one.
   With argument I the cost increases from five to six. The proof invokes Theorem 4.5
-  on e x, which requires well-formedness of that application. A repaired theorem is open.
+  on e x, which requires well-formedness of that application. The repaired application theorem is safe_app.
+- Page 39. Corollary B.1 omits the well-formedness premise of B.16. The same
+  duplicator before the dynamic application takes six weak steps versus four CBV steps.
+  Prefix.result uses B.16 with well-formedness. The safety proof uses that version.
 - Page 11. With δ = λx.x x, δ δ is closed after annotation (omega_closed). Its only SSR
   successor is itself (omega_only), so no_specialization rules out a total NF operator.
+
+B.17 counts weak steps by enumerating successors of the actual source and proving
+membership equivalent to existence of a weak derivation. The induction budget is the
+original CBV cost. B.13 moves the first weak step to the front. B.16 then decreases
+the budget. B.18 runs the progress argument for at most one more step than that cost
+and eliminates the long-prefix case by B.17 and B.16. Theorem 4.5 retains both the
+cost inequality and the reduction between result values.
+
+The body of B.16 treats the first WSSR-4 occurrence as a root contraction. Weak.bound
+also handles occurrences inside evaluation contexts. The delay argument generalizes
+B.7 to an unlimited context fresh for the affine variable, as needed in B.16.
+
+On page 41 the annotated output is obtained by normalizing the initial annotated
+application. The bridge uses confluence to reach this output from the interpreted
+program and applies the repaired cost bound. The input and initial application are
+closed here. The proof uses the actual finite normalization graph, without asserting
+that an object-language specializer computes it or that it is total.
 
 ## Empirical coverage
 
@@ -99,8 +128,8 @@ raw measurements before using those summaries. No benchmark numbers have been re
 ## Open work
 
 Pages 1–7 still lack Table 1, Definition 2.3, some motivating examples.
-Pages 8–13 lack safety, annotation correctness, the specializer,
+Pages 8–13 lack maximality of annotation, the specializer,
 the remaining interpreters and all Jones-optimality proofs. Pages 14–21 lack the typed
 calculus, encodings, implementation and projections. Pages 22–29 have no mechanized
 experiments or related-work results. Appendices A–E (pages 30–53) remain open apart
-from A.1–A.7, B.1–B.10 and the cost correspondence above. This inventory covers implemented declarations only.
+from A.1–A.7, B.1–B.18 and C.1–C.4 and the cost correspondence above. This inventory covers implemented declarations only.

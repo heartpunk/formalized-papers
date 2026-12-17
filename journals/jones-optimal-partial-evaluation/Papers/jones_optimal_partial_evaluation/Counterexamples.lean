@@ -1,6 +1,7 @@
 module
 
 public import Papers.jones_optimal_partial_evaluation.Syntax
+public import Papers.jones_optimal_partial_evaluation.Weak
 
 /- Source paper attribution (adapted work):
 Matt Brown and Jens Palsberg, “Jones-Optimal Partial Evaluation by Specialization-Safe
@@ -64,6 +65,26 @@ theorem scoped_loss (g : Env) :
   have w : Agrees g work := .app i (.app i i)
   have h : Agrees g before := .app (.lam (.app (.var rfl) (.var rfl))) w
   exact ⟨⟨_, h⟩, ⟨_, speed_loss.1.agrees h⟩, speed_loss⟩
+
+/-- Corollary B.1 as printed omits the B.16 well-formedness premise. -/
+def PrintedB1 : Prop :=
+  ∀ e i j m n a b p, Prefix p e i (lam m a) → Trace e j (lam n b) →
+    i ≤ j ∧ lam m a = lam n b
+
+theorem refuteB1 : ¬ PrintedB1 := by
+  intro universal
+  have h : Eval (app idA idA) idA := .contract _ _ _ _
+  have w : Eval work (app idA idA) := .right h
+  have d : Eval (app (lam one twice) idA) (app idA idA) := .contract _ _ _ _
+  have t : Trace before 4 idA :=
+    .step (.right w) (.step (.right h) (.step d (.step h (.done _))))
+  have u : Weak false (app idA idA) idA := .value _ _ _
+  have z : Weak false work (app idA idA) := .right u
+  have p : Prefix true before 6 idA :=
+    .step (.affine twice work) (.step (.left z) (.step (.left u) (.step (.right z)
+      (.step (.right u) (.step u (.done _))))))
+  have bad := (universal _ _ _ _ _ _ _ _ p t).1
+  omega
 
 end Affine
 

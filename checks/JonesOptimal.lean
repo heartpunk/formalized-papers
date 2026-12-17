@@ -1,3 +1,11 @@
+import Papers.jones_optimal_partial_evaluation.Bridge
+import Papers.jones_optimal_partial_evaluation.ChurchStrong
+import Papers.jones_optimal_partial_evaluation.ChurchAffine
+import Papers.jones_optimal_partial_evaluation.AnnotationProof
+import Papers.jones_optimal_partial_evaluation.Context
+import Papers.jones_optimal_partial_evaluation.Reordering
+import Papers.jones_optimal_partial_evaluation.Safety
+import Papers.jones_optimal_partial_evaluation.Postponement
 import Papers.jones_optimal_partial_evaluation.Weak
 import Papers.jones_optimal_partial_evaluation.Delay
 import Papers.jones_optimal_partial_evaluation.Runs
@@ -97,3 +105,49 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Affine.Weak.bound
 #print axioms Affine.Prefix.bound
 #print axioms Affine.Prefix.result
+#print axioms Affine.WF.agrees
+#print axioms Affine.WF.closed
+#print axioms Affine.Closed.left
+#print axioms Affine.Closed.right
+#print axioms Affine.Closed.noVar
+#print axioms Affine.Closed.step
+#print axioms Affine.Red.oneStep
+#print axioms Affine.toValue
+#print axioms Affine.postpone
+#print axioms Affine.front
+#print axioms Affine.value_or_front
+#print axioms Affine.progress
+#print axioms Affine.Red.wf
+#print axioms Affine.safety
+#print axioms Affine.termination
+#print axioms Affine.safe_app
+#print axioms Affine.Weak.mem
+#print axioms Affine.of_mem
+#print axioms Affine.Red.counted
+#print axioms Affine.Counted.red
+#print axioms Affine.Counted.value
+#print axioms Affine.Counted.append
+#print axioms Affine.rearrange
+#print axioms Affine.Trace.counted
+#print axioms Affine.Prefix.red
+#print axioms Affine.termination_run
+#print axioms Affine.refuteB1
+#print axioms Affine.unlimited_subst
+#print axioms Affine.affine_subst
+#print axioms Affine.closed_postpone
+#print axioms Affine.annotate_wf
+#print axioms Affine.erase_quoteBody
+#print axioms Affine.erase_quoteA
+#print axioms Affine.pre_wf
+#print axioms Affine.body_wf
+#print axioms Affine.quote_wf
+#print axioms Affine.unquote_wf
+#print axioms Affine.quoted
+#print axioms Affine.decode
+#print axioms Affine.annotate_pre
+#print axioms Affine.interpreted
+#print axioms Affine.church_strong
+#print axioms Affine.normal_unique
+#print axioms Affine.bridge
+#print axioms Affine.church_ground
+#print axioms Affine.church_cost
