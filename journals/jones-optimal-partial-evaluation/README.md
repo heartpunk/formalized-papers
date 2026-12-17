@@ -71,18 +71,34 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 16 | 6.4 (erased cost only) | erased_scope, quote_scope, interpreter_scope, typed_cost |
 | 11, 41 | Totality test | suspended_cost, no_three_results, delayedDer, delayed_cost, no_erased_result |
 
+| 4 | Definition 2.3 | JonesComparison, JonesOptimal, JonesTotal (specifications) |
+| 11 | Unique maximum | annotate_open, WF.usage, WF.maximum, unique_maximum |
+| 12–13 | Interpretation and search | scott_interpreter, db_interpreter, search_unique, search_cost |
+| 22 | Definitions 7.1–2 | Experiment.normalAt, timeNO, evaluate, reify, memoRun, timeMNO |
+
+| 46–47 | D.3, pair encoding | Kinded.rename, Equal.rename, tc_typed, un_typed, isAll_typed |
+
 ## Formalization Notes
 
 Definition 2.1 supplies selected witnesses. The first three rows retain the conditional
 normalization clause and the double quotations. The fourth follows directly from the two
 third-row equations. An arbitrary output satisfying only a conversion equation need not
 identify the selected witness without information about the representation.
+Definition 2.3 uses A and B in an untyped section. JonesOptimal tests every
+untyped program and argument and every encoded output satisfying the displayed
+conversion. JonesTotal also requires such an output to exist. These are
+specifications only. The typed cost lemma instead uses explicit derivations
+at A → B and A and the operational residual obtained after erasure.
+
 Theorem 3.3 compares a given reachable normal form using confluence. No totality is inferred.
 TimeCBV is a graph of finite runs. NoSlowerCBV requires a matching run only when the
 original terminates. Variable indices count intervening lambdas. Modes annotate occurrences
 and binders. Substitution acts on the index. On well-formed syntax the binder determines
 the mode. The annotation pass counts nested references twice to reject them for affine use.
-The annotation validity proof covers closed inputs. Maximality remains open.
+For Section 5, unique_maximum applies to any free variables in the unlimited
+context. It bounds the affine binder count of every valid annotation and proves
+equality of the entire annotation at the maximum. Free variables default to
+unlimited. This is a mathematical algorithm, separate from the typed folds.
 
 The indexed syntax Affine.Expr carries Agrees, which enforces binder modes and permits
 arbitrary usage counts. Raw trees A support structural recursion. Agrees.substitute,
@@ -217,13 +233,44 @@ The reporters in JonesOptimality.sh and Futamura.sh count the first observation 
 (initialization and the unconditional action both include it). This warrants checking the
 raw measurements before using those summaries. No benchmark numbers have been reproduced.
 
+### Reproduction inventory
+
+Counts below are files in the ZIP, before multiplying by the three strategies.
+The overhead script has a plural filename in the ZIP and a singular name on the site.
+
+| Page and table | ZIP command | Fixtures | Strategy and fixture pairs |
+| --- | --- | ---: | ---: |
+| 22, Table 2 | `./interpretationalOverheads.sh` | 51 | 153 |
+| 23, Table 3 | `./JonesOptimality.sh ssr` | 49 | 147 |
+| 23, Table 4 | `./JonesOptimality.sh beta` | 49 | 147 |
+| 23, Table 5 | `./Futamura.sh 2` | 9 | 27 |
+| 24, Table 6 | `./Futamura.sh 3` | 3 | 9 |
+| 24, Table 7 | `./Futamura.sh 4` | 1 | 3 |
+
+The usual range is seven cube, seven factorial and three Ackermann files per
+interpreter. Both de Bruijn compilation suites omit factorial 6 and 7.
+The shell patterns therefore match 15 files for db and 17 each for bb and ms.
+In tests/runSpeedupTest.hs the runner normalizes the representation with
+MemoNormalOrder, extracts a program via metaUnquote, checks result equality
+and prints both counts and a speedup rounded to two decimals. To reproduce,
+retain the individual rows, inspect FAILED outcomes, and compare means before
+and after the reporter's duplicate first row. The header values above count
+expected runs only. The fourth projection uses divide.py separately.
+
+Definitions 7.1 and 7.2 count beta contractions after type erasure. normalAt
+uses the existing leftmost outermost stepper and requires a normal endpoint.
+memoRun follows the value cache in MemoNormalOrder.hs. Reading back a closure
+normalizes its body again. The recursion index bounds derivation height, while
+timeMNO quantifies over all indices. shared_normal and shared_memo check a
+small sharing example only. Equivalence to the Haskell timing code is open.
+
 ## Open work
 
 Table 1 on page 3 marks all nine typed interpreter and strategy combinations as
 experimental. Only tagless-final HOAS with CBV also carries the formal mark.
-Pages 1–7 still lack Definition 2.3, some motivating examples.
-Pages 8–13 lack maximality of annotation, the specializer,
-all Jones-optimality proofs. Pages 14–21 still lack quotation typing, typing of the
+Pages 1–7 still lack some motivating examples.
+Pages 8–13 lack the object-language specializer,
+and the complete Jones-optimality proofs. Pages 14–21 still lack quotation typing, typing of the
 interpreter, implementation and projections. Pages 22–29 have no mechanized
 experiments or related-work results. Appendices A–E (pages 30–53) remain open apart
-from A.1–A.7, B.1–B.18 the untyped encodings of Appendix C and the Appendix D and E entries above. This inventory covers implemented declarations only.
+from A.1–A.7, B.1–B.18, the untyped encodings of Appendix C and the Appendix D and E entries above. This inventory covers implemented declarations only.

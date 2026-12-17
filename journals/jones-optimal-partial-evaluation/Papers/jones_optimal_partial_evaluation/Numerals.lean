@@ -84,7 +84,7 @@ inductive Search (e : Term) where
   | more (t) : Beta e t → Search e
 
 /-- Leftmost outermost reduction, including reduction under binders. -/
-def search : (e : Term) → Search e
+@[expose] def search : (e : Term) → Search e
   | var _ => .stop (by intro t h; cases h)
   | lam b =>
     match search b with

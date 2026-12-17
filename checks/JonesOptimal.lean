@@ -1,3 +1,8 @@
+import Papers.jones_optimal_partial_evaluation.EvidenceTyping
+import Papers.jones_optimal_partial_evaluation.Renaming
+import Papers.jones_optimal_partial_evaluation.Jones
+import Papers.jones_optimal_partial_evaluation.Measures
+import Papers.jones_optimal_partial_evaluation.Maximal
 import Papers.jones_optimal_partial_evaluation.TypedSuspended
 import Papers.jones_optimal_partial_evaluation.Suspended
 import Papers.jones_optimal_partial_evaluation.TypedCost
@@ -247,3 +252,16 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Affine.no_three_results
 #print axioms Typed.delayed_cost
 #print axioms Typed.no_erased_result
+#print axioms Affine.unique_maximum
+#print axioms Experiment.shared_memo
+#print axioms Experiment.shared_normal
+#print axioms Affine.scott_interpreter
+#print axioms Affine.db_interpreter
+#print axioms Affine.search_unique
+#print axioms Affine.search_cost
+#print axioms Typed.Kinded.rename
+#print axioms Typed.Equal.rename
+#print axioms Typed.rename_beta
+#print axioms Typed.tc_typed
+#print axioms Typed.un_typed
+#print axioms Typed.isAll_typed
