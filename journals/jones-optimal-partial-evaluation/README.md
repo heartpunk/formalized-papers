@@ -66,6 +66,11 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 48, 51–53 | E.1 | theta, project, tabs_decode, tapp_decode, pre_decode, literal_decode |
 | 16, 53 | Lemma 6.3 | run_handlers, interpret, literal_interpret |
 
+| 11, 41 | Section 5 normalization graph | contracts, next, results, specializeAt, search_exact, search_dynamic |
+| 12–13 | 5.6 and 5.8 (cost only) | scott_ground, db_ground, scott_cost, db_cost |
+| 16 | 6.4 (erased cost only) | erased_scope, quote_scope, interpreter_scope, typed_cost |
+| 11, 41 | Totality test | suspended_cost, no_three_results, delayedDer, delayed_cost, no_erased_result |
+
 ## Formalization Notes
 
 Definition 2.1 supplies selected witnesses. The first three rows retain the conditional
@@ -134,6 +139,24 @@ the intermediate value. On page 45 dbVar applied to a selector actually returns 
 abstraction applying the selector to its environment. DB.execute includes this extra
 step and returns the unlimited embedding of the source term. Scoped counts enclosing source binders.
 
+The strong successor enumeration includes both subterms and lambda bodies.
+specializeAt returns a list at one exact reduction depth. search_exact proves that
+membership at some depth is equivalent to Residual. Depth counts specialization
+steps, not execution time. Different paths can return the same term. search_dynamic
+proves the dynamic beta equation for every returned program. The closed cost
+bounds for all three untyped interpreters and for typed erasure require a result.
+This executable Lean enumeration does not implement the folds of Figures 18–20.
+
+The function λx.λy.Ω returns a value in one CBV step on identity. All three
+untyped interpreter applications reduce to an annotation of this function.
+Every beta reduct of the function is itself, and every annotation still has
+a redex. Confluence therefore excludes normal forms for all three applications.
+The typed example uses a negative recursive type and explicit fold and unfold.
+Its erased interpretation has the same obstruction for both evidence generators.
+This qualifies the uniqueness language on page 11 if read as asserting existence.
+It does not contradict the partiality permitted by Definition 2.1, nor does it
+establish the behavior of the artifact’s evaluator on that example.
+
 ### Typed versions
 
 Figure 14 has separate printed and repaired rules. In the printed version,
@@ -196,7 +219,9 @@ raw measurements before using those summaries. No benchmark numbers have been re
 
 ## Open work
 
-Pages 1–7 still lack Table 1, Definition 2.3, some motivating examples.
+Table 1 on page 3 marks all nine typed interpreter and strategy combinations as
+experimental. Only tagless-final HOAS with CBV also carries the formal mark.
+Pages 1–7 still lack Definition 2.3, some motivating examples.
 Pages 8–13 lack maximality of annotation, the specializer,
 all Jones-optimality proofs. Pages 14–21 still lack quotation typing, typing of the
 interpreter, implementation and projections. Pages 22–29 have no mechanized
