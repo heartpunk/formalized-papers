@@ -82,6 +82,9 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 47–48 | D.5 existence | Formed, Der.kind, target, pre_typed |
 | 14, 48 | 6.1 | represent_typed, printed_fragment, printed_quotation_failure |
 
+| 18 | Figure 17 | interpreter_typed, interpretation_typed, unAbs_typed, unApp_typed, unTabs_typed, unTapp_typed, unFold_typed, unUnfold_typed |
+| 49–50 | Figures 25 and 27 (partial) | refl_typed, sym_typed, unAll_typed |
+
 ## Formalization Notes
 
 Definition 2.1 supplies selected witnesses. The first three rows retain the conditional
@@ -225,7 +228,8 @@ uses unFold for fld. erase_fold_handlers proves agreement after erasure.
 theta plugs the six erased, annotated handlers under the source binders.
 The proof uses the actual Figure 11 annotation, which marks unused s and u
 affine in unTAbs despite the unlimited marks in Figure 31. The result returns
-the erased source and does not assert typing of the interpreter. The two
+the erased source. Separately, interpreter_typed proves the repaired type of
+the actual interpreter. interpretation_typed applies it to every computed closed quotation. The two
 reductions cover all repaired input derivations and separately all literal
 pre-quotations. The latter does not supply a quotation for every printed
 Figure 14 derivation.
@@ -281,7 +285,6 @@ Table 1 on page 3 marks all nine typed interpreter and strategy combinations as
 experimental. Only tagless-final HOAS with CBV also carries the formal mark.
 Pages 1–7 still lack some motivating examples.
 Pages 8–13 lack the object-language specializer,
-and the complete Jones-optimality proofs. Pages 14–21 still lack typing of the
-interpreter, implementation and projections. Pages 22–29 have no mechanized
+and the complete Jones-optimality proofs. Pages 14–21 still lack the typed specializer and projections. Pages 22–29 have no mechanized
 experiments or related-work results. Appendices A–E (pages 30–53) remain open apart
 from A.1–A.7, B.1–B.18, the untyped encodings of Appendix C and the Appendix D and E entries above. This inventory covers implemented declarations only.

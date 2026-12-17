@@ -1,3 +1,6 @@
+import Papers.jones_optimal_partial_evaluation.InterpreterTyping
+import Papers.jones_optimal_partial_evaluation.InterpreterHandlers
+import Papers.jones_optimal_partial_evaluation.InterpreterEvidence
 import Papers.jones_optimal_partial_evaluation.PrintedTyping
 import Papers.jones_optimal_partial_evaluation.Representation
 import Papers.jones_optimal_partial_evaluation.PreTyping
@@ -283,3 +286,13 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Typed.pre_typed
 #print axioms Typed.represent_typed
 #print axioms Typed.printed_quotation_failure
+#print axioms Typed.sym_typed
+#print axioms Typed.unAll_typed
+#print axioms Typed.unAbs_typed
+#print axioms Typed.unApp_typed
+#print axioms Typed.unTabs_typed
+#print axioms Typed.unTapp_typed
+#print axioms Typed.unFold_typed
+#print axioms Typed.unUnfold_typed
+#print axioms Typed.interpreter_typed
+#print axioms Typed.interpretation_typed
