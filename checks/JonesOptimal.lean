@@ -1,3 +1,10 @@
+import Papers.jones_optimal_partial_evaluation.PrintedTyping
+import Papers.jones_optimal_partial_evaluation.Representation
+import Papers.jones_optimal_partial_evaluation.PreTyping
+import Papers.jones_optimal_partial_evaluation.SpecializeHandlers
+import Papers.jones_optimal_partial_evaluation.QuoteContext
+import Papers.jones_optimal_partial_evaluation.AuxTyping
+import Papers.jones_optimal_partial_evaluation.KindSubstitution
 import Papers.jones_optimal_partial_evaluation.EvidenceTyping
 import Papers.jones_optimal_partial_evaluation.Renaming
 import Papers.jones_optimal_partial_evaluation.Jones
@@ -265,3 +272,14 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Typed.tc_typed
 #print axioms Typed.un_typed
 #print axioms Typed.isAll_typed
+#print axioms Typed.Kinded.beta
+#print axioms Typed.cancel_beneath
+#print axioms Typed.strip_typed
+#print axioms Typed.inst_typed
+#print axioms Typed.under_typed
+#print axioms Typed.Der.kind
+#print axioms Typed.target_raise
+#print axioms Typed.tabs_at
+#print axioms Typed.pre_typed
+#print axioms Typed.represent_typed
+#print axioms Typed.printed_quotation_failure
