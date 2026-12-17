@@ -52,6 +52,15 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 12, 43–44 | Figure 12, C.5–C.8, Lemma 5.5 | Scott.fix_wf, unfold_msint, unfold_fix, plain_decode, decode_rep, strong |
 | 13, 44–46 | Figure 13, C.3’s C.1–C.2, Lemma 5.7 | DB.lookup_correct, compile_pre, execute, strong |
 
+| 14–15 | Figure 14 | Typed.K, Ty, Tm, Equal, Step, Kinded, Der, Value, Neutral |
+| 15–16 | Definitions 6.1–2 | Typed.te, Time, erase_map, erase_lift, erase_sub |
+| 16 | Figure 15 | absType, appType, tabsType, tappType, recursiveType, pExp, expType |
+| 17, 48 | Figure 16, D.11, 6.2 | preQuote, represent, preQuote_normal, represent_normal, printed_pre_redex, printed_quote_redex |
+| 46 | Definition D.1, D.1–2 | mapped, kinds_unchanged, recontext, moveClosed, closed_typing |
+| 48–49 | Figure 25, D.6 | eqTy, reflTerm, reflAt, refl_redex, refl_not_value, refl_normal |
+| 48–50 | Figure 27, D.7 | isAllType, isAll, printed_isAll_counterexample, isAll_normal |
+| 48, 50 | Figure 29, D.8–10 | inst_normal, strip_normal, under_normal, inhabit_kind |
+
 ## Formalization Notes
 
 Definition 2.1 supplies selected witnesses. The first three rows retain the conditional
@@ -120,6 +129,27 @@ the intermediate value. On page 45 dbVar applied to a selector actually returns 
 abstraction applying the selector to its environment. DB.execute includes this extra
 step and returns the unlimited embedding of the source term. Scoped counts enclosing source binders.
 
+### Typed versions
+
+Figure 14 has separate printed and repaired rules. In the printed version,
+printed_fold_ill_kinded witnesses the problem with F T, printed_no_tapp rules out
+an explicit type application, and caseK stops before the scrutinee. The repaired
+rules use μ F T, explicit application and the final input kind (see the artifact’s
+Derivation.hs, lines 177–217). Derivations are data, so quotation can inspect
+intermediate types. Both evidence generators run on these explicit derivations.
+The polymorphic identity input polyId has a derivation in either system.
+
+On pages 48–50, literal application of refl to a type has a type-beta redex.
+That redex occurs under a binder in isAll and survives wrapping the quotation
+of polymorphic identity. This affects D.6, D.7, D.11 and 6.2 if refl is an
+object-language constant expanded before reduction. Quotation.hs constructs
+the specialized body directly. The normality proofs for both quotation stages
+use that generator. The printed IsAll lacks the outer eliminator arrow of
+the pair used by the artifact. underTypeAt exposes the free A in UnderAll
+on page 50. The handlers instantiate it with the intended bound argument.
+The redex tests use literal evidence inside these handlers, independently of
+the type annotation discrepancies. Normality alone does not establish typing.
+
 ## Empirical coverage
 
 The [author ZIP](http://compilers.cs.ucla.edu/popl18/popl18-artifact.zip) has SHA-256
@@ -138,7 +168,7 @@ raw measurements before using those summaries. No benchmark numbers have been re
 
 Pages 1–7 still lack Table 1, Definition 2.3, some motivating examples.
 Pages 8–13 lack maximality of annotation, the specializer,
-the typed interpreter and all Jones-optimality proofs. Pages 14–21 lack the typed
-calculus, encodings, implementation and projections. Pages 22–29 have no mechanized
+the typed interpreter and all Jones-optimality proofs. Pages 14–21 still lack quotation typing, the typed
+interpreter, implementation and projections. Pages 22–29 have no mechanized
 experiments or related-work results. Appendices A–E (pages 30–53) remain open apart
-from A.1–A.7, B.1–B.18 and the untyped encodings of Appendix C. This inventory covers implemented declarations only.
+from A.1–A.7, B.1–B.18 the untyped encodings of Appendix C and the Appendix D entries above. This inventory covers implemented declarations only.
