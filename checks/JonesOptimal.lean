@@ -1,3 +1,5 @@
+import Papers.jones_optimal_partial_evaluation.Derivations
+import Papers.jones_optimal_partial_evaluation.Literal
 import Papers.jones_optimal_partial_evaluation.Quotation
 import Papers.jones_optimal_partial_evaluation.Handlers
 import Papers.jones_optimal_partial_evaluation.Evidence
@@ -203,3 +205,8 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Typed.represent_normal
 #print axioms Typed.printed_pre_redex
 #print axioms Typed.printed_quote_redex
+#print axioms Typed.literal_identity
+#print axioms Typed.literal_pre_failure
+#print axioms Typed.literal_quote_failure
+#print axioms Typed.distinct_outputs
+#print axioms Typed.both_typed

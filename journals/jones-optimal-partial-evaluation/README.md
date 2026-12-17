@@ -150,6 +150,21 @@ on page 50. The handlers instantiate it with the intended bound argument.
 The redex tests use literal evidence inside these handlers, independently of
 the type annotation discrepancies. Normality alone does not establish typing.
 
+Literal follows Figure 16 as its own relation without conversion. literal_identity
+checks the witness against it. literal_quote_failure works with any third handler
+annotation, including any reading of the free A. It requires a printed derivation
+of the input. In preQuote the version selects evidence only. Its type application
+uses the substituted result of Figure 16. Quotation.hs instead normalizes the
+function type and supplies an unreduced type application as the result argument.
+These are not a claim of syntactic agreement with the artifact. Figure 25 gives
+Eq a unary kind despite defining two arguments. eqTy uses both as in Eq.fw.
+
+D.5 on pages 47–48 adds a conversion clause. Under that clause distinct_outputs
+and both_typed give two different well-typed quotations of the same judgment.
+One derivation converts the type of the bound variable and then converts the
+abstraction back. This concerns syntactic uniqueness across derivations only.
+The general typing theorem for a given derivation remains open.
+
 ## Empirical coverage
 
 The [author ZIP](http://compilers.cs.ucla.edu/popl18/popl18-artifact.zip) has SHA-256
