@@ -1,3 +1,8 @@
+import Papers.jones_optimal_partial_evaluation.TypedSuspended
+import Papers.jones_optimal_partial_evaluation.Suspended
+import Papers.jones_optimal_partial_evaluation.TypedCost
+import Papers.jones_optimal_partial_evaluation.Bounds
+import Papers.jones_optimal_partial_evaluation.Search
 import Papers.jones_optimal_partial_evaluation.LiteralDecode
 import Papers.jones_optimal_partial_evaluation.Interpretation
 import Papers.jones_optimal_partial_evaluation.PreDecode
@@ -229,3 +234,16 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Typed.interpret
 #print axioms Typed.literal_decode
 #print axioms Typed.literal_interpret
+#print axioms Affine.SSR.mem_next
+#print axioms Affine.of_next
+#print axioms Affine.results_sound
+#print axioms Affine.results_complete
+#print axioms Affine.search_exact
+#print axioms Affine.scott_cost
+#print axioms Affine.db_cost
+#print axioms Typed.typed_cost
+#print axioms Affine.search_dynamic
+#print axioms Affine.suspended_cost
+#print axioms Affine.no_three_results
+#print axioms Typed.delayed_cost
+#print axioms Typed.no_erased_result
