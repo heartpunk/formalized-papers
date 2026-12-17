@@ -1,3 +1,9 @@
+import Papers.jones_optimal_partial_evaluation.Quotation
+import Papers.jones_optimal_partial_evaluation.Handlers
+import Papers.jones_optimal_partial_evaluation.Evidence
+import Papers.jones_optimal_partial_evaluation.Environment
+import Papers.jones_optimal_partial_evaluation.Typing
+import Papers.jones_optimal_partial_evaluation.TypedSyntax
 import Papers.jones_optimal_partial_evaluation.DBInterpreter
 import Papers.jones_optimal_partial_evaluation.DBLookup
 import Papers.jones_optimal_partial_evaluation.Scott
@@ -173,3 +179,27 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Affine.DB.strong
 #print axioms Affine.Scott.erase_plain
 #print axioms Affine.Scott.plain_decode
+#print axioms Typed.erase_map
+#print axioms Typed.erase_lift
+#print axioms Typed.erase_sub
+#print axioms Typed.constant_kind
+#print axioms Typed.identity_kind
+#print axioms Typed.printed_fold_ill_kinded
+#print axioms Typed.repaired_fold_kind
+#print axioms Typed.printed_no_tapp
+#print axioms Typed.kinds_unchanged
+#print axioms Typed.closed_typing
+#print axioms Typed.inhabit_kind
+#print axioms Typed.refl_redex
+#print axioms Typed.refl_not_value
+#print axioms Typed.refl_normal
+#print axioms Typed.isAll_normal
+#print axioms Typed.inst_normal
+#print axioms Typed.strip_normal
+#print axioms Typed.under_normal
+#print axioms Typed.printed_isAll_counterexample
+#print axioms Typed.wrap_normal
+#print axioms Typed.preQuote_normal
+#print axioms Typed.represent_normal
+#print axioms Typed.printed_pre_redex
+#print axioms Typed.printed_quote_redex
