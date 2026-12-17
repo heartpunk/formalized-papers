@@ -78,6 +78,10 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 
 | 46–47 | D.3, pair encoding | Kinded.rename, Equal.rename, tc_typed, un_typed, isAll_typed |
 
+| 47 | D.4 | Kinded.beta, under_typed, strip_typed, inst_typed |
+| 47–48 | D.5 existence | Formed, Der.kind, target, pre_typed |
+| 14, 48 | 6.1 | represent_typed, printed_fragment, printed_quotation_failure |
+
 ## Formalization Notes
 
 Definition 2.1 supplies selected witnesses. The first three rows retain the conditional
@@ -207,7 +211,14 @@ D.5 on pages 47–48 adds a conversion clause. Under that clause distinct_output
 and both_typed give two different well-typed quotations of the same judgment.
 One derivation converts the type of the bound variable and then converts the
 abstraction back. This concerns syntactic uniqueness across derivations only.
-The general typing theorem for a given derivation remains open.
+For existence, pre_typed checks the computed quotation for a derivation
+in a context where the term entries have kind star. This condition is explicit.
+It is needed to instantiate the handlers at the types of the subterms. The
+bare variable rule in Figure 14 tests membership only. The closed theorem
+represent_typed establishes the empty-context case itself and needs no extra
+hypotheses. It uses the repaired rules, the D.3 evidence pair and the three
+D.4 witnesses. printed_quotation_failure shows the output for polymorphic
+identity cannot have a printed type because it contains a type application.
 
 Appendix E substitutes unUnfold for both fld and unfld on page 48. Page 53
 uses unFold for fld. erase_fold_handlers proves agreement after erasure.
@@ -270,7 +281,7 @@ Table 1 on page 3 marks all nine typed interpreter and strategy combinations as
 experimental. Only tagless-final HOAS with CBV also carries the formal mark.
 Pages 1–7 still lack some motivating examples.
 Pages 8–13 lack the object-language specializer,
-and the complete Jones-optimality proofs. Pages 14–21 still lack quotation typing, typing of the
+and the complete Jones-optimality proofs. Pages 14–21 still lack typing of the
 interpreter, implementation and projections. Pages 22–29 have no mechanized
 experiments or related-work results. Appendices A–E (pages 30–53) remain open apart
 from A.1–A.7, B.1–B.18, the untyped encodings of Appendix C and the Appendix D and E entries above. This inventory covers implemented declarations only.
