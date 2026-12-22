@@ -31,8 +31,9 @@ sources:
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-papers"
     relationship: "builds-on"
-  - id: "https://github.com/leanprover-community/mathlib4"
-    relationship: "builds-on"
+  - id: "https://doi.org/10.5281/zenodo.12675498"
+    relationship: "other"
+    note: "Glorious Haskell prototype compared as source, without importing or executing it."
 
 automation:
   methods:

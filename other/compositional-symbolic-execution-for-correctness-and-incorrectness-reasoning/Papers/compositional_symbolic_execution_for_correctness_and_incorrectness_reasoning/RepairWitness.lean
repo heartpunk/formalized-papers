@@ -16,6 +16,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Biabduction
+public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Composition
 public import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Lookup
 
 public section
@@ -42,7 +43,7 @@ are available. The state may have any explicit heap and store. -/
 /-- A single-cell anti-frame. -/
 @[expose] def anti : Res := [heapChunk binding]
 
-/-- A possible additional condition on a fix, if §7 permits nontrivial constraints. -/
+/-- A nontrivial path condition in the output of §7’s fix. -/
 @[expose] def constraint : PC := fun e => e[0]? = some (.nat 0)
 
 /-- The state recording MissingCell. -/
@@ -61,20 +62,29 @@ are available. The state may have any explicit heap and store. -/
 @[expose] noncomputable def result (p : PC) : SState :=
   (ReadCase.hit binding.1 (fun e => e[0]?)).post (fixed p) "v" (.lit (.nat 0))
 
-/-- The initial lookup actually follows the missing branch. -/
-theorem misses : read () (extendState start []) .miss (extendState missing []) :=
-  ⟨start, missing, rfl, rfl, .absent, trivial, rfl, rfl,
+/-- The initial lookup follows the missing branch. -/
+theorem lookup_missing : Lookup start "v" (.lit (.nat 0)) .miss missing :=
+  ⟨.absent, trivial, rfl, rfl,
     [], trivial, 0, rfl, fun _ _ h => by contradiction⟩
 
+/-- The action wrapper retains this lookup. -/
+theorem misses : read () (extendState start []) .miss (extendState missing []) :=
+  ⟨start, missing, rfl, rfl, lookup_missing⟩
+
 /-- A successful retry exists for both the article's true fix and the constrained fix. -/
-theorem retry_ok {p : PC} (hp : p [.nat 0]) :
-    read () ((extendState start []).add anti p) .ok (extendState (result p) []) := by
-  refine ⟨fixed p, result p, rfl, rfl, .hit binding.1 (fun e => e[0]?),
+theorem lookup_retry {p : PC} (hp : p [.nat 0]) :
+    Lookup (fixed p) "v" (.lit (.nat 0)) .ok (result p) := by
+  refine ⟨.hit binding.1 (fun e => e[0]?),
     List.mem_cons_self, rfl, rfl, [.nat 0], ⟨trivial, hp, ?_⟩, 0, rfl, rfl⟩
   refine ⟨single 0 (.live (.nat 0)), ?_⟩
   change models opaquePreds [.nat 0] [heapChunk binding] _
   rw [models_one]
   rfl
+
+/-- The same hit in the action wrapper. -/
+theorem retry_ok {p : PC} (hp : p [.nat 0]) :
+    read () ((extendState start []).add anti p) .ok (extendState (result p) []) :=
+  ⟨fixed p, result p, rfl, rfl, lookup_retry hp⟩
 
 /-- The derivation is an instance of Biab-Miss followed by Biab. -/
 theorem retries {p : PC} (hp : p [.nat 0]) (names : Names) :
@@ -134,6 +144,75 @@ theorem theorem7_constrained_fix (names : Names) :
       (extendState (result constraint) []) := by
   refine ⟨retries (p := constraint) rfl names, fun h => ?_⟩
   have bad : constraint [.nat 1] := (replay_one h).1.2.1
+  simp [constraint] at bad
+
+/-- The full command exposes the entire explicit heap in both states of this example.
+The read rule checks the split before using it. -/
+@[expose] def command : Full.Command :=
+  .lookup "v" (.lit (.nat 0)) fun s =>
+    (⟨start.sto, if s.res.isEmpty then [] else [binding], s.pc⟩, [])
+
+/-- Both repairs reach the successful branch of the full printed engine. -/
+theorem full_retry (E : Full.Engine) (names : Names) {p : PC} (hp : p [.nat 0]) :
+    Biab (Full.Printed.Exec E .ux) (repair p) names (.leaf command) (extendState start [])
+      .ok (extendState (result p) []) anti := by
+  have miss : Full.Printed.Exec E .ux command (extendState start []) .miss
+      (extendState missing []) := .read (T := missing) rfl lookup_missing
+  have again : Full.Printed.Exec E .ux command ((extendState start []).add anti p) .ok
+      (extendState (result p) []) := .read (T := result p) rfl (lookup_retry hp)
+  have h : repair p (extendState missing []) = some (anti, p) := by simp [repair]
+  exact .retry miss (.inl rfl) h (.base again (.inl rfl))
+
+/-- The unconstrained retry does replay through this same command. -/
+theorem full_plain (E : Full.Engine) :
+    Full.Printed.Exec E .ux command (frame (extendState start []) anti) .ok
+      (extendState (result top) []) :=
+  .read (T := result top) rfl (lookup_retry trivial)
+
+/-- Inversion transfers every successful replay to the lookup analysis above. -/
+theorem full_one {E : Full.Engine} {t : Sym}
+    (step : Full.Printed.Exec E .ux command (frame (extendState start []) anti) .ok t) :
+    t.pc [.nat 1] := by
+  cases step with
+  | read split d => exact replay_one (.base ⟨_, _, split.symm, rfl, d⟩)
+
+/-- Both the constrained and plain retries have well-formed inputs and outputs.
+In particular, the one stored symbol is defined everywhere on the hit path. -/
+theorem retry_wf {p : PC} (hp : p [.nat 0]) :
+    (extendState start []).wf ∧ (extendState missing []).wf ∧
+    (extendState (fixed p) []).wf ∧ (extendState (result p) []).wf ∧
+    definedStore (result p) := by
+  have w : wfc anti [.nat 0] := by
+    refine ⟨single 0 (.live (.nat 0)), ?_⟩
+    change models opaquePreds [.nat 0] [heapChunk binding] _
+    rw [models_one]
+    rfl
+  have pc : (fixed p).pc [.nat 0] := ⟨trivial, hp, w⟩
+  refine ⟨⟨⟨[], trivial⟩, fun _ _ => ⟨⟨_, rfl⟩, empty, rfl⟩⟩,
+    ⟨⟨[], trivial, 0, rfl, by intro a b h; cases h⟩, fun _ _ => ⟨⟨_, rfl⟩, empty, rfl⟩⟩,
+    ⟨⟨_, pc⟩, fun _ h => ⟨⟨_, rfl⟩, h.2.2⟩⟩,
+    ⟨⟨_, pc, 0, rfl, rfl⟩, fun _ h => ⟨⟨_, rfl⟩, h.1.2.2⟩⟩, ?_⟩
+  intro e h x v hv
+  change (if x = "v" then some (fun z : Env => z[0]?) else none) = some v at hv
+  split at hv
+  · cases hv
+    obtain ⟨k, hk⟩ := h.1.2.2
+    change models opaquePreds e [heapChunk binding] k at hk
+    rw [models_one] at hk
+    cases eq : e[0]? with
+    | some a => exact ⟨a, eq⟩
+    | none => simp [heapChunk, binding, cellAt, eq, meaning] at hk
+  · contradiction
+
+/-- Theorem 7 fails already on one full-engine lookup with a constrained repair.
+Neither the specification context nor the sequence freshness policy is consulted. -/
+theorem full_gap (E : Full.Engine) (names : Names) :
+    Biab (Full.Printed.Exec E .ux) (repair constraint) names (.leaf command)
+      (extendState start []) .ok (extendState (result constraint) []) anti ∧
+    ¬ Full.Printed.Exec E .ux command (frame (extendState start []) anti) .ok
+      (extendState (result constraint) []) := by
+  refine ⟨full_retry E names (p := constraint) rfl, fun h => ?_⟩
+  have bad : constraint [.nat 1] := (full_one h).1.2.1
   simp [constraint] at bad
 
 end RepairExample

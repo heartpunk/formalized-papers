@@ -1,4 +1,5 @@
 import Lean
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Boundaries
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.EndToEnd
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Examples
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.FoldWitness
@@ -54,3 +55,14 @@ run_cmd do
         count := count + 1
   if count == 0 then throwError "No CSE2024 declarations found"
   logInfo m!"Checked axioms of {count} declarations."
+
+#print axioms CSE.erase_iff
+#print axioms CSE.RepairExample.full_gap
+#print axioms CSE.FoldExample.disjoint_cases
+#print axioms CSE.Boundaries.mutation_outcomes
+#print axioms CSE.Boundaries.mutation_ux
+#print axioms CSE.Boundaries.generated
+#print axioms CSE.Boundaries.support_gap
+#print axioms CSE.RepairExample.retry_wf
+#print axioms CSE.FoldExample.actual_arg
+#print axioms CSE.Synthesis.blocks_plain

@@ -28,7 +28,7 @@ namespace Verify.ReturnExample
 
 open Core
 
-/-- A closed expression explicitly excluded by B.1's division guard. -/
+/-- A.1 fails on zero. We complete B.1’s success-only Eval-Div using §4 and Lemma C.5. -/
 @[expose] def divideZero : Expr := .binary .div (.lit (.nat 1)) (.lit (.nat 0))
 
 /-- The entire body succeeds. The separate return expression faults. -/
@@ -215,10 +215,10 @@ open Synthesis
 
 /-- §8.3, steps 1–4 produce an error post even though the body cannot fault.
 The anti-frame is empty, so the empty support is exact. No repair or fold occurs. -/
-theorem synthesis_gap (fix : Repair) (names : Names) :
+theorem synthesis_gap (fix : Repair) (names : Names) (dom : names.domain [] = []) :
     ∃ g : Candidate, ¬ PrintedSynthesis
       (E := (noFunctions, fun _ _ => [], opaquePreds, ops))
-      (c := .leaf (.inlineBlock (program procedure))) (f := procedure) (q := spec)
+      (c := blocks (tree (program procedure))) (f := procedure) (q := spec)
       (g := g) (fix := fix) (names := names) (xs := []) := by
   let s := (seed code spec).add [] top
   let z := put emptyState "err" (evalError divideZero)
@@ -251,12 +251,13 @@ theorem synthesis_gap (fix : Repair) (names : Names) :
   intro sound
   have gen : synthesise ops
       (Full.Printed.Exec (noFunctions, fun _ _ => [], opaquePreds, ops) .ux)
-      fix names (.leaf (.inlineBlock (program procedure))) code spec g := by
+      fix names (blocks (tree (program procedure))) code spec g := by
     refine ⟨s, ⟨[], List.mem_singleton_self _, [], top, .nil, ⟨[], pc []⟩, rfl⟩,
-      .base (.block pre (.next (.fixed rfl ⟨[], emptyState, rfl⟩)
-        (.fixed rfl ⟨[], z, rfl⟩)) ?_) (Or.inr rfl)⟩
-    exact post
-  have valid := (sound (by intro f q h; cases h) rfl trivial rfl
+      .next (a := []) (b := []) (t := s)
+        (.base (.block pre (.fixed rfl ⟨[], emptyState, rfl⟩) pre) (.inl rfl))
+        (.base (.block pre (.fixed rfl ⟨[], z, rfl⟩) post) (.inr rfl))
+        (Names.apart_empty dom _ _)⟩
+  have valid := (sound (by intro f q h; cases h) rfl ⟨trivial, trivial⟩ (blocks_plain _)
     (by intro e δ a c hc; cases hc) gen).2
   have witness : g.post opaquePreds spec [] [] z :=
     ⟨[], fun _ _ => rfl, toAsrt_iff.mpr

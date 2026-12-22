@@ -46,6 +46,13 @@ cannot use variables first introduced by the earlier command. -/
 @[expose] def Names.apart (v : Names) (s t : Sym) (b : Res) : Prop :=
   ∀ x ∈ v.domain b, x ∈ v.state t → x ∈ v.state s
 
+/-- An empty later anti-frame has no addresses or predicate inputs. -/
+theorem Names.apart_empty {v : Names} (h : v.domain [] = []) (s t : Sym) :
+    v.apart s t [] := by
+  intro x hx
+  rw [h] at hx
+  cases hx
+
 /-- The trivial constraint in the conclusion of Theorem 7. -/
 @[expose] def top : PC := fun _ => True
 
@@ -120,6 +127,21 @@ pure constraint has no further effect, as with the explicit true fix on page 21.
 @[expose] def Neutral (act : Action α) (fix : Repair) : Prop :=
   ∀ c s o k a p, act c s o k → (o = .miss ∨ o = .abort) → fix k = some (a, p) →
     s.add a p = frame s a
+
+/-- The retry input survives erasure exactly when the framed path entails the fix.
+This characterizes input equality, not necessity for every individual command. -/
+theorem erase_iff (s : Sym) (a : Res) (p : PC) :
+    s.add a p = frame s a ↔ ∀ e, (frame s a).pc e → p e := by
+  constructor
+  · intro eq e h
+    rw [← eq] at h
+    exact h.2.1
+  · intro h
+    have pc : (s.add a p).pc = (frame s a).pc := by
+      funext e
+      apply propext
+      exact ⟨fun t => ⟨t.1, trivial, t.2.2⟩, fun t => ⟨t.1, h e t, t.2.2⟩⟩
+    exact congrArg (fun q => (⟨s.sto, s.res ++ a, q⟩ : Sym)) pc
 
 /-- Theorem 7 with the replay requirements isolated. In particular the frame step
 uses a UX lemma, not an induction hypothesis for a different bi-abductive run. -/

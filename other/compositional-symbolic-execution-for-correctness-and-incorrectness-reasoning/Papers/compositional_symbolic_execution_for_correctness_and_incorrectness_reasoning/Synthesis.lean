@@ -93,8 +93,8 @@ theorem support_eq {a : Res} {xs : List Nat} {e δ : Env} {d : Preds}
 @[expose] def Candidate.pre (g : Candidate) (d : Preds) (q : Spec) (e : Env) : HP :=
   star (allOf d ((Verify.seedSub q).val e) q.pre) (resources d e g.anti)
 
-/-- Steps 4b–d. Hide all logical names except those free in the strengthened precondition.
-The quantification over environments is the denotation of ∃(lv(Q) ∖ lv(P)). -/
+/-- Steps 4b–d. Keeping the exact free names of the strengthened precondition
+implements ∃(lv(Q) ∖ lv(P)). Extra names in xs may hide too little. -/
 @[expose] def Candidate.post (g : Candidate) (d : Preds) (q : Spec)
     (xs : List Nat) (e : Env) (σ : State) : Prop :=
   ∃ δ : Env, (∀ x ∈ Verify.names q ++ xs, δ[x]? = e[x]?) ∧

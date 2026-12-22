@@ -35,6 +35,16 @@ open Core
 variable {E : Full.Engine} {c : Tree Full.Command} {f : Impl} {q : Spec}
   {g : Candidate} {fix : Repair} {names : Names} {xs : List Nat}
 
+/-- Annotate the leaves after §7 has split all top-level sequences via tree.
+Biab.base thus applies separately to the body atoms and return assignment. -/
+@[expose] def blocks : Tree Cmd → Tree Full.Command
+  | .leaf a => .leaf (.inlineBlock a)
+  | .seq a b => .seq (blocks a) (blocks b)
+
+/-- Splitting and annotating the sequence does not change the source program. -/
+theorem blocks_plain (c : Cmd) : plain (blocks (tree c)) = c := by
+  induction c <;> simp_all [tree, blocks, plain, Full.erase]
+
 /-- A run reconstructed by bi-abduction executes the erased source command. -/
 theorem plain_run {s t : State} {o : Outcome} (r : RunTree (Full.concrete E) c s o t) :
     Run .repaired E.γ (plain c) s o t := by

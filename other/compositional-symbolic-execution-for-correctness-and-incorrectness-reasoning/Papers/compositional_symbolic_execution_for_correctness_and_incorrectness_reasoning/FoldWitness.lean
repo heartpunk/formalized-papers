@@ -39,8 +39,21 @@ Equality is a linear pure assertion, hence requires emp. -/
 @[expose] def token (p : String) (θ : Sub) : Chunk :=
   fun e => (θ.val e 0).map fun v => .pred p [v] []
 
+/-- The program variable x denotes the first symbol. -/
+@[expose] def store (z : Env) : Store := fun y => if y = "x" then z[0]? else none
+
+/-- Evaluate the actual argument of fold p(x) in its input store (extended B.5). -/
+@[expose] noncomputable def actual (s : Sym) : Sub :=
+  ⟨[0], fun z i => if i = 0 then (s.sto z).bind (Core.Expr.eval · (.var "x")) else none⟩
+
 /-- One folded q, with the same symbolic parameter used by fold p. -/
-@[expose] def before : Sym := ⟨fun _ => some (fun _ => none), [token "q" arg], pc⟩
+@[expose] def before : Sym := ⟨fun z => some (store z), [token "q" arg], pc⟩
+
+/-- Evaluation yields the substitution used by consumption and is defined
+on every input path, including the valuation rejected by the folded q. -/
+theorem actual_arg :
+    actual before = arg ∧ ∀ z, before.pc z → ∃ n, (actual before).val z 0 = some (.nat n) :=
+  ⟨rfl, fun _ h => h⟩
 
 /-- First disjunct q(x). -/
 @[expose] def qBody : Simple :=
@@ -82,6 +95,23 @@ theorem body_iff (ρ : Sub) (z : Env) (h : Heap) :
       | succ n =>
         cases n <;> simp [meaning, Piece.mean, meaningQP, emp]
     | _ => simp [meaning, Piece.mean, meaningQP]
+
+/-- Even for different heaps the alternatives cannot overlap at the same input.
+Compare the disjointness assumption at SFold in Glorious, Semantics.hs. -/
+theorem disjoint_cases (θ : Logic) (h k : Heap) :
+    ¬ (allOf meaningQP θ [qBody] h ∧ allOf meaningQP θ [oneBody] k) := by
+  have one (q : Simple) : allOf meaningQP θ [q] = interp meaningQP θ q := star_emp _
+  simp only [one, interp, qBody, oneBody, Term.eval, restrict]
+  by_cases hb : bound θ [0]
+  · obtain ⟨v, eq⟩ := hb 0 List.mem_cons_self
+    simp only [hb, ↓reduceIte, eq]
+    cases v with
+    | nat n =>
+      cases n with
+      | zero => simp [meaning]
+      | succ n => simp [meaning, Piece.mean, meaningQP]
+    | _ => simp [meaning, Piece.mean, meaningQP]
+  · simp [hb, meaning]
 
 /-- There is no ambiguity in the heap, even though a branch may be inconsistent. -/
 theorem exactP (ρ : Sub) (e : Env) : Exact (meaning meaningQP (defP.packed ρ e)) := by
@@ -169,12 +199,12 @@ theorem theorem3_fold_gap :
     ∃ t σ, Fold defP cons .ux arg before t ∧ t.holds meaningQP [.nat 1] σ ∧
       ¬∃ σ', before.holds meaningQP [.nat 1] σ' := by
   constructor
-  · refine ⟨⟨fun _ => none, empty⟩, ⟨0, rfl⟩, rfl, ?_⟩
+  · refine ⟨⟨store [.nat 0], empty⟩, ⟨0, rfl⟩, rfl, ?_⟩
     rw [show before.res = [token "q" arg] from rfl, models_one]
     exact ⟨rfl, rfl, Or.inl ⟨rfl, rfl⟩⟩
   · have ok : cons .ux [qBody] arg before arg afterConsume :=
       ⟨[instr], List.Perm.refl _, by simp [planned, instr, Instr.names, arg, qBody], consumes⟩
-    refine ⟨_, ⟨fun _ => none, empty⟩, .step (List.mem_cons_self) ok,
+    refine ⟨_, ⟨store [.nat 1], empty⟩, .step (List.mem_cons_self) ok,
       ⟨passes, rfl, empty, empty, left_unit _, ?_, rfl⟩, ?_⟩
     · exact ⟨rfl, rfl, Or.inr ⟨rfl, Or.inr rfl⟩⟩
     · rintro ⟨σ, _, _, hm⟩
@@ -186,11 +216,11 @@ theorem theorem3_fold_gap :
 The empty specification context is valid and the only folded predicate is exact. -/
 theorem printed_ux_fails (abort : AbortOp) (prod : ProduceOp) :
     ¬ Full.Printed.Theorem3UX (Core.noFunctions, fun _ _ => [], meaningQP, cons, abort, prod)
-      (.fold defP fun _ => arg) := by
+      (.fold defP actual) := by
   intro sound
   obtain ⟨t, σ, step, model, missing⟩ := theorem3_fold_gap.2
   obtain ⟨u, hu, _⟩ := sound exactP (by intro f q h; cases h) before .ok t [.nat 1] σ
-    (.fold step) (by decide) model
+    (.fold (by rw [actual_arg.1]; exact step)) (by decide) model
   exact missing ⟨u, hu⟩
 
 open Core
