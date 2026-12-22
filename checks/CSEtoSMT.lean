@@ -3,6 +3,16 @@ import Papers.arxiv_2611_28916.Main
 
 open Papers.arxiv_2611_28916
 
+#print axioms Limits.new_no_coverage
+#print axioms Limits.new_no_view
+#print axioms Limits.call_no_coverage
+#print axioms Limits.fig2_not_verified
+#print axioms Check.Fresh.joint
+#print axioms Check.Fresh.example_checked
+#print axioms Check.Fresh.typed_client
+#print axioms Examples.Framed.local_reverse
+#print axioms Examples.Framed.one_node
+#print axioms Examples.Concatr.checked
 #print axioms Check.Checked.verified
 #print axioms Check.external_ox
 #print axioms Check.Source.correspondence

@@ -13,6 +13,13 @@ Copyright (c) 2026 Sophie Smithburg (heartpunk)
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
+public import Papers.arxiv_2611_28916.Consumer
+public import Papers.arxiv_2611_28916.Paths
+public import Papers.arxiv_2611_28916.Framed
+public import Papers.arxiv_2611_28916.Recursive
+public import Papers.arxiv_2611_28916.Concatr
+public import Papers.arxiv_2611_28916.ListFrame
+public import Papers.arxiv_2611_28916.Issued
 public import Papers.arxiv_2611_28916.Division
 public import Papers.arxiv_2611_28916.EncodeArithmetic
 public import Papers.arxiv_2611_28916.EncodeCasts

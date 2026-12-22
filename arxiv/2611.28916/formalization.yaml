@@ -30,8 +30,14 @@ sources:
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-papers"
     relationship: "builds-on"
-  - id: "https://github.com/leanprover-community/mathlib4"
-    relationship: "builds-on"
+  - id: "https://doi.org/10.6084/m9.figshare.34398291.v2"
+    relationship: "other"
+  - id: "https://rocq-prover.org/p/rocq-smt-lib"
+    relationship: "other"
+  - id: "https://github.com/heartpunk/formalized-papers/pull/12"
+    relationship: "other"
+  - id: "https://github.com/heartpunk/formalized-papers/pull/11"
+    relationship: "other"
 
 automation:
   methods:
