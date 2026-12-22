@@ -52,12 +52,13 @@ The comparison proofs relate the source statements to the imported statements un
 is an independent translation of the [published paper](https://doi.org/10.1007/s00165-020-00527-y).
 Run `lake build FAC2021` and `lake env lean checks/FAC2021.lean` from this
 repository. The Linux flake runs the same check. It audits the Lean axioms and
-includes the counterexamples alongside the positive results. No Rocq artifact
-is used for this paper.
+includes the counterexamples alongside the positive results. The independent Coq development
+linked in the package README is separate from these checks.
 
 The [notes](../journals/symbolic-execution-formally-explained/README.md#formalization-notes)
-explain the total local map in Proposition 3.1, how allocation can discard a
-nil-pointer error in Theorem 4.5 and which statements hold under the printed rules.
+explain the total local map in Proposition 3.1, the partial domain of allocation
+substitution and the distinct failures of Theorem 4.5 with printed allocation
+and with strict read distribution.
 
 ## iFM 2024
 

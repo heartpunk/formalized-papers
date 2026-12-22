@@ -1,4 +1,5 @@
 import Lean
+import Papers.symbolic_execution_formally_explained.FieldAllocation
 import Papers.symbolic_execution_formally_explained.AllocationExample
 import Papers.symbolic_execution_formally_explained.Distribution
 import Papers.symbolic_execution_formally_explained.FieldArrays
@@ -40,6 +41,17 @@ open Papers.symbolic_execution_formally_explained
 #print axioms Heap.checked_rejects
 #print axioms Heap.live_receiver
 #print axioms Heap.field_write
+#print axioms Heap.fresh_read
+#print axioms Heap.createField_correct
+#print axioms Heap.OneClass.sorted
+#print axioms Heap.OneClass.checked_of_typed
+#print axioms Heap.FieldAllocation.scalar_receiver
+#print axioms Heap.FieldAllocation.generated
+#print axioms Heap.FieldAllocation.prefixes
+#print axioms Heap.FieldAllocation.distributed_equality
+#print axioms Heap.FieldAllocation.no_path
+#print axioms Heap.FieldAllocation.distributed_failure
+#print axioms Heap.FieldAllocation.guard_blocks_fault
 
 -- Inspect all imported paper modules, including their private helpers.
 open Lean in

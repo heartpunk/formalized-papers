@@ -88,7 +88,8 @@ are references or nil when defined. A nil receiver is allowed and will fail on d
       | .alloc _ _ => True) ∧ ∀ s', Act s a s' → Sorted s' rest
 
 /-- The forward implication in Theorem 4.5 holds even with the printed simplification.
-Any concrete execution makes its path condition true at the starting heap. -/
+Given an unrearranged Path derivation, execution implies its condition. Existence
+of that derivation is separate (see FieldAllocation.no_path). -/
 theorem path_of_execution (d : Path m ρ p) (hs : Consistent s) (run : Finishes s ρ) :
     Holds s p := by
   induction d generalizing s with

@@ -27,8 +27,10 @@ sources:
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-papers"
     relationship: "builds-on"
-  - id: "https://github.com/leanprover-community/mathlib4"
-    relationship: "builds-on"
+  - id: "https://github.com/Aqissiaq/symex-formally-formalized"
+    relationship: "independent"
+    url: "https://github.com/Aqissiaq/symex-formally-formalized/tree/c866b2418d27a82bdf89a076fae79d513646bb07"
+    note: "Independent Coq development. Oop.v is excluded from its build."
 
 automation:
   methods:

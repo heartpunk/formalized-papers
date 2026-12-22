@@ -31,11 +31,11 @@ theorem empty_consistent : Consistent emptyHeap :=
 namespace OneClass
 
 /-- Static certificate for the reference fragment of §4. There is one class, numbered
-zero. Every variable and the single field, also numbered zero, have that class type. -/
+zero. Variables and fields have that class type. The original fault uses field zero. -/
 inductive Reference : Term → Prop where
   | nil : Reference .nil
   | var (x : Nat) : Reference (.var x)
-  | read {a} : Reference a → Reference (.read a 0)
+  | read {a f} : Reference a → Reference (.read a f)
 
 /-- Equality of two references is a Boolean expression, as is its negation. -/
 inductive Test : Term → Prop where
@@ -45,6 +45,7 @@ inductive Test : Term → Prop where
 /-- A sufficient typing derivation for actions in the one-class fragment. -/
 inductive Typed : Action → Prop where
   | assign {x e} : Reference e → Typed (.assign (.var x) e)
+  | store {a f e} : Reference a → Reference e → Typed (.assign (.field a f) e)
   | alloc (x : Nat) : Typed (.alloc x 0)
   | test {b} : Test b → Typed (.test b)
 
@@ -68,22 +69,109 @@ theorem fault_prefix :
   refine .tail (.tail (.refl _) (.create (x := 4) ?_)) .no
   simp [reserved, Code.names, Location.term, Term.names]
 
+/-- Initial sort invariant for the reference fragment. Only live fields matter.
+Consistency separately rules out dangling references. -/
+@[expose] def RefStore (s : State) : Prop :=
+  (∀ x d, s.vars x ≠ .data d) ∧ ∀ o, o ∈ s.live → ∀ f d, s.fields o f ≠ .data d
+
+private theorem Reference.safe {s : State} (hs : Consistent s) (refs : RefStore s)
+    {t : Term} (ht : Reference t) :
+    Receivers s t ∧ ∀ d, t.eval s ≠ some (.data d) := by
+  induction ht with
+  | nil => exact ⟨trivial, fun _ h => by cases h⟩
+  | var x => exact ⟨trivial, fun d h => refs.1 x d (Option.some.inj h)⟩
+  | @read a f _ ih =>
+    refine ⟨⟨ih.2, ih.1⟩, ?_⟩
+    intro d h
+    rw [Term.eval] at h
+    cases he : a.eval s with
+    | none => simp [he] at h
+    | some v =>
+      rw [he] at h
+      cases v with
+      | ref o => exact refs.2 o (eval_valid hs a he o rfl) f d (Option.some.inj h)
+      | _ => cases h
+
+private theorem Test.safe {s : State} (hs : Consistent s) (refs : RefStore s)
+    {t : Term} (ht : Test t) : Receivers s t := by
+  induction ht with
+  | eq a b => exact ⟨(a.safe hs refs).1, (b.safe hs refs).1⟩
+  | neg _ ih => exact ih
+
+/-- Static typing suffices at every reachable prefix, for every fresh choice.
+The proof allows nil and imposes no condition on unreachable suffix states. -/
+theorem sorted {ρ : List Action} {s : State} (hs : Consistent s) (refs : RefStore s)
+    (types : ∀ a ∈ ρ, Typed a) : Sorted s ρ := by
+  induction ρ generalizing s with
+  | nil => trivial
+  | cons a tail ih =>
+    have next := fun {u : State} (hu : Consistent u) (r : RefStore u) =>
+      ih hu r (fun b hb => types b (List.mem_cons_of_mem _ hb))
+    cases types a List.mem_cons_self with
+    | test ht =>
+      refine ⟨ht.safe hs refs, fun u step => ?_⟩
+      cases step
+      exact next hs refs
+    | alloc x =>
+      refine ⟨trivial, fun u step => ?_⟩
+      cases step with
+      | alloc _ _ n _ =>
+        refine next (alloc_consistent hs _ _) ⟨?_, ?_⟩
+        · intro y d
+          simp only [State.alloc]
+          split
+          · intro h; cases h
+          · exact refs.1 y d
+        · intro o ho f d
+          rcases List.mem_cons.mp ho with rfl | old
+          · simp [State.alloc]
+          · simp only [State.alloc]
+            split
+            · intro h; cases h
+            · exact refs.2 o old f d
+    | @assign x e he =>
+      have ok := he.safe hs refs
+      refine ⟨⟨trivial, ok.1⟩, fun u step => ?_⟩
+      cases step with
+      | assign a =>
+        refine next (assign_consistent a hs) ?_
+        cases a with
+        | var ev =>
+          refine ⟨fun y d => ?_, refs.2⟩
+          simp only [State.setVar]
+          split
+          · exact fun h => ok.2 d (ev.trans (congrArg some h))
+          · exact refs.1 y d
+    | @store a f e ha he =>
+      have ok := he.safe hs refs
+      have base := ha.safe hs refs
+      refine ⟨⟨⟨base.2, base.1⟩, ok.1⟩, fun u step => ?_⟩
+      cases step with
+      | assign act =>
+        refine next (assign_consistent act hs) ?_
+        cases act with
+        | field _ ev =>
+          refine ⟨refs.1, fun o ho g d => ?_⟩
+          simp only [State.setField]
+          split
+          · exact fun h => ok.2 d (ev.trans (congrArg some h))
+          · exact refs.2 o ho g d
+
+/-- Apply the checked variant directly from static typing and initial state
+conditions. The formula must still exist. -/
+theorem checked_of_typed {ρ : List Action} {s : State} {p : Term}
+    (path : Path .checked ρ p) (hs : Consistent s) (refs : RefStore s)
+    (types : ∀ a ∈ ρ, Typed a) :
+    (∃ t, Star Step (s, ρ) (t, [])) ↔ Holds s p :=
+  checked_iff path hs (sorted hs refs types)
+
 end OneClass
 
 /-- The generated trace uses only a fresh allocation, a reference copy and a Boolean
 comparison of references. In particular, nil is a legal input to this program. -/
-theorem fault_sorted : Sorted emptyHeap faultTrace := by
-  refine ⟨trivial, fun s h => ?_⟩
-  cases h
-  refine ⟨⟨trivial, trivial⟩, fun t step => ?_⟩
-  cases step with
-  | assign a =>
-    cases a with
-    | var he =>
-      cases Option.some.inj he
-      refine ⟨⟨trivial, ⟨?_, trivial⟩⟩, fun _ _ => trivial⟩
-      intro d hd
-      cases hd
+theorem fault_sorted : Sorted emptyHeap faultTrace :=
+  OneClass.sorted empty_consistent
+    ⟨fun _ _ h => (by cases h), fun _ h => by cases h⟩ OneClass.fault_typed
 
 /-- The residual condition for the generated trace. The comparison operand that
 matters here is the field access on variable 3. -/

@@ -16,6 +16,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 public import Papers.symbolic_execution_formally_explained.Allocation
 public import Papers.symbolic_execution_formally_explained.Arrays
+import Papers.symbolic_execution_formally_explained.Functionality
 
 public section
 
@@ -59,5 +60,79 @@ theorem fresh_field (s : State) (x : Nat) (o : Obj) (ho : o ∉ s.live) (f : Nat
   · intro p hp
     have h : p ≠ o := fun e => ho (e ▸ hp)
     simp [State.arrayAt, State.alloc, h]
+
+/-- In the expansion on p. 634 every index is a variable. Stored expressions
+are either a reference variable (some) or nil (none). -/
+abbrev FieldExpr := Arrays.ArrayExpr Nat Nat (Option Nat)
+
+/-- Interpret the two forms of stored expression under an object assignment. -/
+@[expose] def fieldValue (env : Nat → Obj) : Option Nat → Value
+  | none => .nil
+  | some x => .ref (env x)
+
+/-- Append x.f := nil to array g for each occurrence of f = g in program order. -/
+@[expose] def initFields (x g : Nat) (fs : List Nat) (a : FieldExpr) : FieldExpr :=
+  fs.foldl (fun acc f => if g = f then acc.write x none else acc) a
+
+/-- This includes the fresh cell even if its old backing entry was non-nil. -/
+theorem initFields_eval (s : State) (env : Nat → Obj) (x g : Nat) (fs : List Nat)
+    (a : FieldExpr) (p : Obj) :
+    (initFields x g fs a).eval s.arrayAt env (fieldValue env) p =
+      if g ∈ fs ∧ env x = p then .nil else a.eval s.arrayAt env (fieldValue env) p := by
+  induction fs generalizing a with
+  | nil => simp [initFields]
+  | cons f fs ih =>
+    change (initFields x g fs (if g = f then a.write x none else a)).eval _ _ _ _ = _
+    rw [ih]
+    by_cases h : g = f <;> by_cases hp : env x = p <;>
+      simp [h, hp, Arrays.ArrayExpr.eval, fieldValue]
+
+/-- §4.1, y.f := new C. Build f[y] := x followed by all g[x] := nil
+before choosing the receiver identity or allocating a particular object. -/
+@[expose] def createField (y f x : Nat) (fs : List Nat) (g : Nat) : FieldExpr :=
+  let a : FieldExpr := .var g
+  initFields x g fs (if g = f then a.write y (some x) else a)
+
+/-- The variable x disappears from a read of a declared fresh field.
+The result is independent of the array environment and agrees with every
+residual allowed by the corresponding heap substitution. -/
+theorem fresh_read (s : State) (env : Nat → Obj) (y f x : Nat) (fs : List Nat)
+    (g : Nat) (hg : g ∈ fs) (m : Policy) :
+    let v := (createField y f x fs g).eval s.arrayAt env (fieldValue env) (env x)
+    v = .nil ∧ NewSub m x (.read (.var x) g) .nil ∧
+      ∀ r, NewSub m x (.read (.var x) g) r → r.eval s = some v := by
+  intro v
+  have hv : v = .nil := by
+    unfold v createField
+    rw [initFields_eval, ite_eq_left ⟨hg, rfl⟩]
+  refine ⟨hv, .here _, fun r sub => ?_⟩
+  rw [sub.functional (.here _), hv]
+  rfl
+
+/-- The forward array order agrees with allocate-then-copy on every old live
+cell and every declared fresh cell. Only y and x are used as array indices. -/
+theorem createField_correct (s : State) (hs : Consistent s) (y x : Nat) (hne : y ≠ x)
+    (p o : Obj) (hy : s.vars y = .ref p) (freshObj : o ∉ s.live)
+    (f : Nat) (fs : List Nat) :
+    let result := (s.alloc x o).setField p f (.ref o)
+    let env := fun z => if z = x then o else p
+    Assign (s.alloc x o) (.field (.var y) f) (.var x) result ∧
+    ∀ g q, q ∈ s.live ∨ (q = o ∧ g ∈ fs) →
+      (createField y f x fs g).eval s.arrayAt env (fieldValue env) q = result.arrayAt g q := by
+  intro result env
+  have sep : o ≠ p := fun h => freshObj (h.symm ▸ hs.1 y p hy)
+  refine ⟨.field ?_ ?_, ?_⟩
+  · simp [Term.eval, State.alloc, hne, hy]
+  · simp [Term.eval, State.alloc]
+  · intro g q domain
+    rcases domain with old | ⟨rfl, declared⟩
+    · have ne : o ≠ q := fun h => freshObj (h.symm ▸ old)
+      unfold createField
+      rw [initFields_eval]
+      by_cases same : g = f <;>
+        simp [result, same, ne, ne.symm, State.arrayAt, State.setField, State.alloc,
+          Arrays.ArrayExpr.eval, eq_comm (a := p), fieldValue, env, hne]
+    · have h := (fresh_read s env y f x fs g declared .printed).1
+      simpa [result, State.arrayAt, State.setField, State.alloc, sep, env] using h
 
 end Papers.symbolic_execution_formally_explained.Heap
