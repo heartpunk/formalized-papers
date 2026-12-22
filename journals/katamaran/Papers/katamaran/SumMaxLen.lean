@@ -130,7 +130,7 @@ theorem printed_of_reduced (hc : reduced) : printedShallow := by
 /-- Carry the arithmetic residue into the actual generator via the pure-fragment
 lifting theorem. This keeps all fresh quantifiers and matching constraints. -/
 theorem symbolic_of_reduced (hc : reduced) : (VC Pointwise.defer spec body).sat () := by
-  apply Deferred.defer_valid (fun _ => rfl) _ rfl
+  apply Deferred.defer_valid
   intro xs _
   constructor
   · intro _ _

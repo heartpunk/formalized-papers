@@ -14,7 +14,12 @@ Copyright (c) 2026 Sophie Smithburg (heartpunk)
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
+public import Papers.katamaran.Append
 public import Papers.katamaran.Assignment
+public import Papers.katamaran.BooleanSolver
+public import Papers.katamaran.Store
+public import Papers.katamaran.ListModel
+public import Papers.katamaran.Spatial
 public import Papers.katamaran.LinkedLists
 public import Papers.katamaran.MinimalCaps
 public import Papers.katamaran.Postprocess

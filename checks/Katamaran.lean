@@ -23,6 +23,23 @@ open Papers.katamaran
 #print axioms SumMaxLen.summaxlen_adequacy
 #print axioms MinimalCaps.alias_example
 #print axioms postprocessed_adequacy
+#print axioms AppendVC.append_total
+#print axioms AppendVC.foreign_valid
+#print axioms AppendVC.broken_symbolic
+#print axioms AppendVC.pointer_cases
+#print axioms AppendVC.append_output
+#print axioms AppendVC.helper_output
+#print axioms Deferred.defer_iff
+#print axioms BooleanSolver.artifact
+#print axioms BooleanSolver.eliminates
+#print axioms BooleanSolver.fork
+#print axioms BooleanSolver.generated
+#print axioms BooleanSolver.generated_valid
+#print axioms MinimalCaps.StoreVC.alias_run
+#print axioms MinimalCaps.StoreVC.missing_move
+#print axioms BooleanSolver.pruned
+#print axioms MinimalCaps.StoreVC.symbolic
+#print axioms MinimalCaps.StoreVC.via_generator
 
 -- Include private helpers and every imported declaration from this package.
 open Lean in

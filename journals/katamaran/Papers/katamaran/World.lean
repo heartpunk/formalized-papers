@@ -27,21 +27,35 @@ with fixed interpretations. Substitution traverses syntax and never runs a solve
 variable {G H J A B : Type}
 
 /-- Fig. 5, typed terms. The two arguments of an infix operator are paired. -/
-inductive Term (G : Type) : Type → Type 1 where
-  | var : Term G G
-  | lit {A : Type} (x : A) : Term G A
-  | app {A B : Type} (f : A → B) (x : Term G A) : Term G B
-  | pair {A B : Type} (x : Term G A) (y : Term G B) : Term G (A × B)
+inductive Term : Type → Type → Type 1 where
+  | last {G A : Type} : Term (G × A) A
+  | var {G : Type} : Term G G
+  | lit {G A : Type} (x : A) : Term G A
+  | app {G A B : Type} (f : A → B) (x : Term G A) : Term G B
+  | pair {G A B : Type} (x : Term G A) (y : Term G B) : Term G (A × B)
 
 /-- Interpret a term in a valuation. -/
-@[expose] def Term.eval (g : G) {A : Type} : Term G A → A
+@[expose] def Term.eval {G : Type} (g : G) {A : Type} : Term G A → A
+  | .last => g.2
   | .var => g
   | .lit a => a
   | .app f x => f (x.eval g)
   | .pair x y => (x.eval g, y.eval g)
 
+/-- Keep the newest variable inspectable through identity substitutions. -/
+@[expose] def Term.projectLast : {H : Type} → Term H (G × A) → Term H A
+  | _, .var => .last
+  | _, s => .app Prod.snd s
+
+@[simp] theorem Term.eval_projectLast (s : Term H (G × A)) (h : H) :
+    s.projectLast.eval h = (s.eval h).2 := by
+  fun_cases Term.projectLast s
+  · rfl
+  · rw [Term.projectLast] <;> first | rfl | assumption
+
 /-- A substitution from G into H is a G-shaped term in context H. -/
-@[expose] def Term.sub (s : Term H G) {A : Type} : Term G A → Term H A
+@[expose] def Term.sub {G : Type} (s : Term H G) {A : Type} : Term G A → Term H A
+  | .last => s.projectLast
   | .var => s
   | .lit a => .lit a
   | .app f x => .app f (Term.sub s x)
@@ -54,16 +68,19 @@ inductive Term (G : Type) : Type → Type 1 where
 
 /-- Fig. 9, atomic formulas. Each user predicate has an explicit interpretation. -/
 inductive Atom (G : Type) : Type 1 where
+  | flag (x : Term G Bool) (b : Bool)
   | pred {A : Type} (p : A → Prop) (x : Term G A)
   | eq {A : Type} (x y : Term G A)
 
 /-- Interpret a single constraint. -/
 @[expose] def Atom.holds (g : G) : Atom G → Prop
+  | .flag x b => x.eval g = b
   | .pred p x => p (x.eval g)
   | .eq x y => x.eval g = y.eval g
 
 /-- Act on both terms of an equation and on predicate arguments. -/
 @[expose] def Atom.sub (s : Term H G) : Atom G → Atom H
+  | .flag x b => .flag (Term.sub s x) b
   | .pred p x => .pred p (Term.sub s x)
   | .eq x y => .eq (Term.sub s x) (Term.sub s y)
 
@@ -176,7 +193,7 @@ theorem eval_persist {i : Val w} (a : Arrow w u) (j : Val u)
   ⟨.app Prod.fst .var, fun _ h => (holds_transport _ _ _).mp h⟩
 
 /-- Fresh term, at the innermost end of the telescope. -/
-@[expose] def newest (w : World) (A : Type) : Sym A (fresh w A) := .app Prod.snd .var
+@[expose] def newest (w : World) (A : Type) : Sym A (fresh w A) := .last
 
 /-- Extend any admissible valuation with any value. -/
 @[expose] def extend (i : Val w) (x : A) : Val (fresh w A) :=

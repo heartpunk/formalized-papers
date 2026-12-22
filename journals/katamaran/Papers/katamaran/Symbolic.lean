@@ -205,9 +205,9 @@ theorem refine_arm (ok : Pointwise.Spec solve) (i : Val w) (x : Sym D w) (inj : 
       Exec solve e w (fun a x t r => Exec solve b _ (popS k a) (.pair t x) r) s h
   | .ite b t f => fun w k s h =>
       .conj
-        (guard solve .demonic w [.eq (Term.sub s b) (.lit true)] fun a _ =>
+        (guard solve .demonic w [.flag (Term.sub s b) true] fun a _ =>
           Exec solve t _ (fun d => k (a.then d)) (persist s a) (move a h))
-        (guard solve .demonic w [.eq (Term.sub s b) (.lit false)] fun a _ =>
+        (guard solve .demonic w [.flag (Term.sub s b) false] fun a _ =>
           Exec solve f _ (fun d => k (a.then d)) (persist s a) (move a h))
   | .split x l r => fun w k s h =>
       .conj (arm solve w (Term.sub s x) Sum.inl (Exec solve l) k s h)
@@ -220,11 +220,11 @@ theorem refine_if (ok : Pointwise.Spec solve) (i : Val w) (b : Term G Bool) (v :
     (k : Box (K C G A) w) (l : Cont C G A) (post : PostRel i k l)
     (s : Sym G w) (h : Cells C w) :
     satisfies i
-      (guard solve .demonic w [.eq (Term.sub s b) (.lit v)] fun a _ =>
+      (guard solve .demonic w [.flag (Term.sub s b) v] fun a _ =>
         run _ (fun d => k (a.then d)) (persist s a) (move a h))
       (b.eval (s.eval i.val) = v → wp l (s.eval i.val) (realize i h)) := by
   apply refine_assume ok
-  · simp [Atom.holds, Term.eval]
+  · simp [Atom.holds]
   · intro u a j hj
     rw [← eval_persist _ _ hj s, ← realize_move _ _ hj h]
     exact ih j _ _ (fun d _ hd => post _ _ (a.compat d hj hd)) _ _
@@ -241,7 +241,7 @@ theorem refine_exec (ok : Pointwise.Spec solve) (e : Exp L G A) :
   | set f x =>
     intro w i k l post s h
     have hx := post (Arrow.id w) i rfl (.lit ()) (.app f (.pair s (Term.sub s x))) h
-    rw [Term.eval, Term.eval, Term.eval, Term.eval_sub] at hx
+    simp only [Term.eval, Term.eval_sub] at hx
     exact hx
   | letE e b ih ik =>
     intro w i k l post s h
@@ -270,7 +270,7 @@ produce its chunks. Discard the final store and assert the postcondition. -/
 @[expose] def VC (solve : Solver) (c : Contract L.chunk A B) (e : Exp L A B) : Tree Unit :=
   .quant .demonic c.scope <|
     let w : World := ⟨Unit × c.scope, []⟩
-    let x : Sym c.scope w := .app Prod.snd .var
+    let x : Sym c.scope w := .last
     guard solve .demonic w (transport x c.req) fun a _ =>
       let y := persist x a
       Exec solve e _ (fun b v _ h =>
@@ -285,7 +285,7 @@ theorem symbolic_sound (ok : Pointwise.Spec solve) (c : Contract L.chunk A B)
   intro x
   let w : World := ⟨Unit × c.scope, []⟩
   let i : Val w := ⟨((), x), holds_nil _⟩
-  let t : Sym c.scope w := .app Prod.snd .var
+  let t : Sym c.scope w := .last
   have he : Holds i.val (transport t c.req) ↔ Holds x c.req := holds_transport _ _ _
   refine refine_assume ok i _ _ he ?_ (h x)
   intro u a j hj
