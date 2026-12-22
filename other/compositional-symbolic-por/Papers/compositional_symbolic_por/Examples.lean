@@ -23,7 +23,9 @@ namespace Papers.compositional_symbolic_por
 
 namespace Examples
 
+@[expose] section
 deriving instance DecidableEq for Expr, Guard, Write, Event, Trace
+end
 
 /-- x := 3. -/
 @[expose] def wx : Write := ⟨"x", .num 3⟩
@@ -137,8 +139,8 @@ theorem trace_count : outcomes.length = 24 := by decide +kernel
 theorem false_count : (outcomes.filter (fun t => (pc t).eval (fun _ => 3))).length = 12 := by
   decide +kernel
 
-/-- The example's final comment counts permutations of whole threads if the
-guard and assignment are consecutive and the input forces the negative branch. -/
+/-- An extra scheduling filter for comparison only. Figure 3 permits
+interleavings between the negative test and its assignment. -/
 @[expose] def adjacent : Sym → Bool
   | .snoc (.snoc _ (.test _)) (.write ⟨"y", .num 3⟩) => true
   | .snoc t _ => adjacent t

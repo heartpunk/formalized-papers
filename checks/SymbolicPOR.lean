@@ -3,6 +3,25 @@ import Papers.compositional_symbolic_por.Main
 
 open Papers.compositional_symbolic_por
 
+#print axioms Artifact.sameS_iff
+#print axioms Artifact.includes_symbolic
+#print axioms Artifact.includes_concrete
+#print axioms Artifact.sym_reduction
+#print axioms Artifact.con_reduction
+#print axioms Artifact.both_runs
+#print axioms Artifact.total_runs
+#print axioms Artifact.if_total_runs
+#print axioms Artifact.extra_symbolic
+#print axioms Artifact.extra_concrete
+#print axioms Artifact.mixed_choice
+#print axioms Artifact.branch_orders
+#print axioms Artifact.branch_switch
+#print axioms Artifact.par_simple_steps
+#print axioms Artifact.par_simple
+#print axioms Artifact.count
+#print axioms Artifact.all_orders
+#print axioms Artifact.last_display
+#print axioms Artifact.first_if
 #print axioms feasible_prefix
 #print axioms direct_bisim
 #print axioms direct_correct
@@ -71,7 +90,7 @@ run_cmd do
     if `Papers.compositional_symbolic_por |>.isPrefixOf mod then
       for name in data.constNames do
         for ax in ← collectAxioms name do
-          unless ax == ``propext || ax == ``Quot.sound || ax == ``Classical.choice do
+          unless ax == ``propext || ax == ``Quot.sound do
             throwError "{name} uses unexpected axiom {ax}"
         count := count + 1
   if count == 0 then throwError "No SymbolicPOR declarations found"

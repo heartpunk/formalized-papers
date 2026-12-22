@@ -69,23 +69,55 @@ theorem symbolic_equivalence : Equivalence SEq :=
 theorem concrete_equivalence : Equivalence CEq :=
   ⟨CEq.refl, fun h => h.symm, fun h k => h.trans k⟩
 
+namespace Artifact
+
+/-- CONCUR23 PartialOrderReduction.v:21–22, with Boolean agreement expressed as an iff. -/
+@[expose] def SameS (s t : Sym) : Prop :=
+  (∀ σ, finalSub σ s = finalSub σ t) ∧ ∀ v, Feasible v s ↔ Feasible v t
+
+/-- The artifact tests equality of the two Booleans at every valuation. -/
+theorem sameS_iff : SameS s t ↔
+    (∀ σ, finalSub σ s = finalSub σ t) ∧ ∀ v, (pc s).eval v = (pc t).eval v := by
+  unfold SameS Feasible
+  exact and_congr_right fun _ => forall_congr' fun v => by
+    cases (pc s).eval v <;> cases (pc t).eval v <;> simp
+
+/-- CONCUR23 PartialOrderReduction.v:153, with no permutation requirement. -/
+@[expose] def SameC (p q : Con) : Prop := ∀ v, finalVal v p = finalVal v q
+
+/-- Forget only the permutation witness from Definition 3.1. -/
+theorem of_symbolic (h : SEq s t) : SameS s t := ⟨h.store, h.path⟩
+
+/-- Forget only the permutation witness from Definition 3.2. -/
+theorem of_concrete (h : CEq p q) : SameC p q := h.store
+
 /-- Extension by one symbolic event preserves equivalence. -/
-theorem SEq.snoc (h : SEq s t) (e : Event) : SEq (s.snoc e) (t.snoc e) := by
-  refine ⟨h.perm.append_right [e], ?_, ?_⟩
+theorem SameS.snoc (h : SameS s t) (e : Event) : SameS (s.snoc e) (t.snoc e) := by
+  refine ⟨?_, ?_⟩
   · intro σ
-    cases e <;> simp only [finalSub, h.store σ]
+    cases e <;> simp only [finalSub, h.1 σ]
   · intro v
     cases e with
-    | write => exact h.path v
+    | write => exact h.2 v
     | test b =>
-      have hs : subst s = subst t := h.store Expr.var
-      rw [feasible_test, feasible_test, hs, h.path v]
+      have hs : subst s = subst t := h.1 Expr.var
+      rw [feasible_test, feasible_test, hs, h.2 v]
 
 /-- Extension by one concrete event preserves equivalence. -/
-theorem CEq.snoc (h : CEq p q) (w : Write) : CEq (p.snoc w) (q.snoc w) := by
-  refine ⟨h.perm.append_right [w], ?_⟩
+theorem SameC.snoc (h : SameC p q) (w : Write) : SameC (p.snoc w) (q.snoc w) := by
   intro v
-  simp only [finalVal, h.store v]
+  simp only [finalVal, h v]
+
+end Artifact
+
+/-- Extension by one symbolic event preserves Definition 3.1. -/
+theorem SEq.snoc (h : SEq s t) (e : Event) : SEq (s.snoc e) (t.snoc e) :=
+  let k := (Artifact.of_symbolic h).snoc e
+  ⟨h.perm.append_right [e], k.1, k.2⟩
+
+/-- Extension by one concrete event preserves Definition 3.2. -/
+theorem CEq.snoc (h : CEq p q) (w : Write) : CEq (p.snoc w) (q.snoc w) :=
+  ⟨h.perm.append_right [w], (Artifact.of_concrete h).snoc w⟩
 
 /-- Transport across a common symbolic suffix. -/
 theorem SEq.cat (h : SEq s t) (z : Sym) : SEq (s.cat z) (t.cat z) := by

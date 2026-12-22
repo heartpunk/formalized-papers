@@ -14,6 +14,7 @@ Copyright (c) 2026 Sophie Smithburg (heartpunk)
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
+public import Papers.compositional_symbolic_por.ArtifactExamples
 public import Papers.compositional_symbolic_por.Continuation
 public import Papers.compositional_symbolic_por.PrintedExamples
 public import Papers.compositional_symbolic_por.Representatives

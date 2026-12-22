@@ -28,8 +28,10 @@ sources:
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-papers"
     relationship: "builds-on"
-  - id: "https://github.com/leanprover-community/mathlib4"
-    relationship: "builds-on"
+  - id: "https://github.com/Aqissiaq/symex-formally-formalized"
+    relationship: "independent"
+    url: "https://github.com/Aqissiaq/symex-formally-formalized/tree/4027320f2f8b9ee23e76fe6bca7642b194e0cde9"
+    note: "Authors' CONCUR23 Coq development. Statements compared and independently proved in Lean."
 
 automation:
   methods:
