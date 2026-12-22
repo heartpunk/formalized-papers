@@ -235,17 +235,27 @@ theorem sorted_before {x y : Program} {a} (step : Step x a y)
 
 /-- Theorem 5.19 for a given run and sorted counterexample. Keep the original
 assignment, word and result, including the full path inclusion conclusion. -/
-theorem typed_complete {inputs : List (Ty × Nat)} (m : Mode) {e : Expr}
+theorem typed_complete_from {inputs : List (Ty × Nat)} (m : Mode) {origin : Program}
     {x : Program} {φ : World → Prop} {t post : RE World Event} {σ : World}
-    {w : List Event} (run : Naive Step (start e) topPC .eps x φ t)
+    {w : List Event} (run : Naive Step origin topPC .eps x φ t)
     (b : Sorted inputs x σ ∧ φ σ) (a : t.lang σ w) (z : ¬ post.lang σ w) :
-    ∃ d, Search Step m (start e) topPC ([], post) x φ d ∧ Sub d.1 t ∧
+    ∃ d, Search Step m origin topPC ([], post) x φ d ∧ Sub d.1 t ∧
       (¬ d.2.nu = true) ∧ Sorted inputs x σ ∧ φ σ ∧ Accept d.1 σ w := by
   obtain ⟨u, hu, l⟩ := Naive.lift_word m run a
   cases hu
   obtain ⟨d, path, hd, sub⟩ := l ([], post) rfl (fun _ _ k => k)
   obtain ⟨i, _, _, _⟩ := path.simulate (.eps post) (r := .eps) (fun _ _ k => k)
   exact ⟨d, path, sub, fun n => z ((i.test hd).mp n), b.1, b.2, hd⟩
+
+/-- Theorem 5.19 for a given run and sorted counterexample. Keep the original
+assignment, word and result, including the full path inclusion conclusion. -/
+theorem typed_complete {inputs : List (Ty × Nat)} (m : Mode) {e : Expr}
+    {x : Program} {φ : World → Prop} {t post : RE World Event} {σ : World}
+    {w : List Event} (run : Naive Step (start e) topPC .eps x φ t)
+    (b : Sorted inputs x σ ∧ φ σ) (a : t.lang σ w) (z : ¬ post.lang σ w) :
+    ∃ d, Search Step m (start e) topPC ([], post) x φ d ∧ Sub d.1 t ∧
+      (¬ d.2.nu = true) ∧ Sorted inputs x σ ∧ φ σ ∧ Accept d.1 σ w :=
+  typed_complete_from m run b a z
 
 /-- The simulation preserves the very same well-sorted witness in each direction. -/
 theorem typed_falsification_iff (inputs : List (Ty × Nat)) (m : Mode) (e : Expr)
@@ -262,27 +272,70 @@ theorem typed_falsification_iff (inputs : List (Ty × Nat)) (m : Mode) (e : Expr
     obtain ⟨i, t, k, j⟩ := run.simulate (.eps post) (r := .eps) (fun _ _ h => h)
     exact ⟨x, φ, t, v, k, σ, w, b, j _ _ a, fun z => hn ((i.test a).mpr z)⟩
 
-/-- Figure 6 from the initial program. Each rule chooses one symbolic sample
+/-- Figure 6 from any control, path condition and context. Each rule chooses one symbolic sample
 and residual for all sorted assignments in the current scope. Unlike Run's
 fixed move relation, these premises consult the source control's supply. -/
-inductive Scoped (inputs : List (Ty × Nat)) (e : Expr) (post : RE World Event) :
+inductive ScopedFrom (inputs : List (Ty × Nat)) (origin : Program)
+    (pc : World → Prop) (ctx : Context World Event) :
     Program → (World → Prop) → Context World Event → Prop where
-  | init : Scoped inputs e post (start e) topPC ([], post)
-  | skip {x y φ c} : Scoped inputs e post x φ c → Step x .skip y → Scoped inputs e post y φ c
-  | assume {x y φ c ψ} : Scoped inputs e post x φ c → Step x (.assume ψ) y →
-      Scoped inputs e post y (fun σ => φ σ ∧ ψ σ) c
-  | admitTrace {x y φ p q r v t} : Scoped inputs e post x φ (p, r) →
+  | init : ScopedFrom inputs origin pc ctx origin pc ctx
+  | skip {x y φ c} : ScopedFrom inputs origin pc ctx x φ c → Step x .skip y →
+      ScopedFrom inputs origin pc ctx y φ c
+  | assume {x y φ c ψ} : ScopedFrom inputs origin pc ctx x φ c → Step x (.assume ψ) y →
+      ScopedFrom inputs origin pc ctx y (fun σ => φ σ ∧ ψ σ) c
+  | admitTrace {x y φ p q r v t} : ScopedFrom inputs origin pc ctx x φ (p, r) →
       Step x (.admitTrace t) y →
       (∀ σ, Sorted inputs x σ → ∀ w, Accept q σ w → t.lang σ w) →
       (∀ σ, Sorted inputs x σ → ∀ w, Accept v σ w ↔ Accept p σ w ∧ Accept q σ w) →
-      Scoped inputs e post y φ (v, r)
-  | append {x y φ p q r l v} {s t : RE World Event} : Scoped inputs e post x φ (p, r) →
+      ScopedFrom inputs origin pc ctx y φ (v, r)
+  | append {x y φ p q r l v} {s t : RE World Event} : ScopedFrom inputs origin pc ctx x φ (p, r) →
       Step x (.append t) y →
       (∀ σ, Sorted inputs x σ → ∀ w, Accept q σ w → t.lang σ w) →
       (∀ σ, Sorted inputs x σ → ∀ w, Accept l σ w → ∀ u,
         s.lang σ u ↔ r.lang σ (w ++ u)) →
       (∀ σ, Sorted inputs x σ → ∀ w, Accept v σ w ↔ Accept q σ w ∧ Accept l σ w) →
-      Scoped inputs e post y φ (p ++ v, s)
+      ScopedFrom inputs origin pc ctx y φ (p ++ v, s)
+
+/-- Initial-state specialization of the same scoped transitions. -/
+abbrev Scoped (inputs : List (Ty × Nat)) (e : Expr) (post : RE World Event) :=
+  ScopedFrom inputs (start e) topPC ([], post)
+
+namespace ScopedFrom
+
+variable {inputs : List (Ty × Nat)} {x y z : Program} {φ ψ χ : World → Prop}
+  {c d f : Context World Event}
+
+/-- Join runs without resetting the generation supply or changing scopes. -/
+theorem trans (a : ScopedFrom inputs x φ c y ψ d) (b : ScopedFrom inputs y ψ d z χ f) :
+    ScopedFrom inputs x φ c z χ f := by
+  induction b with
+  | init => exact a
+  | skip _ h ih => exact .skip ih h
+  | assume _ h ih => exact .assume ih h
+  | admitTrace _ h sub eq ih => exact .admitTrace ih h sub eq
+  | append _ h sub der eq ih => exact .append ih h sub der eq
+
+/-- Pull one safe suffix back to the intermediate state. The same assignment
+remains sorted at each earlier control, including across GenSym. -/
+theorem possible (run : ScopedFrom inputs x φ c y ψ d) {σ : World}
+    (sorted : Sorted inputs y σ) (pc : ψ σ)
+    (safe : ∃ w u, Accept d.1 σ w ∧ d.2.lang σ u) :
+    Sorted inputs x σ ∧ φ σ ∧ ∃ w u, Accept c.1 σ w ∧ c.2.lang σ u := by
+  induction run with
+  | init => exact ⟨sorted, pc, safe⟩
+  | skip _ step ih => exact ih (sorted_before step sorted) pc safe
+  | assume _ step ih => exact ih (sorted_before step sorted) pc.1 safe
+  | admitTrace _ step _ eq ih =>
+    have old := sorted_before step sorted
+    obtain ⟨w, u, hw, hu⟩ := safe
+    exact ih old pc ⟨w, u, ((eq σ old w).mp hw).1, hu⟩
+  | append _ step _ der eq ih =>
+    have old := sorted_before step sorted
+    obtain ⟨w, u, hw, hu⟩ := safe
+    obtain ⟨a, b, rfl, ha, hb⟩ := accept_append.mp hw
+    exact ih old pc ⟨a, b ++ u, ha, (der σ old b ((eq σ old b).mp hb).2 u).mp hu⟩
+
+end ScopedFrom
 
 namespace Scoped
 
@@ -362,6 +415,24 @@ theorem complete {σ : World} {w : List Event} {t : RE World Event}
   obtain ⟨c, path, sub, hn, _, _, hw⟩ := typed_complete (post := post) .search run h bad.1 bad.2
   exact ⟨c, of_search path, hw, hn, fun δ _ => sub δ⟩
 
+/-- Theorem 5.20 for the original program, as the proof on p. 37 of the full
+version uses it. Deadness is checked at the intermediate scope only. -/
+theorem dead (prefixRun : Scoped inputs e post x φ d)
+    {y : Program} {ψ : World → Prop} {c : Context World Event}
+    (suffixRun : ScopedFrom inputs x φ d y ψ c) (v : terminal y)
+    (sat : Reachable (fun σ => Sorted inputs y σ ∧ ψ σ) c.1)
+    (none : ¬ ∃ σ w, Sorted inputs x σ ∧ φ σ ∧ SeqLang (Accept d.1 σ) (d.2.lang σ) w) :
+    ∃ t, terminal y ∧ Naive Step (start e) topPC .eps y ψ t ∧
+      RE.Sat (fun σ => Sorted inputs y σ ∧ ψ σ) (t.meet post.neg) := by
+  obtain ⟨σ, w, h, hw⟩ := sat
+  have bad : ¬ c.2.nu = true := by
+    intro hn
+    obtain ⟨s, pc, a, b, ha, hb⟩ :=
+      suffixRun.possible h.1 h.2 ⟨w, [], hw, (RE.nullable _ σ).mp hn⟩
+    exact none ⟨σ, a ++ b, s, pc, a, b, rfl, ha, hb⟩
+  obtain ⟨t, run, violation⟩ := sound (prefixRun.trans suffixRun) h.1 hw bad
+  exact ⟨t, v, run, σ, w, h, violation⟩
+
 /-- DAppend can take the universal one-event sample for a Boolean tautology.
 The same sample fails the raw premise at a unit-valued assignment. -/
 theorem boolean_append :
@@ -372,7 +443,7 @@ theorem boolean_append :
       ¬ Sub p (r.reindex Env.closed) := by
   intro r p
   constructor
-  · refine Scoped.append (q := p) (l := p) (v := p) .init .append ?_ ?_ ?_
+  · refine ScopedFrom.append (q := p) (l := p) (v := p) .init .append ?_ ?_ ?_
     · intro σ h w hw
       cases w with
       | nil => cases hw

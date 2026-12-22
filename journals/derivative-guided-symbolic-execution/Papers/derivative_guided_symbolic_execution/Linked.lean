@@ -122,7 +122,7 @@ theorem before_get (h : (after r t f).lang σ w) :
   exact ⟨x, eq, a⟩
 
 /-- Star of a literal accepts a list exactly when each event matches. -/
-theorem all_events (p : Lit Inputs Call) :
+theorem all_events {A B : Type} {σ : A} {w : List B} (p : Lit A B) :
     (RE.lit p).star.lang σ w ↔ ∀ e ∈ w, p σ e := by
   induction w with
   | nil => exact iff_of_true Many.nil (by simp)

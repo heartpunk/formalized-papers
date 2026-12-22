@@ -15,9 +15,9 @@ Copyright (c) 2026 Sophie Smithburg (heartpunk)
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.derivative_guided_symbolic_execution.Discrepancies
-public import Papers.derivative_guided_symbolic_execution.Inclusion
-public import Papers.derivative_guided_symbolic_execution.Witness
+public import Papers.derivative_guided_symbolic_execution.Typing
+public import Papers.derivative_guided_symbolic_execution.Validity
+public import Papers.derivative_guided_symbolic_execution.Query
 
 public section
 
@@ -53,5 +53,14 @@ theorem typed_finite_layers_suffice (inputs : List (Ty × Nat)) (e : Expr) (post
       ⟨x, φ, t, v, path, σ, w, h, b⟩
   · rintro ⟨x, φ, d, v, run, sat, bad⟩
     exact ⟨x, φ, d, v, .of_search run, sat, bad⟩
+
+/-- The sorted naive, scoped and finite-layer tests agree on falsification. -/
+theorem sorted_falsification (inputs : List (Ty × Nat)) (e : Expr) (post : RE World Event) :
+    (∃ x φ t, Program.terminal x ∧ Naive Program.Step (Program.start e) topPC .eps x φ t ∧
+      RE.Sat (fun σ => Program.Sorted inputs x σ ∧ φ σ) (t.meet post.neg)) ↔
+    ∃ x φ d, Program.terminal x ∧ Program.Scoped inputs e post x φ d ∧
+      Reachable (fun σ => Program.Sorted inputs x σ ∧ φ σ) d.1 ∧ ¬ d.2.nu = true :=
+  (Program.typed_falsification_iff inputs .search e post).trans
+    (typed_finite_layers_suffice inputs e post).symm
 
 end Papers.derivative_guided_symbolic_execution

@@ -29,8 +29,12 @@ sources:
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-papers"
     relationship: "builds-on"
-  - id: "https://github.com/leanprover-community/mathlib4"
-    relationship: "builds-on"
+  - id: "https://doi.org/10.5281/zenodo.13800040"
+    relationship: "other"
+    note: "HATch artifact accompanying this paper. No implementation code imported."
+  - id: "https://doi.org/10.4230/LIPIcs.ITP.2025.16"
+    relationship: "other"
+    note: "Related Lean work on finiteness of symbolic derivatives. Independent of this package."
 
 automation:
   methods:

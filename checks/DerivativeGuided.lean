@@ -52,6 +52,25 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Program.typed_falsification_iff
 #print axioms typed_finite_layers_suffice
 
+#print axioms Program.Scoped.dead
+#print axioms sorted_falsification
+#print axioms Linked.cuts
+#print axioms Program.probes
+#print axioms Program.generated_dead
+#print axioms Linked.Harness.execute
+#print axioms Linked.Harness.history_iff
+#print axioms Linked.Harness.split_layers
+#print axioms Linked.Harness.comparison
+#print axioms Program.residual_fails
+#print axioms Linked.display_mismatch
+#print axioms Linked.Harness.pinned_support
+#print axioms Table.validity_gap
+#print axioms Table.checked_delta
+#print axioms Linked.Harness.engine_accepts
+#print axioms Linked.Harness.initial_nonempty
+#print axioms Linked.printed_W
+#print axioms Linked.diagram_derivatives
+
 -- Include private helpers and every imported declaration from this package.
 open Lean in
 run_cmd do
