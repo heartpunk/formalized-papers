@@ -8,6 +8,11 @@ open Comparison
 #print axioms finite_agreement
 #print axioms symbolic_agreement
 #print axioms terminal_agreement
+#print axioms no_sub
+#print axioms no_skip
+#print axioms abs_outside
+#print axioms skip_vs_empty
+#print axioms assignment_fanout
 #print axioms missing_label
 #print axioms terminal_coverage
 #print axioms stuck_sequence

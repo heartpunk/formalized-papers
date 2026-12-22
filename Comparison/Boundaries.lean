@@ -6,14 +6,86 @@ import Comparison.Outcomes
 import Comparison.Layout
 import Papers.symbolic_execution_formally_explained.AllocationExample
 
-/-! No outgoing edge has different causes in the three languages. These witnesses
-use native predicates, including the partial evaluator for the FAC §4 heap. -/
+/-! Scope of the bridges and separate native boundary cases. The FAC §4 heap
+example lies outside the compared fragment. -/
 
 namespace Comparison
 
 open King1976
 open Papers.arxiv_2606_21698
 open Papers.symbolic_execution_formally_explained hiding Cond Expr after eval_after
+
+/-- Example 4 needs both subtraction and a Skip arm. Each is independently
+outside the literal translations, even if arithmetic is desugared elsewhere. -/
+theorem no_sub (e : King1976.Expr) (a b : While.Term) : iExpr e ≠ While.sub a b := by
+  cases e <;> intro h <;> cases h
+
+theorem no_skip (a : Code) : iCode a ≠ While.skip := by
+  cases a <;> intro h <;> injection h with tag <;> cases tag
+
+theorem abs_outside (a : Code) : iCode a ≠ While.absProgram := by
+  cases a with
+  | branch g yes no =>
+    intro h
+    injection h with _ arms
+    exact no_skip no (congrFun arms (1 : Fin 2))
+  | _ => intro h; injection h with tag; cases tag
+
+/-- Empty FAC code is already halted. Skip records one unchanged store. -/
+theorem skip_vs_empty (v : ConcreteStore) :
+    Observed ifm ⟨While.skip, v⟩ [v] .halted ∧
+    Observed fac ⟨[], v⟩ [] .halted ∧ ¬ Observed fac ⟨[], v⟩ [v] .halted := by
+  refine ⟨observed_cons.mpr ⟨_, ⟨fun i => Fin.elim0 i, rfl⟩, rfl, observed_nil.mpr rfl⟩,
+    observed_nil.mpr rfl, ?_⟩
+  rw [observed_cons]
+  rintro ⟨_, step, _⟩
+  cases step
+
+/-- The same translated assignment has two distinct raw iFM successors,
+exactly one feasible at each input, and a single King and FAC successor. -/
+theorem assignment_fanout (x : Nat) (e : King1976.Expr) :
+    let leaf := applySymbolic While.spec (.assign x (iExpr e)) Fin.elim0
+      .var (top While.lang) Fin.elim0
+    leaf true ≠ leaf false ∧
+    (∀ z, SStep While.spec (initial (iCode (.assign x e))) z ↔
+      z = leaf true ∨ z = leaf false) ∧
+    (∀ (v : ConcreteStore) (b : Bool), Feasible (L := While.lang) v (leaf b) ↔ b = true) ∧
+    (symbolicStep (compile (.assign x e)) (.init 1)).length = 1 ∧
+    ∃ z, Basic.SStep (Basic.initial (fCode (.assign x e))) z ∧
+      ∀ u, Basic.SStep (Basic.initial (fCode (.assign x e))) u → u = z := by
+  intro leaf
+  have feasible (v : ConcreteStore) (b : Bool) :
+      Feasible (L := While.lang) v (leaf b) ↔ true = b := by
+    unfold leaf
+    erw [feasible_rule]
+    exact ⟨fun h => h.2.1, fun h => ⟨rfl, h, fun i => Fin.elim0 i⟩⟩
+  refine ⟨?_, ?_, fun v b => (feasible v b).trans eq_comm, ?_, ?_⟩
+  · intro eq
+    have h := (feasible (fun _ => 0) true).mpr rfl
+    rw [eq] at h
+    exact Bool.noConfusion ((feasible _ false).mp h)
+  · intro z
+    constructor
+    · intro h
+      unfold SStep at h
+      simp only [initial, iCode, While.assign, symbolic] at h
+      obtain ⟨out, b, _, rfl⟩ := h
+      have empty : out = Fin.elim0 := funext fun i => Fin.elim0 i
+      rw [empty]
+      cases b
+      · exact .inr rfl
+      · exact .inl rfl
+    · have step (b : Bool) :
+          SStep While.spec (initial (iCode (.assign x e))) (leaf b) :=
+        ⟨Fin.elim0, b, fun i => Fin.elim0 i, rfl⟩
+      rintro (rfl | rfl)
+      · exact step true
+      · exact step false
+  · simp [symbolicStep, compile, emit, write, SymConfig.init]
+  · refine ⟨_, .assign, ?_⟩
+    intro z h
+    cases h
+    rfl
 
 theorem missing_label (p : King1976.Program) (x : ConcreteConfig) (missing : p x.label = none) :
     ¬ (king p).terminal x ∧ ¬ ∃ y, KStep p x y := by

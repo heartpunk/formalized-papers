@@ -91,8 +91,9 @@ def facSym (v : ConcreteStore) : Interpretation fac (Basic.Symbolic ints Nat) wh
     obtain ⟨y, e, h, eq⟩ := Basic.step_complete step ok
     exact ⟨y, e, h, eq.symm⟩
 
-/-- All finite prefixes, including nonterminating programs. This uses the FAC step
-lemmas to strengthen the comparison beyond the endpoint-only Star theorems. -/
+/-- At a fixed input, feasible symbolic runs agree on the realized post-stores and
+status of each finite prefix. The raw symbolic trees can branch differently.
+FAC step lemmas retain intermediate stores that the endpoint statements omit. -/
 theorem symbolic_agreement {p : King1976.Program} {a : Code} {l k : Label}
     (layout : Layout p a l k) (halt : p k = some .halt)
     (v : ConcreteStore) (xs : List ConcreteStore) (b : Status) :
