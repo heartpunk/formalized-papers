@@ -117,37 +117,45 @@ variable {M H : Type}
   ∀ {a n i o b u f w}, D.action a n i o b u → o ≠ .miss → D.join b f w →
     ∃ x, D.join a f x ∧ D.action x n i o w u
 
-/-- §3 big steps. The non-ok constructor intentionally repeats `i` on page 373:9.
-In particular this relation cannot silently replace the payload by an independent vector. -/
-inductive Eval (D : Model M H) (γ : Impl) :
+/-- Distinguish the two published action slips from the extended and Rocq rules. -/
+inductive Reading where
+  | printed
+  | artifact
+  deriving DecidableEq
+
+/-- §3 and A.5. Only the published specialization forces equal vectors. -/
+inductive Run (r : Reading) (D : Model M H) (γ : Impl) :
     Store Val → M → Cmd → Outcome → Store Val → M → Prop where
-  | localStep {s a c k s'} : Local γ s c k s' → Eval D γ s a c k s' a
+  | localStep {s a c k s'} : Local γ s c k s' → Run r D γ s a c k s' a
   | act {s a xs n es i b u} : vals (lookup s) es = some i →
       D.action a n i .ok b u → u.length = List.length xs →
-      Eval D γ s a (.action xs n es) .ok (xs.zip u ++ s) b
+      Run r D γ s a (.action xs n es) .ok (xs.zip u ++ s) b
   | length {s a xs n es i b u} : vals (lookup s) es = some i →
       D.action a n i .ok b u → u.length ≠ List.length xs →
-      Eval D γ s a (.action xs n es) .err (fault s (.str "ActionArgsLength")) b
-  | nonOk {s a xs n es i k b} : vals (lookup s) es = some i →
-      D.action a n i k b i → k ≠ .ok →
-      Eval D γ s a (.action xs n es) k (fault s (.vec i)) b
-  | seq {s a c q b d k s' w} : Eval D γ s a c .ok q b → Eval D γ q b d k s' w →
-      Eval D γ s a (.seq c d) k s' w
-  | seqFail {s a c d k s' w} : Eval D γ s a c k s' w → k ≠ .ok →
-      Eval D γ s a (.seq c d) k s' w
+      Run r D γ s a (.action xs n es) .err (fault s (.str "ActionArgsLength")) b
+  | nonOk {s a xs n es i k b u} : vals (lookup s) es = some i →
+      D.action a n i k b u → k ≠ .ok → (r = .printed → u = i) →
+      Run r D γ s a (.action xs n es) k (fault s (.vec u)) b
+  | seq {s a c q b d k s' w} : Run r D γ s a c .ok q b → Run r D γ q b d k s' w →
+      Run r D γ s a (.seq c d) k s' w
+  | seqFail {s a c d k s' w} : Run r D γ s a c k s' w → k ≠ .ok →
+      Run r D γ s a (.seq c d) k s' w
   | branch {s a e b c d k s' w} : Expr.eval (lookup s) e = some (.bool b) →
-      Eval D γ s a (if b then c else d) k s' w → Eval D γ s a (.branch e c d) k s' w
+      Run r D γ s a (if b then c else d) k s' w → Run r D γ s a (.branch e c d) k s' w
   | call {s a x n es f i q k b k' s'} : γ n = some f → List.length es = f.params.length →
-      vals (lookup s) es = some i → Eval D γ (f.enter i) a f.body k q b →
-      ReturnTo s x f.result q k k' s' → Eval D γ s a (.call x n es) k' s' b
+      vals (lookup s) es = some i → Run r D γ (f.enter i) a f.body k q b →
+      ReturnTo s x f.result q k k' s' → Run r D γ s a (.call x n es) k' s' b
 
+
+/-- Published specialization, retained for literal checks. -/
+abbrev Eval (D : Model M H) := Run .printed D
 variable {D : Model M H} {γ : Impl} {s s' : Store Val} {a b f w : M} {c : Cmd} {k : Outcome}
 
 /-- The UX frame property really lifts to arbitrary commands, including recursive calls.
 Only a finite derivation is required. -/
-theorem eval_frame_ux (frame : FrameUX D) (run : Eval D γ s a c k s' b)
+theorem eval_frame_ux {r : Reading} (frame : FrameUX D) (run : Run r D γ s a c k s' b)
     (good : k ≠ .miss) (j : D.join b f w) :
-    ∃ x, D.join a f x ∧ Eval D γ s x c k s' w := by
+    ∃ x, D.join a f x ∧ Run r D γ s x c k s' w := by
   induction run generalizing w with
   | localStep h => exact ⟨_, j, .localStep h⟩
   | act e h len =>
@@ -156,9 +164,9 @@ theorem eval_frame_ux (frame : FrameUX D) (run : Eval D γ s a c k s' b)
   | length e h len =>
     obtain ⟨x, hx, r⟩ := frame h (by decide) j
     exact ⟨x, hx, .length e r len⟩
-  | nonOk e h bad =>
+  | nonOk e h bad same =>
     obtain ⟨x, hx, r⟩ := frame h good j
-    exact ⟨x, hx, .nonOk e r bad⟩
+    exact ⟨x, hx, .nonOk e r bad same⟩
   | seq _ _ ih₁ ih₂ =>
     obtain ⟨y, hy, r₂⟩ := ih₂ good j
     obtain ⟨x, hx, r₁⟩ := ih₁ (by decide) hy
@@ -177,20 +185,30 @@ theorem eval_frame_ux (frame : FrameUX D) (run : Eval D γ s a c k s' b)
 abbrev Assertion := Store Val → Asrt
 
 /-- Separation-logic validity of a command quadruple. -/
-@[expose] def SL (D : Model M H) (γ : Impl) (P : Assertion)
+@[expose] def SLAt (r : Reading) (D : Model M H) (γ : Impl) (P : Assertion)
     (c : Cmd) (Q : Outcome → Assertion) : Prop :=
-  ∀ θ s a k q b, Holds D θ (P s) a → Eval D γ s a c k q b →
+  ∀ θ s a k q b, Holds D θ (P s) a → Run r D γ s a c k q b →
     k ≠ .miss ∧ Holds D θ (Q k q) b
 
 /-- Incorrectness separation logic validity. -/
-@[expose] def ISL (D : Model M H) (γ : Impl) (P : Assertion)
+@[expose] def ISLAt (r : Reading) (D : Model M H) (γ : Impl) (P : Assertion)
     (c : Cmd) (Q : Outcome → Assertion) : Prop :=
   ∀ θ k q b, (k = .ok ∨ k = .err) → Holds D θ (Q k q) b →
-    ∃ s a, Holds D θ (P s) a ∧ Eval D γ s a c k q b
+    ∃ s a, Holds D θ (P s) a ∧ Run r D γ s a c k q b
 
 /-- Exact validity requires both directions. -/
-@[expose] def ESL (D : Model M H) (γ : Impl) (P : Assertion)
+@[expose] def ESLAt (r : Reading) (D : Model M H) (γ : Impl) (P : Assertion)
     (c : Cmd) (Q : Outcome → Assertion) : Prop :=
-  SL D γ P c Q ∧ ISL D γ P c Q
+  SLAt r D γ P c Q ∧ ISLAt r D γ P c Q
+
+
+/-- Published specialization, retained for literal checks. -/
+abbrev SL (D : Model M H) := SLAt .printed D
+
+/-- Published specialization, retained for literal checks. -/
+abbrev ISL (D : Model M H) := ISLAt .printed D
+
+/-- Published specialization, retained for literal checks. -/
+abbrev ESL (D : Model M H) := ESLAt .printed D
 
 end Papers.next_700_memory_models

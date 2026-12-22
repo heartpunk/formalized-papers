@@ -102,7 +102,7 @@ theorem hypotheses : Both model impl context := by
   constructor
   · have wf : ImplWF impl :=
       ⟨⟨[], fun _ _ h => by cases h⟩, fun _ _ h => by cases h⟩
-    simp [Valid, wf, context, model]
+    simp [Valid, ValidAt, wf, context, model]
   · intro a f w n i o b u j h
     exact ⟨o, (), u, h, fun _ => ⟨rfl, rfl, trivial⟩⟩
   · intro a n i o b u f w h _ _
@@ -144,7 +144,7 @@ theorem output : Models model emptyEnv result () finalState := by
 
 /-- Concrete execution reports miss, as required by the action. -/
 theorem concrete_miss : Eval model impl [] () command .miss result () :=
-  .nonOk (i := []) rfl ⟨rfl, rfl⟩ (by decide)
+  .nonOk (i := []) (u := []) rfl ⟨rfl, rfl⟩ (by decide) (fun _ => rfl)
 
 /-- Every symbolic mode returns err on this branch, by the published conclusion. -/
 theorem symbolic_err (m : Mode) :
@@ -167,7 +167,7 @@ theorem no_concrete_err {s q : Store Val} {a b : Unit} :
   | localStep r =>
     cases r with
     | evalErr bad => cases bad
-  | length _ step _ | nonOk _ step _ => cases step.1
+  | length _ step _ | nonOk _ step _ _ => cases step.1
 
 /-- Refutation of §5.5 Theorem 5.2, including the universal side condition
 on every reachable satisfiable symbolic result. -/

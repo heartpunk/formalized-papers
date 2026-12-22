@@ -92,26 +92,44 @@ theorem empty_frame {θ : Env} {s : Store Val} {x : M} {t : Sym H}
 producing the precondition, running the body, checking return evaluation,
 then consuming the postcondition with no resources left. Quantification over
 argument instantiations expresses the verification conditions relationally. -/
-@[expose] def VerifyOX (D : Model M H) (Γ : Context) (f : FunctionDef)
+@[expose] def VerifyOXAt (r : Reading) (D : Model M H) (Γ : Context) (f : FunctionDef)
     (S : Spec) (Q : PostPlan) (o : Oracle) : Prop :=
   S.mode = .ox ∧ S.arity = f.params.length ∧
   ∀ (i : List Expr) z vs, i.length = S.arity → (∃ θ, vals θ i = some vs) →
     Producible ((S.pre i).inst z) ∧
     ∀ t, Produce D ((S.pre i).inst z) ⟨quoteStore (f.enter vs), D.empty, [], []⟩ t →
       (∀ v ∈ Q.vars i z, v ∈ support D t) ∧
-      ∀ k o' u, Execute D Γ .ox o t f.body k o' u → SAT D u →
+      ∀ k o' u, Steps r D Γ .ox o t f.body k o' u → SAT D u →
         k = .ok ∧ Covered u.store f.result ∧
         Implies D u [defined [f.result.sub u.store]] ∧
         SafeConsume D .ox (Q.query i z (f.result.sub u.store)) o' u ∧
         ∀ o'' w a, Consume D .ox (Q.query i z (f.result.sub u.store)) o' u true o'' w a →
           SAT D w → w.mem = D.empty ∧ w.preds = []
 
-/-- Conditional OX analysis soundness. The required engine premise is explicit since
-the literal rule in §5.3 does not establish it. -/
-theorem verify_ox {f : FunctionDef} {S : Spec} {Q : PostPlan} {o : Oracle}
-    (prod : ProduceResOX D) (cons : ConsumeResOX D) (ox : EngineOX D γ Γ .ox)
-    (scope : WellScoped D S Q) (check : VerifyOX D Γ f S Q o) :
-    ValidSpec D γ f S := by
+
+/-- Specialization to the published rules. -/
+abbrev VerifyOX (D : Model M H) := VerifyOXAt .printed D
+
+theorem vals_len {θ : Env} {es vs} (ev : vals θ es = some vs) : vs.length = es.length := by
+  induction es generalizing vs with
+  | nil => cases ev; rfl
+  | cons e es ih =>
+    cases a : e.eval θ <;> cases b : es.mapM (Expr.eval θ) <;>
+      simp [vals, List.mapM_cons, a, b] at ev
+    subst vs
+    simp [ih b]
+
+/-- The body obligation is needed only at entries actually produced by this precondition. -/
+theorem verify_body {r : Reading} {f : FunctionDef} {S : Spec} {Q : PostPlan} {o : Oracle}
+    (prod : ProduceResOX D) (cons : ConsumeResOX D)
+    (body : ∀ {vs : List Val} {t θ a k q b pre}, vs.length = f.params.length →
+      Produce D pre ⟨quoteStore (f.enter vs), D.empty, [], []⟩ t →
+      Run r D γ (f.enter vs) a f.body k q b → Models D θ (f.enter vs) a t →
+      (∀ l p u, Steps r D Γ .ox o t f.body l p u → SAT D u → Allowed l u) →
+      ∃ p u η, Steps r D Γ .ox o t f.body k p u ∧ Agree (support D t) θ η ∧
+        Models D η q b u)
+    (scope : WellScoped D S Q) (check : VerifyOXAt r D Γ f S Q o) :
+    ValidSpecAt r D γ f S := by
   obtain ⟨mode, len, verify⟩ := check
   refine ⟨len, ?_⟩
   intro θ i z vs size values
@@ -122,7 +140,8 @@ theorem verify_ox {f : FunctionDef} {S : Spec} {Q : PostPlan} {o : Oracle}
     ⟨quote_realizes _ _, by simp [SatPC], _, _, D.unit _, (D.modelsEmpty _ _).mpr rfl, rfl⟩
   obtain ⟨t, made, ht⟩ := produce_ox prod pa pre start (D.comm (D.unit _))
   obtain ⟨vars, casesAt⟩ := branches t made
-  obtain ⟨o', u, θ', exec, agree, hu⟩ := ox (o := o) run ht (by
+  obtain ⟨o', u, θ', exec, agree, hu⟩ := body
+    ((vals_len values).trans (size.trans len)) made run ht (by
     intro l O U ex sat
     rw [(casesAt l O U ex sat).1]
     simp [Allowed])
@@ -144,6 +163,14 @@ theorem verify_ox {f : FunctionDef} {S : Spec} {Q : PostPlan} {o : Oracle}
     rw [(scope i z).1 _ _ _ _ _ _ read] at hx
     exact ((scope i z).2 θ θ' e _ x (fun v hv => agree v (vars v hv))
       ((eval_sub _ cov hu.1).trans (ret.trans he.symm))).mp hx
+
+/-- Conditional OX analysis soundness. The required engine premise is explicit since
+the literal rule in §5.3 does not establish it. -/
+theorem verify_ox {f : FunctionDef} {S : Spec} {Q : PostPlan} {o : Oracle}
+    (prod : ProduceResOX D) (cons : ConsumeResOX D) (ox : EngineOX D γ Γ .ox)
+    (scope : WellScoped D S Q) (check : VerifyOX D Γ f S Q o) :
+    ValidSpec D γ f S := by
+  exact verify_body prod cons (fun _ _ run h safe => ox run h safe) scope check
 
 /-- Extend just the proposed function's entry. -/
 @[expose] def Context.insert (Γ : Context) (n : String) (S : Spec) : Context :=

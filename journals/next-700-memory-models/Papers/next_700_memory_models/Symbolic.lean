@@ -69,32 +69,54 @@ structure Context where
   predicates : String → List Clause
 
 /-- The successful and faulting results of executing a function, after hiding locals. -/
-@[expose] def FunctionRun (D : Model M H) (γ : Impl) (f : FunctionDef)
+@[expose] def FunctionRunAt (r : Reading) (D : Model M H) (γ : Impl) (f : FunctionDef)
     (vs : List Val) (a : M) (k : Outcome) (v : Val) (b : M) : Prop :=
-  ∃ q, Eval D γ (f.enter vs) a f.body k q b ∧
+  ∃ q, Run r D γ (f.enter vs) a f.body k q b ∧
     (if k = .ok then f.result.eval (lookup q) else q.lookup "err") = some v
+
+
+/-- Specialization to the published rules. -/
+abbrev FunctionRun (D : Model M H) := FunctionRunAt .printed D
 
 /-- Validity after internalization. Return expressions must be defined on successful
 internal executions in the OX direction. UX requires an actual incoming state. -/
-@[expose] def ValidSpec (D : Model M H) (γ : Impl) (f : FunctionDef) (S : Spec) : Prop :=
+@[expose] def ValidSpecAt (r : Reading) (D : Model M H) (γ : Impl) (f : FunctionDef)
+    (S : Spec) : Prop :=
   S.arity = f.params.length ∧
   ∀ θ i z vs, i.length = S.arity → vals θ i = some vs →
     (S.mode ≠ .ux → ∀ a k q b, Holds D θ ((S.pre i).inst z) a →
-      Eval D γ (f.enter vs) a f.body k q b → (k = .ok ∨ k = .err) ∧
+      Run r D γ (f.enter vs) a f.body k q b → (k = .ok ∨ k = .err) ∧
       ∃ v, (if k = .ok then f.result.eval (lookup q) else q.lookup "err") = some v ∧
         ∀ e : Expr, e.eval θ = some v → Holds D θ (S.post i z k e) b) ∧
     (S.mode ≠ .ox → ∀ k b (e : Expr) v, (k = .ok ∨ k = .err) →
       e.eval θ = some v → Holds D θ (S.post i z k e) b →
-      ∃ a, Holds D θ ((S.pre i).inst z) a ∧ FunctionRun D γ f vs a k v b)
+      ∃ a, Holds D θ ((S.pre i).inst z) a ∧ FunctionRunAt r D γ f vs a k v b)
+
+
+/-- Specialization to the published rules. -/
+abbrev ValidSpec (D : Model M H) := ValidSpecAt .printed D
 
 /-- Context validity, plus the interpretation of the user-defined predicate disjuncts. -/
-@[expose] def Valid (D : Model M H) (γ : Impl) (Γ : Context) : Prop :=
+@[expose] def ValidAt (r : Reading) (D : Model M H) (γ : Impl) (Γ : Context) : Prop :=
   ImplWF γ ∧
-  (∀ n S, S ∈ Γ.specs n → ∃ f, γ n = some f ∧ ValidSpec D γ f S) ∧
+  (∀ n S, S ∈ Γ.specs n → ∃ f, γ n = some f ∧ ValidSpecAt r D γ f S) ∧
   (∀ n θ i u vi vu x, vals θ i = some vi → vals θ u = some vu →
     (D.pred n vi vu x ↔ ∃ b ∈ Γ.predicates n, Holds D θ (b.body i u) x)) ∧
   (∀ n b, b ∈ Γ.predicates n → ∀ θ i z x,
     Holds D θ ((b.plan i).inst z) x → Holds D θ (b.body i (b.outputs z)) x)
+
+
+/-- Specialization to the published rules. -/
+abbrev Valid (D : Model M H) := ValidAt .printed D
+
+/-- The producibility part of FunctionSpecificationContext.v:46–54,91–105.
+Our posts are already instantiated. The source checks syntax before substitution. -/
+@[expose] def PostSyntax (S : Spec) :=
+  ∀ i z k e, (k = .ok ∨ k = .err) → Producible (S.post i z k e)
+
+/-- Restore the production condition in addition to semantic validity. -/
+@[expose] def Installed (D : Model M H) (γ : Impl) (Γ : Context) :=
+  ValidAt .artifact D γ Γ ∧ ∀ n S, S ∈ Γ.specs n → PostSyntax S
 
 /-- The oracle selects an alternative from the finite list. -/
 @[expose] def choose {α : Type} (o : Oracle) (xs : List α) : Option α :=
@@ -138,74 +160,97 @@ internal executions in the OX direction. UX requires an actual incoming state. -
 @[expose] def actionError (t : Sym H) (i u : List Expr) (h : H) (p : Path) : Sym H :=
   ⟨("err", pack u) :: t.store, h, t.preds, defined i :: (p ++ t.pc)⟩
 
-/-- §5. Symbolic execution. In `nonOk` the conclusion says err even when the action
-reported miss or abort. The other memory cases complete the displayed rules with
-evaluation and arity errors, following the corresponding named rules in the artifact. -/
-inductive Execute (D : Model M H) (Γ : Context) (m : Mode) :
+/-- Rocq SE_CAction_err guards the overwritten binding. An absent err contributes
+no constraint. The published display has no such guard and always reports err. -/
+@[expose] def failure (r : Reading) (t : Sym H) (i u : List Expr) (h : H) (p : Path) :=
+  actionError t (match r with
+    | .printed => i
+    | .artifact => (t.store.lookup "err").toList ++ i) u h p
+
+/-- SE_CAction_err_length and SE_CAction_err_eval retain the old err test. -/
+@[expose] def diagnostic (r : Reading) (t : Sym H) : Path :=
+  match r with
+  | .printed => []
+  | .artifact => [defined (t.store.lookup "err").toList]
+
+/-- §5 symbolic rules sharing the successful cases across readings. -/
+inductive Steps (r : Reading) (D : Model M H) (Γ : Context) (m : Mode) :
     Oracle → Sym H → Cmd → Outcome → Oracle → Sym H → Prop where
-  | skip {o t} : Execute D Γ m o t .skip .ok o t
+  | skip {o t} : Steps r D Γ m o t .skip .ok o t
   | assign {o t x e} :
-      Execute D Γ m o t (.assign x e) .ok o (update t x (e.sub t.store))
-  | assignErr {o t x e} : Execute D Γ m o t (.assign x e) .err o
+      Steps r D Γ m o t (.assign x e) .ok o (update t x (e.sub t.store))
+  | assignErr {o t x e} : Steps r D Γ m o t (.assign x e) .err o
       (report (check t (invalidArgs [e.sub t.store])) (.lit (.str "ExprEval")))
-  | seq {o t c o' t' d k o'' t''} : Execute D Γ m o t c .ok o' t' →
-      Execute D Γ m o' t' d k o'' t'' → Execute D Γ m o t (.seq c d) k o'' t''
-  | seqFail {o t c d k o' u} : Execute D Γ m o t c k o' u → k ≠ .ok →
-      Execute D Γ m o t (.seq c d) k o' u
+  | seq {o t c o' t' d k o'' t''} : Steps r D Γ m o t c .ok o' t' →
+      Steps r D Γ m o' t' d k o'' t'' → Steps r D Γ m o t (.seq c d) k o'' t''
+  | seqFail {o t c d k o' u} : Steps r D Γ m o t c k o' u → k ≠ .ok →
+      Steps r D Γ m o t (.seq c d) k o' u
   | branch {o t e b c d k o' u} :
-      Execute D Γ m o (check t (isBool (Expr.sub t.store e) b)) (if b then c else d) k o' u →
-      Execute D Γ m o t (.branch e c d) k o' u
-  | branchErr {o t e c d} : Execute D Γ m o t (.branch e c d) .err o
+      Steps r D Γ m o (check t (isBool (Expr.sub t.store e) b)) (if b then c else d) k o' u →
+      Steps r D Γ m o t (.branch e c d) k o' u
+  | branchErr {o t e c d} : Steps r D Γ m o t (.branch e c d) .err o
       (report (check t (invalidArgs [e.sub t.store])) (.lit (.str "ExprEval")))
-  | branchType {o t e c d} : Execute D Γ m o t (.branch e c d) .err o
+  | branchType {o t e c d} : Steps r D Γ m o t (.branch e c d) .err o
       (report (check t (wrongType (e.sub t.store))) (.lit (.str "Type")))
   | act {o t xs n es h p u} : D.symbolic t.mem n (args t es) .ok h p u →
       u.length = List.length xs →
-      Execute D Γ m o t (.action xs n es) .ok o (successState t xs (args t es) u h p)
+      Steps r D Γ m o t (.action xs n es) .ok o (successState t xs (args t es) u h p)
   | nonOk {o t xs n es k h p u} : D.symbolic t.mem n (args t es) k h p u → k ≠ .ok →
-      Execute D Γ m o t (.action xs n es) .err o (actionError t (args t es) u h p)
+      Steps r D Γ m o t (.action xs n es) (if r = .printed then .err else k) o
+        (failure r t (args t es) u h p)
   | length {o t xs n es h p u} : D.symbolic t.mem n (args t es) .ok h p u →
       u.length ≠ List.length xs →
-      Execute D Γ m o t (.action xs n es) .err o
-        (report {t with mem := h, pc := defined (args t es ++ u) :: (p ++ t.pc)}
+      Steps r D Γ m o t (.action xs n es) .err o
+        (report {t with mem := h, pc := defined (args t es ++ u) ::
+          (p ++ (diagnostic r t ++ t.pc))}
           (.lit (.str "ActionArgsLength")))
-  | evalErr {o t xs n es} : Execute D Γ m o t (.action xs n es) .err o
-      (report (check t (invalidArgs (args t es))) (.lit (.str "ExprEval")))
-  | call {o t x n es S o' v z r k u} : Applicable Γ m o n S → List.length es = S.arity →
+  | evalErr {o t xs n es} : Steps r D Γ m o t (.action xs n es) .err o
+      (report (check {t with pc := diagnostic r t ++ t.pc} (invalidArgs (args t es)))
+        (.lit (.str "ExprEval")))
+  | call {o t x n es S o' v z rn k u} : Applicable Γ m o n S → List.length es = S.arity →
       Consume D m (S.pre (args t es)) (shift o) (check t (defined (args t es))) true o' v z →
-      r ∉ support D v ++ support D t ++ S.free → (k = .ok ∨ k = .err) →
-      Produce D (S.post (args t es) z k (.var r)) (check v (defined [.var r])) u →
-      Execute D Γ m o t (.call x n es) k o'
-        (update u (if k = .ok then x else "err") (.var r))
+      rn ∉ support D v ++ support D t ++ S.free → (k = .ok ∨ k = .err) →
+      Produce D (S.post (args t es) z k (.var rn)) (check v (defined [.var rn])) u →
+      Steps r D Γ m o t (.call x n es) k o'
+        (update u (if k = .ok then x else "err") (.var rn))
   | callAbort {o t x n es} : (¬ ∃ S, Applicable Γ m o n S) →
-      Execute D Γ m o t (.call x n es) .abort (shift o) t
+      Steps r D Γ m o t (.call x n es) .abort (shift o) t
   | callArity {o t x n es S} : Applicable Γ m o n S → List.length es ≠ S.arity →
-      Execute D Γ m o t (.call x n es) .err (shift o) (report t (.lit (.str "FuncArgsLength")))
+      Steps r D Γ m o t (.call x n es) .err (shift o) (report t (.lit (.str "FuncArgsLength")))
   | callEval {o t x n es S} : Applicable Γ m o n S → List.length es = S.arity →
-      Execute D Γ m o t (.call x n es) .err (shift o)
+      Steps r D Γ m o t (.call x n es) .err (shift o)
         (report (check t (invalidArgs (args t es))) (.lit (.str "ExprEval")))
   | callFail {o t x n es S o' v z} : Applicable Γ m o n S → List.length es = S.arity →
       Consume D m (S.pre (args t es)) (shift o) (check t (defined (args t es))) false o' v z →
-      Execute D Γ m o t (.call x n es) .abort o' v
+      Steps r D Γ m o t (.call x n es) .abort o' v
+  | foldMode {o t n es} : r = .artifact → m ≠ .ox →
+      Steps r D Γ m o t (.fold n es) .abort o
+        (update t "err" (.lit (.str "CFold: only available in mode_ox")))
+  | unfoldMode {o t n es} : r = .artifact → m ≠ .ox →
+      Steps r D Γ m o t (.unfold n es) .abort o
+        (update t "err" (.lit (.str "CUnfold only available in mode_ox")))
   | fold {o t n es b o' v z} : m = .ox → choose o (Γ.predicates n) = some b →
       Consume D m (b.plan (args t es)) (shift o) (check t (defined (args t es))) true o' v z →
-      Execute D Γ m o t (.fold n es) .ok o'
+      Steps r D Γ m o t (.fold n es) .ok o'
         { v with
           preds := ⟨n, args t es, b.outputs z⟩ :: v.preds
           pc := defined (b.outputs z) :: v.pc }
   | foldFail {o t n es b o' v z} : m = .ox → choose o (Γ.predicates n) = some b →
       Consume D m (b.plan (args t es)) (shift o) (check t (defined (args t es))) false o' v z →
-      Execute D Γ m o t (.fold n es) .abort o' v
+      Steps r D Γ m o t (.fold n es) .abort o' v
   | foldMissing {o t n es} : m = .ox → Γ.predicates n = [] →
-      Execute D Γ m o t (.fold n es) .abort o t
+      Steps r D Γ m o t (.fold n es) .abort o t
   | unfold {o t n es o' v u outs b} : m = .ox →
       Consume D m (.pred n (args t es) id) o t true o' v (.values outs) →
       b ∈ Γ.predicates n → Produce D (b.body (args t es) outs) v u →
-      Execute D Γ m o t (.unfold n es) .ok o' u
+      Steps r D Γ m o t (.unfold n es) .ok o' u
   | unfoldFail {o t n es o' v z} : m = .ox →
       Consume D m (.pred n (args t es) id) o t false o' v z →
-      Execute D Γ m o t (.unfold n es) .abort o' v
+      Steps r D Γ m o t (.unfold n es) .abort o' v
 
+
+/-- Published specialization, retained for literal checks. -/
+abbrev Execute (D : Model M H) := Steps .printed D
 /-- The paper excludes abort and guards miss by absence of symbolic predicates. -/
 @[expose] def Allowed (k : Outcome) (t : Sym H) : Prop :=
   k ≠ .abort ∧ (k = .miss → t.preds = [])

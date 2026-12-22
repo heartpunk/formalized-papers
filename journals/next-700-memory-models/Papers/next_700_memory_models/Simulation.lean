@@ -34,8 +34,8 @@ variable {M H N K : Type} {D : Model M H} {A : Model N K} {R : M → N → Prop}
   ∀ {x n i k y u b}, A.action x n i k y u → R b y → ∃ a, R a x ∧ D.action a n i k b u
 
 /-- Lift the forward condition through sequencing and calls. -/
-theorem forward (sim : Forward D A R) (run : Eval D γ s a c k q b) (h : R a x) :
-    ∃ y, R b y ∧ Eval A γ s x c k q y := by
+theorem forward {r : Reading} (sim : Forward D A R) (run : Run r D γ s a c k q b) (h : R a x) :
+    ∃ y, R b y ∧ Run r A γ s x c k q y := by
   induction run generalizing x with
   | localStep e => exact ⟨_, h, .localStep e⟩
   | act e r len =>
@@ -44,9 +44,9 @@ theorem forward (sim : Forward D A R) (run : Eval D γ s a c k q b) (h : R a x) 
   | length e r len =>
     obtain ⟨y, hy, ry⟩ := sim r h
     exact ⟨y, hy, .length e ry len⟩
-  | nonOk e r bad =>
+  | nonOk e r bad same =>
     obtain ⟨y, hy, ry⟩ := sim r h
-    exact ⟨y, hy, .nonOk e ry bad⟩
+    exact ⟨y, hy, .nonOk e ry bad same⟩
   | seq _ _ ih₁ ih₂ =>
     obtain ⟨z, hz, rz⟩ := ih₁ h
     obtain ⟨y, hy, ry⟩ := ih₂ hz
@@ -62,8 +62,8 @@ theorem forward (sim : Forward D A R) (run : Eval D γ s a c k q b) (h : R a x) 
     exact ⟨y, hy, .call fn arity args ry ret⟩
 
 /-- The backward simulation follows the same derivation in reverse order. -/
-theorem backward (sim : Backward D A R) (run : Eval A γ s x c k q y) (h : R b y) :
-    ∃ a, R a x ∧ Eval D γ s a c k q b := by
+theorem backward {r : Reading} (sim : Backward D A R) (run : Run r A γ s x c k q y) (h : R b y) :
+    ∃ a, R a x ∧ Run r D γ s a c k q b := by
   induction run generalizing b with
   | localStep e => exact ⟨_, h, .localStep e⟩
   | act e r len =>
@@ -72,9 +72,9 @@ theorem backward (sim : Backward D A R) (run : Eval A γ s x c k q y) (h : R b y
   | length e r len =>
     obtain ⟨a, ha, ra⟩ := sim r h
     exact ⟨a, ha, .length e ra len⟩
-  | nonOk e r bad =>
+  | nonOk e r bad same =>
     obtain ⟨a, ha, ra⟩ := sim r h
-    exact ⟨a, ha, .nonOk e ra bad⟩
+    exact ⟨a, ha, .nonOk e ra bad same⟩
   | seq _ _ ih₁ ih₂ =>
     obtain ⟨z, hz, rz⟩ := ih₂ h
     obtain ⟨a, ha, ra⟩ := ih₁ hz
@@ -92,10 +92,10 @@ theorem backward (sim : Backward D A R) (run : Eval A γ s x c k q y) (h : R b y
 variable {P P' : Assertion} {Q Q' : Outcome → Assertion}
 
 /-- Transport verification results. Only the precondition needs a choice of annotations. -/
-theorem transport_sl (sim : Forward D A R)
+theorem transport_sl {r : Reading} (sim : Forward D A R)
     (pre : ∀ θ s a, Holds D θ (P s) a → ∃ x, R a x ∧ Holds A θ (P' s) x)
     (post : ∀ θ k q b y, R b y → Holds A θ (Q' k q) y → Holds D θ (Q k q) b)
-    (valid : SL A γ P' c Q') : SL D γ P c Q := by
+    (valid : SLAt r A γ P' c Q') : SLAt r D γ P c Q := by
   intro θ s a k q b hp r
   obtain ⟨x, hx, p⟩ := pre _ _ _ hp
   obtain ⟨y, hy, ry⟩ := forward sim r hx
@@ -103,10 +103,10 @@ theorem transport_sl (sim : Forward D A R)
   exact ⟨safe, post _ _ _ _ _ hy hq⟩
 
 /-- Transport bug witnesses. The choice of annotations now belongs to the postcondition. -/
-theorem transport_isl (sim : Backward D A R)
+theorem transport_isl {r : Reading} (sim : Backward D A R)
     (pre : ∀ θ s a x, R a x → Holds A θ (P' s) x → Holds D θ (P s) a)
     (post : ∀ θ k q b, Holds D θ (Q k q) b → ∃ y, R b y ∧ Holds A θ (Q' k q) y)
-    (valid : ISL A γ P' c Q') : ISL D γ P c Q := by
+    (valid : ISLAt r A γ P' c Q') : ISLAt r D γ P c Q := by
   intro θ k q b good hq
   obtain ⟨y, hy, p⟩ := post _ _ _ _ hq
   obtain ⟨s, x, hp, r⟩ := valid _ _ _ _ good p

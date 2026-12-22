@@ -31,8 +31,8 @@ sources:
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-papers"
     relationship: "builds-on"
-  - id: "https://github.com/leanprover-community/mathlib4"
-    relationship: "builds-on"
+  - id: "https://doi.org/10.5281/zenodo.16909361"
+    relationship: "other"
 
 automation:
   methods:

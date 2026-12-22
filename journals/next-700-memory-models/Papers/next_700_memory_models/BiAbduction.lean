@@ -56,13 +56,16 @@ theorem produce_pc (r : Produce D a t u) (h : SatPC θ u.pc) : SatPC θ t.pc := 
   | left _ ih | right _ ih | existsVal _ ih => exact ih h
 
 /-- Symbolic execution strengthens the path condition even on a failed attempt. -/
-theorem execute_pc (r : Execute D Γ m o t c k o' u) (h : SatPC θ u.pc) :
+theorem execute_pc {policy : Reading} (r : Steps policy D Γ m o t c k o' u) (h : SatPC θ u.pc) :
     SatPC θ t.pc := by
   induction r with
   | skip | callAbort | callArity | foldMissing => exact h
-  | assign | assignErr | branchErr | branchType | evalErr | callEval =>
+  | foldMode | unfoldMode => exact (satPC_cons.mp h).2
+  | assign | assignErr | branchErr | branchType | callEval =>
     exact (satPC_cons.mp h).2
-  | act | nonOk | length => exact (satPC_append.mp (satPC_cons.mp h).2).2
+  | evalErr => exact (satPC_append.mp (satPC_cons.mp h).2).2
+  | length => exact (satPC_append.mp (satPC_append.mp (satPC_cons.mp h).2).2).2
+  | act | nonOk => exact (satPC_append.mp (satPC_cons.mp h).2).2
   | seq _ _ ih₁ ih₂ => exact ih₁ (ih₂ h)
   | seqFail _ _ ih => exact ih h
   | branch _ ih => exact (satPC_cons.mp (ih h)).2
@@ -86,17 +89,20 @@ end
 
 /-- §5.6. The fix strategy sees the failed state. A retry produces its fix into
 the original state with the failed path condition, then accumulates the anti-heap. -/
-inductive Bi (D : Model M H) (Γ : Context) (fix : Sym H → Asrt → Prop) :
+inductive BiAt (r : Reading) (D : Model M H) (Γ : Context) (fix : Sym H → Asrt → Prop) :
     Oracle → Sym H → Cmd → Outcome → Oracle → Sym H → Asrt → Prop where
-  | done {o t c k o' u} : Atomic c → Execute D Γ .ux o t c k o' u → Finished k →
-      Bi D Γ fix o t c k o' u .emp
-  | retry {o t c l o' v a w k o'' u b} : Atomic c → Execute D Γ .ux o t c l o' v →
+  | done {o t c k o' u} : Atomic c → Steps r D Γ .ux o t c k o' u → Finished k →
+      BiAt r D Γ fix o t c k o' u .emp
+  | retry {o t c l o' v a w k o'' u b} : Atomic c → Steps r D Γ .ux o t c l o' v →
       (l = .miss ∨ l = .abort) → fix v a → Produce D a {t with pc := v.pc} w →
-      Bi D Γ fix o' w c k o'' u b → Bi D Γ fix o t c k o'' u (.star a b)
-  | stop {o t c d o' u a} : Bi D Γ fix o t c .err o' u a →
-      Bi D Γ fix o t (.seq c d) .err o' u a
-  | seq {o t c o' v a d k o'' u b} : Bi D Γ fix o t c .ok o' v a →
-      Bi D Γ fix o' v d k o'' u b → Bi D Γ fix o t (.seq c d) k o'' u (.star a b)
+      BiAt r D Γ fix o' w c k o'' u b → BiAt r D Γ fix o t c k o'' u (.star a b)
+  | stop {o t c d o' u a} : BiAt r D Γ fix o t c .err o' u a →
+      BiAt r D Γ fix o t (.seq c d) .err o' u a
+  | seq {o t c o' v a d k o'' u b} : BiAt r D Γ fix o t c .ok o' v a →
+      BiAt r D Γ fix o' v d k o'' u b → BiAt r D Γ fix o t (.seq c d) k o'' u (.star a b)
+
+/-- Bi-abduction using the literal rules. -/
+abbrev Bi (D : Model M H) := BiAt .printed D
 
 /-- Theorem 5.4 as a proposition. The input is tested under the final path condition. -/
 @[expose] def BiSound (D : Model M H) (γ : Impl) (Γ : Context)

@@ -155,17 +155,84 @@ inductive Lookup (b : Object String Val) (k : String) : Outcome → Option Val �
 @[expose] def mutate (b : Object String Val) (k : String) (v : Val) : Object String Val :=
   ⟨b.cells.put k (some v), b.domain.map (fun d x => x = k ∨ d x)⟩
 
-/-- Deletion records negative information explicitly. -/
-@[expose] def deleteField (b : Object String Val) (k : String) : Object String Val :=
+/-- The previous translation could put a negative cell outside the owned domain. -/
+@[expose] def unchecked (b : Object String Val) (k : String) : Object String Val :=
   {b with cells := b.cells.put k none}
 
-/-- The lookup after deletion is defined, and cannot be confused with a missing resource. -/
-theorem after_delete (b : Object String Val) (k : String) :
-    Lookup (deleteField b k) k .ok none ∧ ¬ Lookup (deleteField b k) k .miss none := by
-  refine ⟨.read (FMap.get_put _ _ _), ?_⟩
+/-- The object allocated by newObj. -/
+@[expose] def fresh : Object String Val := ⟨.empty, some (fun _ => False)⟩
+
+theorem fresh_wf : WF fresh := by
+  refine ⟨?_, .inr (by decide)⟩
+  intro d h k ne
+  exact (ne rfl).elim
+
+theorem broken (k : String) : ¬ WF (unchecked fresh k) := by
+  intro h
+  exact h.1 _ rfl k (by rw [unchecked, FMap.get_put]; simp)
+
+/-- §6.4 requires an explicit negative cell. Extend any owned domain as in mutate. -/
+@[expose] def deleteField (b : Object String Val) (k : String) : Object String Val :=
+  ⟨b.cells.put k none, b.domain.map (fun d x => x = k ∨ d x)⟩
+
+/-- Without an owned cell or proof of absence deletion misses. -/
+inductive Delete (b : Object String Val) (k : String) :
+    Outcome → Object String Val → Prop where
+  | owned {v} : b.cells.get k = some v → Delete b k .ok (deleteField b k)
+  | excluded {d} : b.domain = some d → ¬ d k → Delete b k .ok (deleteField b k)
+  | unknown : Lookup b k .miss none → Delete b k .miss b
+
+theorem delete_wf {b : Object String Val} (wf : WF b) (k : String) :
+    WF (deleteField b k) := by
+  constructor
+  · intro d hd x hx
+    obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.mp hd
+    by_cases e : x = k
+    · exact Or.inl e
+    · exact Or.inr (wf.1 a ha x (by
+        rw [deleteField, FMap.get_other _ _ e] at hx
+        exact hx))
+  · left
+    intro h
+    have eq := congrArg (fun m : FMap String (Option Val) => m.get k) h
+    rw [deleteField, FMap.get_put] at eq
+    cases eq
+
+theorem fresh_delete (k : String) :
+    Delete fresh k .ok (deleteField fresh k) ∧ WF (deleteField fresh k) :=
+  ⟨.excluded rfl id, delete_wf fresh_wf k⟩
+
+theorem after_delete {b b' : Object String Val} {k : String} (wf : WF b)
+    (step : Delete b k .ok b') :
+    WF b' ∧ Lookup b' k .ok none ∧ ¬ Lookup b' k .miss none := by
+  have eq : b' = deleteField b k := by cases step <;> rfl
+  subst b'
+  refine ⟨delete_wf wf k, .read (FMap.get_put _ _ _), ?_⟩
   intro h
   cases h with
   | missing he _ => cases (FMap.get_put _ _ _).symm.trans he
+
+/-- The fresh-object rule really supplies the object in the counterexample. -/
+theorem new_delete {μ n μ'} (created : NewObject μ n μ') (k : String) :
+    μ'.get n = some fresh ∧ Delete fresh k .ok (deleteField fresh k) ∧
+      WF (deleteField fresh k) := by
+  rw [created.2]
+  exact ⟨FMap.get_put _ _ _, fresh_delete k⟩
+
+theorem owned_delete (k : String) (v : Val) :
+    Delete (mutate fresh k v) k .ok (deleteField (mutate fresh k v) k) :=
+  .owned (FMap.get_put _ _ _)
+
+theorem unknown_delete {b : Object String Val} {k : String}
+    (miss : Lookup b k .miss none) :
+    Delete b k .miss b ∧ ∀ b', ¬ Delete b k .ok b' := by
+  refine ⟨.unknown miss, ?_⟩
+  intro b' step
+  cases miss with
+  | missing h d =>
+    cases step with
+    | owned v => cases h.symm.trans v
+    | excluded eq bad => exact bad (d _ eq)
 
 end Objects
 

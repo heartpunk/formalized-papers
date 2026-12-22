@@ -3,6 +3,30 @@ import Papers.next_700_memory_models.Main
 
 open Papers.next_700_memory_models
 
+#print axioms Obstructions.ox_false
+#print axioms Obstructions.linear_not_ux
+#print axioms Obstructions.stuck
+#print axioms Obstructions.any_post
+#print axioms Objects.broken
+#print axioms Objects.new_delete
+#print axioms Objects.after_delete
+#print axioms Objects.unknown_delete
+#print axioms Supported.missing_abort
+#print axioms Supported.instance_checks
+#print axioms Supported.direct
+#print axioms Supported.ox_wf
+#print axioms Supported.ux
+#print axioms Supported.bi_sound
+#print axioms Supported.call
+#print axioms Supported.repaired
+#print axioms Supported.verified_load
+#print axioms Supported.guarded_difference
+#print axioms Supported.rejects
+#print axioms Supported.ex_gap
+#print axioms Supported.predicate_aborts
+#print axioms Supported.call_entry
+#print axioms Supported.top_stuck
+#print axioms Supported.rejected
 #print axioms consume_ox
 #print axioms consume_ux
 #print axioms produce_ox
