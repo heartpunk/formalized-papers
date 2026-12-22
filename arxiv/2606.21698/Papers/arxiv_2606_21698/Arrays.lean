@@ -19,8 +19,9 @@ public import Papers.arxiv_2606_21698.Rules
 
 /-! # Array assignment and branching (§7)
 
-These are the displayed rule families. The surrounding language supplies the interpretation
-of array operations and the test δ on Boolean formulas. The paper leaves error handling open.
+These are the displayed rule families. Section 7 specifies array operations and δ.
+ArrayValues checks the conflict with §3. Here the symbols remain parameters and
+the paper leaves error handling open.
 -/
 
 public section

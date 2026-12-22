@@ -77,7 +77,7 @@ theorem sample_agreement (a : Algebra ar V) (x : X) (s : X ⊕ Nat → V)
   | some i => exact Fin.elim0 i
 
 /-- The index convention from §7 follows for this rule when the stream names start at
-`k`. A whole-language proof would also have to preserve this invariant in the other rules. -/
+`k`. RandomWhile.step extends the invariant to every rule of the combined language. -/
 theorem sample_index (x : X) (σ : X ⊕ Nat → Expr ar (X ⊕ Nat)) (k : Nat)
     (h : ∀ i, σ (.inr i) = .var (.inr (k + i))) :
     let τ := symbolicOutput (inputs σ Fin.elim0) (output ar x)

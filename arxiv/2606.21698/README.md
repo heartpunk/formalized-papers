@@ -10,6 +10,8 @@ This Lean 4 package derives concrete and symbolic transitions from the same stru
 - Copyright © the authors. The arXiv version is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and provided [without warranties](https://creativecommons.org/licenses/by/4.0/legalcode#s5).
 - Sophie Smithburg’s AI-assisted Lean adaptation translates the definitions, supplies proofs and checks examples. No endorsement by the original authors is implied. This package is released under [Apache 2.0](LICENSE).
 
+- The [review for @jtheory](https://github.com/heartpunk/formalized-papers/pull/6#issuecomment-7823975539) supplied the target-preservation argument, counterexamples and Example 7 checks adapted here. Kløvstad’s related [Coq development](https://github.com/Aqissiaq/symex-formally-formalized/tree/c866b2418d27a82bdf89a076fae79d513646bb07) proves fixed-language results in `BasicConcrete.v` (142, 195) and `ContextReduction.v` (197). The latter matches existing steps at one valuation, requiring feasibility in the symbolic-to-concrete direction. These related statements were compared by inspection. They do not supply the generic rule-format theorem. We identified no dedicated mechanization of the arXiv version.
+
 ## Main Results
 
 All declarations live in [`Papers.arxiv_2606_21698`](Papers/arxiv_2606_21698/).
@@ -29,6 +31,10 @@ All declarations live in [`Papers.arxiv_2606_21698`](Papers/arxiv_2606_21698/).
 | Examples 4 and 7 | `WhileExamples` | `While.abs_negative`, `While.abs_positive`, `While.abs_symbolic`, `While.abs_branch_step`, `While.abs_branch_feasible`, `While.abs_final` |
 | Examples 5 and 6 | `Example` | `Example.transform_initial`, `Example.eval_negation`, `Example.assignment_outputs` |
 | §7 displayed array and sampling rules | `Arrays`, `Sampling` | `Arrays.assignment`, `Arrays.ifRules`, `Arrays.sifRules`, `Sampling.rule`, `Sampling.sample_agreement`, `Sampling.sample_index` |
+| Iterating Proposition 1 | `Progress` | `enabled_not_preserved`, `step_enabled`, `sstep_enabled`, `while_reserved`, `while_coverage` |
+| Example 7, exact frontiers | `Progress` | `abs_first`, `abs_second`, `abs_substitution`, `abs_store` |
+| §7 array interpretation | `ArrayValues` | `Arrays.sparse`, `Arrays.no_delta`, `Arrays.no_delta_read`, `Arrays.integer_fallback` |
+| §7 sampling throughout While | `RandomWhile` | `step`, `path`, `from_initial`, `sound`, `complete`, `two_draws` |
 
 ## Formalization Notes
 
@@ -42,7 +48,9 @@ The specification supplies both trigger polarities for every set of progressive 
 
 Proposition 1 states that distinct outgoing conditions are disjoint and that their disjunction is equivalent to the incoming condition. The second clause needs a convention about which sources count. The appendix treats constants as having two rules, while Definition 2 exempts the termination symbol ✓. As in the discussion following Definition 4, ✓ has no outgoing step. At (✓, id, ⊤) the outgoing disjunction is empty and hence false. `terminal_boundary` checks this case.
 
-We allow ✓ anywhere in a closed term, following the inclusion of ✓ in Σ. If it occurs below a constructor, one of the required premise sets is empty. For instance, `While.seq_boundary` checks the raw term `seq skip ✓`. The second premise is required even though the conclusion ignores its result. This term is outside the ordinary While source grammar. As `nested_boundary` shows, neither transition system can step from it. The observation after Definition 4 that every program except ✓ has exactly one concrete successor therefore also depends on reserving ✓ for whole results. Under that convention, only the top-level case arises.
+We allow ✓ anywhere in a closed term, following the inclusion of ✓ in Σ. If it occurs below a constructor, one of the required premise sets is empty. For instance, `While.seq_boundary` checks the raw term `seq skip ✓`. The second premise is required even though the conclusion ignores its result. This term is outside the ordinary While source grammar. As `nested_boundary` shows, neither transition system can step from it. The observation after Definition 4 that every program except ✓ has exactly one concrete successor therefore also depends on reserving ✓ for whole results. This convention must cover rule targets too. Definition 1 (p. 7) admits a changed Skip rule producing `seq ✓ ✓`. In `Progress.enabled_not_preserved`, ordinary Skip then reaches a disabled nonterminal term in one step.
+
+`Progress.Reserved` requires each target to be ✓ or contain no ✓. A reference to a premise result already requires progress. With this additional convention, both concrete and raw symbolic steps preserve the alternative “stopped or enabled”. Figure 1 meets the condition. `Progress.while_coverage` proves the disjunction at every nonterminal node of every finite symbolic path from a ✓-free While source. The condition is sufficient for this iteration. It is absent from Theorem 1 and Corollary 1.
 
 `Enabled p` means that p contains no ✓. The equivalence `concrete_rule` checks this domain against the concrete premise rule. For every source, `coverage` proves finiteness and pairwise disjointness. A valuation satisfies some outgoing condition exactly when it satisfies the incoming condition and the source is enabled. `coverage_enabled` gives the stated disjunction on this domain. No transition is added to a stopped program.
 
@@ -54,7 +62,24 @@ Theorem 1 and Corollary 1 apply to all terms, including stopped ones. Each direc
 
 The While instance uses integers and numbers its variables by natural numbers. Where Figure 1 omits a rule with trigger ¬⊤, we use the same conclusion as for ⊤. Example 7 shows the simplified conditional branches. Under the full premise product, choosing ¬⊤ for either the assignment or the skip makes the whole branch infeasible. `While.abs_branch_feasible` and `While.abs_final` check all trigger choices, recovering the two feasible transformations. `While.loop_once` also exercises both sequencing rules and both loop guards.
 
-Section 7 sketches extensions. `Arrays` parameterizes the displayed rules by the operations for access, update, definedness, error and safe branching. `Arrays.assignment_guard` checks that the displayed test concerns the left-hand access alone. The model leaves array interpretations and error handling to the language designer. `Sampling` checks the simultaneous update and shift for a given stream and proves the single-rule index calculation under an explicit naming invariant. A probability law and preservation of that invariant across an extended language are outside these results.
+On p. 12, Example 7 displays two branches and four continuations. `Progress.abs_first` gives all first successors in both directions, with three independent polarity choices. Fixing both child triggers to ⊤ and removing redundant true conjuncts gives the displayed pair. `Progress.abs_second` gives exactly the two final trigger choices per branch. Keeping both gives the four displayed continuations, including the two with ¬⊤. The final stores agree with the displayed substitutions on **every** variable, as syntax and after evaluation.
+
+### Arrays (§7, pp. 13–14)
+
+The paper supplies ε for lookup, functional update and domain cardinality. `Arrays.ArrayMap` represents partial maps on the naturals, `lookup` returns an option and `Size` witnesses finite cardinality by a duplicate-free enumeration. An infinite domain has no finite size. Even a singleton with domain {1} passes the size bound at 0 where lookup fails, and fails it at 1 where lookup succeeds (`sparse`).
+
+Section 3 interprets a unary predicate on values. Section 7 specifies δ by expression structure. `ArrayValues` isolates necessary instances of clauses (i)–(iii) and records (iv) for ordinary operations. The contradictions need no assumption about priority among overlapping clauses.
+
+- **Updates.** Updating index 1 to 7 in {0 ↦ 1} and {0 ↦ 1, 1 ↦ 0} gives the same map. The original sizes give opposite bounds. Clauses (i) and (iii) alone therefore preclude any such value predicate, even for finite dense arrays.
+- **Reads.** If a bounds failure returns an integer, that result coincides with an integer constant which must pass δ. This contradicts (i) and (ii). Every total integer fallback fails already on the empty array. This argument depends on the result sort. The printed partial lookup itself specifies no fallback.
+
+`Arrays.Operators.delta` retains the printed unary predicate. The displayed assignment checks only the left-hand access, independently of the right-hand side. The two conditional stages leave the safety test on Boolean formulas as a parameter. The paper sketches safe loops by analogy and leaves Error handling open. `no_update_instance` derives the contradiction for any proposed `Language` and `Operators` interpreting literals and `Arrays.write` according to ε. Even a noninjective representation maps equal results to equal values. `guard_collision` shows that the assignment guard accepts any read evaluating like an accepted integer literal. These rule families do not constitute a complete array specification satisfying the printed requirements. A syntax-directed safety formula, a totalization of lookup, and rules for Error and safe loops would require a separately specified interpretation.
+
+### Randomization (§7, pp. 14–15)
+
+`RandomWhile.spec` embeds Figure 1 and adds sampling into ordinary variables. Source assignments retain the original While syntax over X. We likewise keep the original guard syntax. Only stores acquire the disjoint stream names Y. As for Skip, the infeasible ¬⊤ sampling rule has the same output as the positive rule.
+
+`draw` follows the premise whose store the current action commits. Sequencing forwards only its first premise. Testing a conditional or loop consumes no sample, even if a required premise samples. `step` proves that a selected sample assigns the next name, leaves other ordinary variables unchanged and shifts the tail once. All other actions preserve the tail. `path` and `from_initial` establish the exact offset for every finite prefix. `sound` and `complete` connect those paths to execution at an arbitrary initial valuation. `two_draws` checks that two sequential samples use names 0 and 1 and leave the tail starting at 2. This derives an index for the shifting semantics. It does not compare two independently implemented machines. These statements concern stream positions. They assume no probability law and imply no statistical independence of values.
 
 ## Verification
 

@@ -1,4 +1,7 @@
 import Lean
+import Papers.arxiv_2606_21698.ArrayValues
+import Papers.arxiv_2606_21698.RandomWhile
+import Papers.arxiv_2606_21698.Progress
 import Papers.arxiv_2606_21698.Arrays
 import Papers.arxiv_2606_21698.Example
 import Papers.arxiv_2606_21698.Sampling
@@ -7,6 +10,25 @@ import TCS.Maps
 
 open Papers.arxiv_2606_21698
 
+#print axioms Progress.enabled_not_preserved
+#print axioms Progress.step_enabled
+#print axioms Progress.sstep_enabled
+#print axioms Progress.while_coverage
+#print axioms Progress.abs_first
+#print axioms Progress.abs_second
+#print axioms Progress.abs_substitution
+#print axioms Progress.abs_store
+#print axioms RandomWhile.step
+#print axioms RandomWhile.path
+#print axioms RandomWhile.sound
+#print axioms RandomWhile.complete
+#print axioms RandomWhile.two_draws
+#print axioms Arrays.sparse
+#print axioms Arrays.no_delta
+#print axioms Arrays.no_delta_read
+#print axioms Arrays.integer_fallback
+#print axioms Arrays.no_update_instance
+#print axioms Arrays.guard_collision
 #print axioms eval_after
 #print axioms satisfies_after
 #print axioms meta_substitution

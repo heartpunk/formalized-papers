@@ -32,8 +32,10 @@ sources:
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-papers"
     relationship: "builds-on"
-  - id: "https://github.com/leanprover-community/mathlib4"
-    relationship: "builds-on"
+  - id: "https://github.com/Aqissiaq/symex-formally-formalized"
+    relationship: "other"
+    url: "https://github.com/Aqissiaq/symex-formally-formalized/tree/c866b2418d27a82bdf89a076fae79d513646bb07"
+    note: "Related Coq results for fixed languages. No generic iFM theorem is imported."
 
 automation:
   methods:
