@@ -86,6 +86,15 @@ theorem refuteB1 : ¬ PrintedB1 := by
   have bad := (universal _ _ _ _ _ _ _ _ p t).1
   omega
 
+/- Adapted from the checks in PR #16, issuecomment-7823832648 (@jtheory). -/
+/-- The term being reduced in `refute46` violates Figure 8 in every context. -/
+theorem counterexample_not_wf (g : List Nat) (s : Option Nat) : ¬ WF g s before := by
+  intro h
+  cases h with
+  | apply _ l _ => cases l with
+    | linear b => cases b with
+      | apply p u v => cases u; cases v; cases p
+
 end Affine
 
 open Term

@@ -1,6 +1,8 @@
 # Jones-Optimal Partial Evaluation by Specialization-Safe Normalization
 
-**Partial formalization.** No implementation of the paper’s mix or proof of Jones-optimality yet.
+**Partial formalization.** A Lean specializer computes the Section 5 graph on closed inputs.
+The CBV bounds cover its returned programs. The object-language mix of Figures 18–20,
+its self-application and full Jones-optimality remain open.
 
 ## Source & Attribution
 
@@ -13,6 +15,11 @@ includes appendices A–E and a personal/classroom copying notice on page 1. Its
 bda8e41344405db77a015166dcb122cf621ac77f9b357af624487ab96c315115
 also matches the full PDF linked by the [artifact site](http://compilers.cs.ucla.edu/popl18/).
 No independent CC grant for the appendices was established. No manuscript is included.
+
+The [review and Lean tests](https://github.com/heartpunk/formalized-papers/pull/16#issuecomment-7823832648)
+posted by @jtheory (Claude Opus 5.5) informed the revised readings, corollary and
+two-representation specification. The calculus reference on page 14 is Brown and
+Palsberg’s [2017 paper](https://doi.org/10.1145/3009837.3009853).
 
 ## Main Results
 
@@ -51,7 +58,6 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 11–12, 41 | Lemma 5.2 and Theorem 5.4 (partial) | Residual, bridge, church_cost |
 | 12, 43–44 | Figure 12, C.5–C.8, Lemma 5.5 | Scott.fix_wf, unfold_msint, unfold_fix, plain_decode, decode_rep, strong |
 | 13, 44–46 | Figure 13, C.3’s C.1–C.2, Lemma 5.7 | DB.lookup_correct, compile_pre, execute, strong |
-
 | 14–15 | Figure 14 | Typed.K, Ty, Tm, Equal, Step, Kinded, Der, Value, Neutral |
 | 15–16 | Definitions 6.1–2 | Typed.te, Time, erase_map, erase_lift, erase_sub |
 | 16 | Figure 15 | absType, appType, tabsType, tappType, recursiveType, pExp, expType |
@@ -60,30 +66,32 @@ Names are relative to Papers.jones_optimal_partial_evaluation.
 | 48–49 | Figure 25, D.6 | eqTy, reflTerm, reflAt, refl_redex, refl_not_value, refl_normal |
 | 48–50 | Figure 27, D.7 | isAllType, isAll, printed_isAll_counterexample, isAll_normal |
 | 48, 50 | Figure 29, D.8–10 | inst_normal, strip_normal, under_normal, inhabit_kind |
-
 | 17, 47–48 | Figure 16, D.5 uniqueness | Literal, literal_identity, fixedDer, distinct_outputs, both_typed |
 | 18, 49–51 | Figures 17, 26 (sym only), 28 (pair and projection), 30–31 | interpreter, symA, pairA, sndA, underA, annotate_run |
 | 48, 51–53 | E.1 | theta, project, tabs_decode, tapp_decode, pre_decode, literal_decode |
 | 16, 53 | Lemma 6.3 | run_handlers, interpret, literal_interpret |
-
 | 11, 41 | Section 5 normalization graph | contracts, next, results, specializeAt, search_exact, search_dynamic |
 | 12–13 | 5.6 and 5.8 (cost only) | scott_ground, db_ground, scott_cost, db_cost |
 | 16 | 6.4 (erased cost only) | erased_scope, quote_scope, interpreter_scope, typed_cost |
 | 11, 41 | Totality test | suspended_cost, no_three_results, delayedDer, delayed_cost, no_erased_result |
-
 | 4 | Definition 2.3 | JonesComparison, JonesOptimal, JonesTotal (specifications) |
 | 11 | Unique maximum | annotate_open, WF.usage, WF.maximum, unique_maximum |
 | 12–13 | Interpretation and search | scott_interpreter, db_interpreter, search_unique, search_cost |
 | 22 | Definitions 7.1–2 | Experiment.normalAt, timeNO, evaluate, reify, memoRun, timeMNO |
-
 | 46–47 | D.3, pair encoding | Kinded.rename, Equal.rename, tc_typed, un_typed, isAll_typed |
-
 | 47 | D.4 | Kinded.beta, under_typed, strip_typed, inst_typed |
 | 47–48 | D.5 existence | Formed, Der.kind, target, pre_typed |
 | 14, 48 | 6.1 | represent_typed, printed_fragment, printed_quotation_failure |
-
 | 18 | Figure 17 | interpreter_typed, interpretation_typed, unAbs_typed, unApp_typed, unTabs_typed, unTapp_typed, unFold_typed, unUnfold_typed |
 | 49–50 | Figures 25 and 27 (partial) | refl_typed, sym_typed, unAll_typed |
+| 10–11, 41 | 4.6 with e in the premise and closed x | counterexample_not_wf, cor46_intended, bridge |
+| 11–13 | Section 5 on coded inputs | unquoteCode_iff, probe_complete, mixAt, returns_iff, mix_correct |
+| 4, 12–13 | Object-language specifications | JonesOptimal₂, jones_special, ClosedOptimal, Theorem54, Theorem56, Theorem58 |
+| 12–13 | Machine bounds | machine54, machine56, machine58, three_successes, three_failures |
+| 14–18, 47–48 | Figures 14, 16–17 and D.5 | no_closed_quotation, printed_rejects_unquote, d5_outputs_equivalent, d5_same_erasure |
+| 16 | 6.4 machine on erasures | machine64, machine_identity, machine_delayed |
+| 14–17, 48 | Erased quotation and execution | preQuote_erased, Literal.erased, represent_erased, literal_erased, specializeTyped_exact, specializeTyped_cost |
+| 20 | Figure 20 decision on exposed syntax | semAppRoot_contracts |
 
 ## Formalization Notes
 
@@ -94,7 +102,13 @@ identify the selected witness without information about the representation.
 Definition 2.3 uses A and B in an untyped section. JonesOptimal tests every
 untyped program and argument and every encoded output satisfying the displayed
 conversion. JonesTotal also requires such an output to exist. These are
-specifications only. The typed cost lemma instead uses explicit derivations
+specifications only. JonesOptimal₂ separates the outer representation used by mix
+from the inner one consumed by the interpreter (p. 12). JonesOptimal is its diagonal.
+ClosedOptimal restricts static terms, interpreted programs and timed arguments to
+closed terms, following the strong interpretation lemmas and the closed safety proof.
+It retains every dynamic y in Definition 2.1. Theorem54, Theorem56 and Theorem58
+are propositions about an object-language term, with Church outside Church,
+Scott or de Bruijn respectively. The typed cost lemma uses explicit derivations
 at A → B and A and the operational residual obtained after erasure.
 
 Theorem 3.3 compares a given reachable normal form using confluence. No totality is inferred.
@@ -123,6 +137,7 @@ factoring the application cases by whether the original root can contract.
   rules the original program takes 91 steps. A computed common beta normal form of g
   and u applied to the representation of g takes 99 steps on the same input. The kernel
   checks both runs and rules out the printed costs for these terms by determinism.
+  The specialization is slower in both accounts.
   The search limit of 100 is only for constructing the concrete normal form witness.
   No general uniqueness of beta normal forms is claimed here.
 - Page 8, eta discussion. For I the identity, applying λy.λx.(I I) x to I takes one step.
@@ -131,7 +146,11 @@ factoring the application cases by whether the original root can contract.
 - Pages 10–11. Corollary 4.6 checks p while reducing e. Take p to be identity and e to
   apply an affine duplicator to I (I I). SSR-4 duplicates two steps of work, saving one.
   With argument I the cost increases from five to six. The proof invokes Theorem 4.5
-  on e x, which requires well-formedness of that application. The repaired application theorem is safe_app.
+  on e x. Figure 8 rejects the duplicator in every context (counterexample_not_wf).
+  This supports reading p as a slip for e. cor46_intended assumes well-formed e
+  and closed x with arbitrary annotations. Lemma 5.1 permits reannotation before
+  safe_app. This covers the use in Lemma 5.2 on p. 41 (bridge). The statement
+  with unrestricted open x is outside this result.
 - Page 39. Corollary B.1 omits the well-formedness premise of B.16. The same
   duplicator before the dynamic application takes six weak steps versus four CBV steps.
   Prefix.result uses B.16 with well-formedness. The safety proof uses that version.
@@ -168,7 +187,26 @@ membership at some depth is equivalent to Residual. Depth counts specialization
 steps, not execution time. Different paths can return the same term. search_dynamic
 proves the dynamic beta equation for every returned program. The closed cost
 bounds for all three untyped interpreters and for typed erasure require a result.
-This executable Lean enumeration does not implement the folds of Figures 18–20.
+
+Machine.lean inverts the two-handler Church code, then probe retains the first
+answer through depth k. mixAt returns its Church representation. Returns ranges
+over all depths. There is no fixed cutoff. For closed source applications
+returns_iff proves both directions, including that every reachable normal form
+gives a successful observation. mix_correct proves dynamic correctness for any
+successful observation, beta normality of the code and stability thereafter.
+observation selects a witness per depth. An unanswered observation emits nothing.
+In that branch f x serves only as a proof witness.
+This puts the existential inside the depth quantifier. It does not prove a
+single witness across all depths as in the object-language Definition 2.1.
+
+The three MachineBound proofs use the interpreter’s own inner encoding and
+derive the CBV comparison for every result. machine64 runs the same search
+on the erased interpreter and erased typed representation. three_successes
+checks identity for each interpreter. machine_identity covers both D.5 inputs
+and both evidence modes. These are proofs of eventual return, with no
+efficiency claim for exhaustive search. The machine cannot quote itself.
+The following negative tests concern this same machine at every depth
+(three_failures and machine_delayed).
 
 The function λx.λy.Ω returns a value in one CBV step on identity. All three
 untyped interpreter applications reduce to an annotation of this function.
@@ -186,7 +224,12 @@ Figure 14 has separate printed and repaired rules. In the printed version,
 printed_fold_ill_kinded witnesses the problem with F T, printed_no_tapp rules out
 an explicit type application, and caseK stops before the scrutinee. The repaired
 rules use μ F T, explicit application and the final input kind (see the artifact’s
-Derivation.hs, lines 177–217). Derivations are data, so quotation can inspect
+Derivation.hs, lines 177–217). Figure 16 (p. 17) itself prints the corrected type
+application and fold. The Typecase equivalences in Figure 14 and TcAll in
+Figure 27 supply the scrutinee. The missing subject application in Figure 14
+blocks every closed Literal quotation (no_closed_quotation) and even the
+Figure 17 interpreter (printed_rejects_unquote). These diagnose a misprint.
+represent_typed is the positive reading of Theorem 6.1. Derivations are data, so quotation can inspect
 intermediate types. Both evidence generators run on these explicit derivations.
 The polymorphic identity input polyId has a derivation in either system.
 
@@ -194,7 +237,9 @@ On pages 48–50, literal application of refl to a type has a type-beta redex.
 That redex occurs under a binder in isAll and survives wrapping the quotation
 of polymorphic identity. This affects D.6, D.7, D.11 and 6.2 if refl is an
 object-language constant expanded before reduction. Quotation.hs constructs
-the specialized body directly. The normality proofs for both quotation stages
+the specialized body directly. The artifact also checks normal form of refl,
+mkUnAll, mkTcAll, mkIsAll, mkStripAll, mkUnderAll and mkInst
+(tests/Language/FOmegaMuI/Test/Quotation.hs:62–99). The normality proofs for both quotation stages
 use that generator. The printed IsAll lacks the outer eliminator arrow of
 the pair used by the artifact. underTypeAt exposes the free A in UnderAll
 on page 50. The handlers instantiate it with the intended bound argument.
@@ -206,14 +251,26 @@ checks the witness against it. literal_quote_failure works with any third handle
 annotation, including any reading of the free A. It requires a printed derivation
 of the input. In preQuote the version selects evidence only. Its type application
 uses the substituted result of Figure 16. Quotation.hs instead normalizes the
-function type and supplies an unreduced type application as the result argument.
+function type and initially supplies an unreduced type application (line 217).
+This intermediate redex is removed by the final normalize (lines 17, 357–364,
+MemoNormalOrder.hs:123–132, 220–223), which traverses types as well as terms.
 These are not a claim of syntactic agreement with the artifact. Figure 25 gives
 Eq a unary kind despite defining two arguments. eqTy uses both as in Eq.fw.
 
 D.5 on pages 47–48 adds a conversion clause. Under that clause distinct_outputs
 and both_typed give two different well-typed quotations of the same judgment.
 One derivation converts the type of the bound variable and then converts the
-abstraction back. This concerns syntactic uniqueness across derivations only.
+abstraction back. Page 14 says “the input is the type derivation”. For one
+derivation and a fixed evidence generator preQuote is a function. These two
+different inputs refute only syntactic uniqueness across derivations. Their
+outputs agree up to type equivalence and have identical erasures. More generally,
+preQuote_erased and Literal.erased factor through erasedBody on the source
+syntax. At fixed source and handler depth, all derivations, both evidence
+generators and every existing Figure 16 output agree after type erasure.
+This does not establish general equality up to type conversion. For closed terms
+represent_erased and literal_erased give the common six-handler erasedCode.
+specializeTyped computes from syntax alone. Its exact graph and cost theorems
+require repaired typing derivations only in the proofs.
 For existence, pre_typed checks the computed quotation for a derivation
 in a context where the term entries have kind star. This condition is explicit.
 It is needed to instantiate the handlers at the types of the subterms. The
@@ -234,6 +291,19 @@ reductions cover all repaired input derivations and separately all literal
 pre-quotations. The latter does not supply a quotation for every printed
 Figure 14 derivation.
 
+Figure 18 (p. 19) declares ssnorm on ExpAnn Bool A but binds e at Exp A.
+It also gives annotate an unused initial V of kind * → * but passes B of
+kind * first. In the artifact fomega/lib/Annotate.fw:94–104 omits V.
+SSRMix.fw:184–203 binds the annotated input and uses forceExp before
+annotation. Unit there abbreviates the printed polymorphic identity type
+(Fix.fw:38). Lines 114–138 use the affine flag
+or a value/unlimited argument for a non-neutral function. semAppRoot_contracts
+checks the untyped analogue of that decision against Figure 9 on annotated
+syntax. In the artifact reify produces unannotated PExp (lines 39–51).
+The decision itself reads flags and an optional semantic function.
+It does not identify semantic closures with syntax, implement the typed folds,
+prove reification correct or typecheck the four projections of Figure 21.
+
 ## Empirical coverage
 
 The [author ZIP](http://compilers.cs.ucla.edu/popl18/popl18-artifact.zip) has SHA-256
@@ -245,8 +315,8 @@ JonesOptimality.sh selects bb, ms and db under CBV, NormalOrder and MemoNormalOr
 Futamura.sh 2 uses Ackermann, cube and factorial for each interpreter and strategy.
 Argument 3 selects the three interpreters and 4 selects the self-generation fixture.
 The reporters in JonesOptimality.sh and Futamura.sh count the first observation twice when computing the mean
-(initialization and the unconditional action both include it). This warrants checking the
-raw measurements before using those summaries. No benchmark numbers have been reproduced.
+(initialization and the unconditional action both include it). Only means are affected. Minima and maxima
+are unchanged, including the minimum speedup of 1 used in the argument on page 22. No benchmark numbers have been reproduced.
 
 ### Reproduction inventory
 
@@ -284,7 +354,7 @@ small sharing example only. Equivalence to the Haskell timing code is open.
 Table 1 on page 3 marks all nine typed interpreter and strategy combinations as
 experimental. Only tagless-final HOAS with CBV also carries the formal mark.
 Pages 1–7 still lack some motivating examples.
-Pages 8–13 lack the object-language specializer,
+Pages 8–13 lack the object-language specializer
 and the complete Jones-optimality proofs. Pages 14–21 still lack the typed specializer and projections. Pages 22–29 have no mechanized
 experiments or related-work results. Appendices A–E (pages 30–53) remain open apart
 from A.1–A.7, B.1–B.18, the untyped encodings of Appendix C and the Appendix D and E entries above. This inventory covers implemented declarations only.

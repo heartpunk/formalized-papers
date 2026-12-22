@@ -21,7 +21,7 @@ namespace Papers.jones_optimal_partial_evaluation
 namespace Typed
 open K
 
-/-- Printed rules and the separately approved artifact-based repairs. -/
+/-- Printed rules and repairs based on Figure 16 and the artifact. -/
 inductive Version where
   | printed
   | repaired

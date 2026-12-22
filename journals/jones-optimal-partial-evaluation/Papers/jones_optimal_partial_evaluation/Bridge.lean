@@ -29,6 +29,19 @@ theorem normal_unique {a b e} (he : Ground e) (ha : Normalizes e a) (hb : Normal
     a = b :=
   unique ⟨_, (annotate_wf he).closed (fun _ => many)⟩ ha.1 hb.1 ha.2 hb.2
 
+/- Adapted from the checks in PR #16, issuecomment-7823832648 (@jtheory). -/
+/-- `⟨⟩;⟨⟩ ⊢ e` is enough. The argument only has to be closed. Its annotation is
+irrelevant because CBV cost ignores annotations (Lemma 5.1). -/
+theorem cor46_intended {e e' x : A} {i : Nat} (he : WF [] none e) (r : Red e e')
+    (hx : Ground (erase x)) (t : Cost (app e x) i) :
+    ∃ j, j ≤ i ∧ Cost (app e' x) j := by
+  have t' : Cost (app e (annotate (erase x))) i := by
+    apply (cost_iff _ _).mpr
+    simpa only [erase, erase_annotate] using (cost_iff _ _).mp t
+  obtain ⟨j, hj, c⟩ := safe_app (.apply (.left none) he (annotate_wf hx)) r t'
+  refine ⟨j, hj, (cost_iff _ _).mpr ?_⟩
+  simpa only [erase, erase_annotate] using (cost_iff _ _).mp c
+
 /-- Page 41 argument for closed source and input, with NF represented by its graph. -/
 theorem bridge {u q p d t : Term} (h : Ground (.app u q)) (hd : Ground d)
     (s : Specializes (.app u q) p) (hn : Residual u q t) :
@@ -46,7 +59,7 @@ theorem bridge {u q p d t : Term} (h : Ground (.app u q)) (hd : Ground d)
   have start : Cost (.app a (annotate d)) n := by
     apply (cost_iff _ _).mpr
     simpa only [erase, erase_annotate] using run
-  obtain ⟨j, hj, r⟩ := safe_app (.apply (.left none) (ra.wf wf) (annotate_wf hd)) ab start
+  obtain ⟨j, hj, r⟩ := cor46_intended (ra.wf wf) ab (by rwa [erase_annotate]) start
   refine ⟨j, hj, ?_⟩
   simpa only [erase, erase_annotate] using (cost_iff _ _).mp r
 

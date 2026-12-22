@@ -1,3 +1,6 @@
+import Papers.jones_optimal_partial_evaluation.Comparisons
+import Lean
+import Papers.jones_optimal_partial_evaluation.Readings
 import Papers.jones_optimal_partial_evaluation.InterpreterTyping
 import Papers.jones_optimal_partial_evaluation.InterpreterHandlers
 import Papers.jones_optimal_partial_evaluation.InterpreterEvidence
@@ -296,3 +299,18 @@ open Papers.jones_optimal_partial_evaluation
 #print axioms Typed.unUnfold_typed
 #print axioms Typed.interpreter_typed
 #print axioms Typed.interpretation_typed
+
+-- Include private helpers and every imported declaration from this package.
+open Lean in
+run_cmd do
+  let header := (← getEnv).header
+  let mut count : Nat := 0
+  for mod in header.moduleNames, data in header.moduleData do
+    if `Papers.jones_optimal_partial_evaluation |>.isPrefixOf mod then
+      for name in data.constNames do
+        for ax in ← collectAxioms name do
+          unless ax == ``propext || ax == ``Quot.sound do
+            throwError "{name} uses unexpected axiom {ax}"
+        count := count + 1
+  if count == 0 then throwError "No Jones declarations found"
+  logInfo m!"Checked axioms of {count} declarations."

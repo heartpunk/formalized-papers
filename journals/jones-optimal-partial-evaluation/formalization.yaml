@@ -23,12 +23,15 @@ sources:
     year: 2018
     url: "https://doi.org/10.1145/3158102"
     source_category: "journals"
+    note: "Calculus background on p. 14 is Brown and Palsberg (2017), doi:10.1145/3009837.3009853."
 
 related_formalizations:
+  - id: "https://compilers.cs.ucla.edu/popl18/popl18-artifact.zip"
+    relationship: "other"
+    note: "Matt Brown’s FOmegaMuI implementation (MIT). Compared typing, quotation, specialization and reporting code."
   - id: "https://github.com/google-deepmind/formal-papers"
     relationship: "builds-on"
-  - id: "https://github.com/leanprover-community/mathlib4"
-    relationship: "builds-on"
+    note: "PaperLib provides package validation. Proof modules import neither PaperLib nor Mathlib."
 
 automation:
   methods:

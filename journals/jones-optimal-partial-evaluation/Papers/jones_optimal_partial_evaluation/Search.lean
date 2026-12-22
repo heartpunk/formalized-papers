@@ -28,6 +28,25 @@ open Mode A
   | lam many b, x@(var many _) => [plug 0 x b]
   | _, _ => []
 
+/-- Untyped counterpart of Figure 20 on annotated argument syntax. -/
+@[expose] def valueOrUnlimited : A → Bool
+  | lam _ _ | var many _ => true
+  | _ => false
+
+/-- The application branch of Figure 20 on exposed syntax. None means residualize. -/
+@[expose] def semAppRoot (f x : A) : Option A :=
+  match f with
+  | lam m b => if m == one || valueOrUnlimited x then some (plug 0 x b) else none
+  | _ => none
+
+theorem semAppRoot_contracts (f x : A) : (semAppRoot f x).toList = contracts f x := by
+  cases f with
+  | lam m b =>
+    cases m <;> cases x with
+    | var n _ => cases n <;> rfl
+    | _ => rfl
+  | _ => rfl
+
 /-- All strong successors, including both application positions and abstraction bodies. -/
 @[expose] def next : A → List A
   | var _ _ => []
