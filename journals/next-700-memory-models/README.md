@@ -40,6 +40,10 @@ All names below are relative to [`Papers.next_700_memory_models`](Papers/next_70
 
 ### Scope of the new proofs
 
+- **Proved.** With the extended action rules and our lookup model, `Supported.direct` proves both simulation directions for direct commands. Separate examples verify a load contract, use it in a call and retry a missing-cell read. The model excludes aborts with globally unsatisfiable added guards. The guard discrepancy below explains why this choice matters.
+- **Refuted.** The unit-memory example refutes Theorems 5.2–5.4 under the printed failure rules. Separately, the unrestricted `EngineOX` in this translation lacks entry coverage and fails for every model. Neither result refutes the Rocq proofs.
+- **Open.** General soundness for arbitrary models, calls and predicate commands remains open. The worked call and retry do not supply that general theorem.
+
 The [PR review](https://github.com/heartpunk/formalized-papers/pull/12#issuecomment-7823236506) and the [entry-domain finding](https://github.com/heartpunk/formalized-papers/pull/12#discussion_r4942924182) motivated the checks in Obstructions.lean, adapted here with the lookup target initialized. Names in this section are relative to `Supported` unless qualified. Artifact paths start at `cse_source/theories/` in the archive above.
 
 * **Two separate failures.** `Obstructions.ox_false` refutes the unrestricted Lean `EngineOX` for **every** model. A concrete y can be present when symbolic y is absent. The empty symbolic store cannot cover the assignment x := y. This is an omitted entry condition in our formulation. `Obstructions.linear_not_ux` fails independently, even with x initialized and err absent. A miss becomes err, while `Obstructions.stuck` and `Obstructions.any_post` show the concrete lookup has no run on empty memory, making every postcondition valid there. The original `verify_ox` and `extend_verified` thus have an impossible engine premise. The original `bi_of_ux` cannot apply to `Linear.lookupModel`.
