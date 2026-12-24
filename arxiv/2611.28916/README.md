@@ -94,6 +94,20 @@ The declarations below are in `SMT`.
   ground valuations with the generated guards gives exactly the satisfiability
   relation in `Check.Query`. `ground_check` transfers solver compliance.
 
+**Operator coverage.** Theorems 6.1–6.4 here range over `Enc.Unary` and
+`Enc.Binary`, following the representative cases in Appendix C.3. The authors’
+Rocq `op1` and `op2` in `CSE/theories/Basics.v:780–836` also include natural
+multiplication, list append and indexing, rational < and ≤, a test for an
+integral natural value, and conversions in both directions between naturals
+and rationals. Those eight operators are outside this encoding.
+
+**Datatype existence.** Page 7:19 assumes that every declared datatype has a
+finite value (`Aenv_well_founded` in `CSE/theories/Basics.v:252`). At the ranked
+interface `Presentation.fallback` already supplies a value at every native sort.
+The normalized `model_exists` theorem works with normalized values and does not
+establish this source assumption. This is distinct from well-foundedness of
+recursive function dependencies.
+
 Lemma 6.5 is split across these constructions. At the ranked level the underlying
 background structure and `Presentation` are inputs. They supply the standard
 carriers, defaults and a ground view realizing represented trees. Standard
@@ -220,7 +234,7 @@ The [review of 7fa2acb](https://github.com/heartpunk/formalized-papers/pull/14#i
 * `Fresh`, `Allocation`, `Consumer` and `Issued` give a separate successful fragment. Choose one expression per path and check every permitted evaluation (A.3). `joint` realizes the initialized parameter and local, output store, heap and result in one extension per outcome, preserving contract names, input free names and the typing domain. Every presented outcome requires a model of an actual entry in that same extension. For this allocator the entry is unique per input and `initialized` covers every entry. In general this existential link alone does not recover execution provenance for multiple heaps at one valuation. Two different addresses work even when the old valuation binds the new name. The guard ranges over covering presentations semantically. It supplies no executable search. The postcondition still needs resource discharge.
 * `example_checked` uses an empty source function table and assumes the real-number interface. Both sorted entailment packets reach a mathematical SMT oracle. Recursive verification yields the external allocation contract. `typed_client` separately consumes the checked raw validity for actual linear allocation via visible lookup and heap decoding. This bridge is specific to allocation. No production solver, general command translation or verified compiler is asserted.
 * `Paths`, `Framed`, `Recursive` and `ListFrame` handle Fig. 2a's accumulator helper and prepend. The null accumulator can coexist with the caller's cells. `split_iff` identifies the local list and disjoint frame. The proof verifies the allocating and mutating body, the reads and both calls with a local return slot. It proves existence of successful runs and the reversal specification. `Concatr` uses measured ghost verification for the pure lemma used in that proof. The proof uses semantic reasoning for ghost steps and explicit framed specifications, without a generic Fig. 4 matching algorithm, automatic frame lifting or a combined list-to-SMT run.
-* The [authors’ Rocq development](https://doi.org/10.6084/m9.figshare.34398291.v2), including its separate OX and UX developments and [rocq-smt-lib](https://rocq-prover.org/p/rocq-smt-lib), provides a comparison target. Full implementation correspondence remains open.
+* The [authors’ Rocq development](https://doi.org/10.6084/m9.figshare.34398291.v2), including its separate OX and UX developments and [rocq-smt-lib](https://rocq-prover.org/p/rocq-smt-lib), provides a comparison target. The authors prove engine-level UX soundness under their mode and state hypotheses in `CSE/theories/CompositionalSymbolicExecutionUX.v:397` (`soundness_ux`). That general result remains open in this Lean package. Full implementation correspondence remains open.
 
 ## Checks
 
