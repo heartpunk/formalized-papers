@@ -22,7 +22,7 @@ input instruction, arbitrary jump or partial arithmetic occurs in this fragment.
 
 ### Which programs and steps count?
 
-- [King §§2–4](https://madhu.cs.illinois.edu/cs598-fall10/king76symbolicexecution.pdf#page=2)
+- [King §§2–4](https://madhu.cs.illinois.edu/cs598-fall10/king76symbolicexecution.pdf#page=2) · [DOI 10.1145/360248.360252](https://doi.org/10.1145/360248.360252)
   includes subtraction, a nonnegative test for IF and explicit jumps. The port
   expresses subtraction using addition and multiplication by −1 and permits richer
   guards. Assignments carry the next label and branches carry both targets.
