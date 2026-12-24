@@ -79,6 +79,8 @@ Section 3 interprets a unary predicate on values. Section 7 specifies δ by expr
 
 `RandomWhile.spec` embeds Figure 1 and adds sampling into ordinary variables. Source assignments retain the original While syntax over X. We likewise keep the original guard syntax. Only stores acquire the disjoint stream names Y. As for Skip, the infeasible ¬⊤ sampling rule has the same output as the positive rule.
 
+The embedded While rules preserve the target shapes of Figure 1, and the sampling rule targets ✓. Thus `RandomWhile.spec` also satisfies `Progress.Reserved`. Starting from an enabled program, `Progress.path_coverage` applies at every nonterminal node of a finite symbolic path, including infeasible branches. This is a consequence of the generic result. The package has no separate sampling coverage theorem.
+
 `draw` follows the premise whose store the current action commits. Sequencing forwards only its first premise. Testing a conditional or loop consumes no sample, even if a required premise samples. `step` proves that a selected sample assigns the next name, leaves other ordinary variables unchanged and shifts the tail once. All other actions preserve the tail. `path` and `from_initial` establish the exact offset for every finite prefix. `sound` and `complete` connect those paths to execution at an arbitrary initial valuation. `two_draws` checks that two sequential samples use names 0 and 1 and leave the tail starting at 2. This derives an index for the shifting semantics. It does not compare two independently implemented machines. These statements concern stream positions. They assume no probability law and imply no statistical independence of values.
 
 ## Verification
