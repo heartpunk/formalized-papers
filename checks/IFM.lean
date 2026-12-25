@@ -1,4 +1,5 @@
 import Lean
+import Papers.arxiv_2606_21698.ArraySOS
 import Papers.arxiv_2606_21698.ArrayValues
 import Papers.arxiv_2606_21698.RandomWhile
 import Papers.arxiv_2606_21698.Progress
@@ -18,6 +19,12 @@ open Papers.arxiv_2606_21698
 #print axioms Progress.abs_second
 #print axioms Progress.abs_substitution
 #print axioms Progress.abs_store
+#print axioms Arrays.write_success
+#print axioms Arrays.write_error
+#print axioms Arrays.loop_safe
+#print axioms Arrays.unroll
+#print axioms Arrays.reserved
+#print axioms RandomWhile.path_coverage
 #print axioms RandomWhile.step
 #print axioms RandomWhile.path
 #print axioms RandomWhile.sound
