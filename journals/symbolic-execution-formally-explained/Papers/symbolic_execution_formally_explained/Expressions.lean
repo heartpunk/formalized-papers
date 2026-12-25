@@ -112,7 +112,7 @@ theorem assignment [DecidableEq X] (v : X → L.V) (σ : X → Expr L X) (x : X)
   by_cases h : y = x <;> simp only [h, ↓reduceIte]
 
 /-- Finite computations, including zero steps. Induction exposes the last step. -/
-inductive Star (R : A → A → Prop) : A → A → Prop where
+inductive Star {A : Type _} (R : A → A → Prop) : A → A → Prop where
   | refl (x : A) : Star R x x
   | tail {x y z : A} (steps : Star R x y) (step : R y z) : Star R x z
 
