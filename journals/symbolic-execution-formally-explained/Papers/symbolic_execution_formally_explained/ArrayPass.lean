@@ -112,6 +112,74 @@ domain of p. 630. Neither policy silently normalizes strict conditionals. -/
   let s := process decl start ρ
   erase m s.pc s.temps
 
+private theorem call_chunk (decl : Nat → List Nat) (ys : List Nat) (args : List Term)
+    (s : Env) (tail : List Action) :
+    let chunk := List.zipWith (fun y a => Action.assign (.var y) a) ys args
+    process decl s (chunk ++ tail) = process decl (process decl s chunk) tail := by
+  induction ys generalizing args s with
+  | nil => rfl
+  | cons y ys ih =>
+    cases args with
+    | nil => rfl
+    | cons a args => exact ih args (assign s (.var y) a)
+
+/-- A generation step emits an indivisible chunk. In particular, the copy
+after allocation cannot be mistaken for the start of another chunk. -/
+private theorem chunk {D : Nat → Option Method} {p q : Code × List Action}
+    (step : Generate D p q) (decl : Nat → List Nat) :
+    ∃ more, q.2 = p.2 ++ more ∧ ∀ s tail,
+      process decl s (more ++ tail) = process decl (process decl s more) tail := by
+  cases step with
+  | call =>
+    refine ⟨_, rfl, ?_⟩
+    intro s tail
+    simp only [callActions, List.cons_append, process]
+    exact call_chunk _ _ _ _ _
+  | _ => exact ⟨_, rfl, fun _ _ => rfl⟩
+
+/-- At every reachable program boundary the current environment suffices to
+resume on any future actions. This avoids rescanning the prefix. Arbitrary
+cuts between an allocation and its copy would not justify this equation. -/
+theorem resume {D : Nat → Option Method} {code rest : Code} {ρ : List Action}
+    (gen : Star (Generate D) (code, []) (rest, ρ)) (decl : Nat → List Nat)
+    (s : Env) (tail : List Action) :
+    process decl s (ρ ++ tail) = process decl (process decl s ρ) tail := by
+  suffices ∀ q, Star (Generate D) (code, []) q → ∀ t,
+      process decl s (q.2 ++ t) = process decl (process decl s q.2) t from
+    this _ gen tail
+  intro q steps
+  induction steps with
+  | refl => intro t; rfl
+  | tail _ step ih =>
+    intro t
+    obtain ⟨more, eq, ok⟩ := chunk step decl
+    rw [eq, List.append_assoc, ih, ih more, ok]
+
+private theorem initialized (a : Arr) (x g : Nat) (fs : List Nat) (mem : g ∈ fs) :
+    read (.var x) (fs.foldl (fun b f => if g = f then b.write (.var x) .nil else b) a) =
+      .nil := by
+  have go (bs : List Nat) (b : Arr) (h : g ∈ bs ∨ read (.var x) b = .nil) :
+      read (.var x) (bs.foldl (fun c f => if g = f then c.write (.var x) .nil else c) b) =
+        .nil := by
+    induction bs generalizing b with
+    | nil => exact h.resolve_left (by simp)
+    | cons f bs ih =>
+      rw [List.foldl_cons]
+      apply ih
+      by_cases he : g = f
+      · exact .inr (by simp [he, read, same])
+      · simpa [he] using h
+  exact go fs a (.inl mem)
+
+/-- The displayed f[x] clause on p. 634 holds after *any* prior writes,
+for both kinds of destination and every declared field, duplicates included. -/
+theorem create_read (s : Env) (x g : Nat) (fs : List Nat) (h : Location) (mem : g ∈ fs) :
+    translate (create s x fs h) (.read (.var x) g) = .nil := by
+  have hx : (create s x fs h).vars x = .var x := by
+    cases h <;> simp [create, initArrays, assign, translate, bindName]
+  rw [translate, translate, hx]
+  exact initialized _ x g fs mem
+
 /-- Embedding of the earlier variable-indexed field arrays. -/
 @[expose] def embed : FieldExpr → Arr
   | .var g => .var g
@@ -230,5 +298,29 @@ theorem separation (m : Policy) :
       | test _ last =>
         cases last
         simp [FieldAllocation.fieldTest, Term.subst, Normal] at normal
+
+/-- Initializing field 0 on the newly allocated object does not fix the
+printed rule for mixed equality. The test reads field 0 of a nil receiver
+on the other side. Only the checked residual retains the failure here. -/
+theorem printed_fault :
+    Consistent emptyHeap ∧ (∀ a ∈ faultTrace, OneClass.Typed a) ∧
+    ¬ Finishes emptyHeap faultTrace ∧
+    (∃ p, run .printed fields faultTrace = some p ∧ Holds emptyHeap p) ∧
+    (∃ p, run .checked fields faultTrace = some p ∧ p.eval emptyHeap = none) := by
+  let result (m : Policy) := Term.conj
+    (.conj (.bool true) (.conj (.bool true) (.bool true)))
+    (.neg (m.different (.ite (m.different (.var 3)) .nil (.read (.var 3) 0))))
+  have computes (m : Policy) : run m fields faultTrace = some (result m) := by
+    let a := Term.ite (.eq (.var 4) (.var 3)) .nil (.read (.var 3) 0)
+    let b := Term.ite (m.different (.var 3)) .nil (.read (.var 3) 0)
+    let g := Term.conj (.bool true) (.conj (.bool true) (.bool true))
+    have old : NewSub m 4 g g := .conj (.bool _) (.conj (.bool _) (.bool _))
+    have v : NewSub m 4 (.var 3) (.var 3) := .var (by decide)
+    have sub : NewSub m 4 a b := .ite (.left v) .nil (.read 0 v)
+    change ((substituteNew m 4 (.conj g (.neg (.eq (.var 4) a)))).bind
+      fun q => erase m q []) = _
+    rw [substituteNew_iff.mpr (.conj old (.neg (.left sub))), Option.bind_some, erase]
+  exact ⟨empty_consistent, OneClass.fault_typed, fault_blocked,
+    ⟨result .printed, computes _, rfl⟩, ⟨result .checked, computes _, rfl⟩⟩
 
 end Papers.symbolic_execution_formally_explained.Heap.ArrayPass
