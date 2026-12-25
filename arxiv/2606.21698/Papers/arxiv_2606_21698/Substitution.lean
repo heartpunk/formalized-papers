@@ -53,6 +53,69 @@ theorem eval_after (a : Algebra ar V) (s : Y → V) (σ : X → Expr ar Y) (t : 
     simp only [Expr.eval, Expr.subst]
     exact congrArg (a o) (funext ih)
 
+/-- Appendix, before Lemma 1. A homomorphism out of the free term algebra is
+uniquely determined once its values on generators are specified. -/
+theorem eval_unique (a : Algebra ar V) (s : X → V) (f : Expr ar X → V)
+    (leaf : ∀ x, f (.var x) = s x)
+    (node : ∀ o args, f (.app o args) = a o (fun i => f (args i))) :
+    f = Expr.eval a s := by
+  funext t
+  induction t with
+  | var x => exact leaf x
+  | app o args ih => exact (node o args).trans (congrArg (a o) (funext ih))
+
+/-- The displayed operation equation alone cannot force identity on generators.
+Both constant maps preserve a unary identity operation. -/
+theorem operations_alone :
+    let arity : Unit → Nat := fun _ => 1
+    let a : Algebra arity Bool := fun _ args => args (0 : Fin 1)
+    ∃ f g : Expr arity Bool → Bool, f ≠ g ∧
+      (∀ o args, f (.app o args) = a o (fun i => f (args i))) ∧
+      (∀ o args, g (.app o args) = a o (fun i => g (args i))) := by
+  intro arity a
+  refine ⟨fun _ => false, fun _ => true, ?_, fun _ _ => rfl, fun _ _ => rfl⟩
+  intro h
+  exact Bool.false_ne_true (congrFun h (.var false))
+
+/-- The two unit laws for the term monad, in substitution form. -/
+theorem subst_units (ar : Op → Nat) (X Y : Type) :
+    (∀ (σ : X → Expr ar Y) (x : X), (Expr.var x).subst σ = σ x) ∧
+    ∀ e : Expr ar X, e.subst Expr.var = e := by
+  refine ⟨fun _ _ => rfl, ?_⟩
+  intro e
+  induction e with
+  | var => rfl
+  | app o args ih => exact congrArg (Expr.app o) (funext ih)
+
+/-- Associativity for arbitrary substitutions between three sets of generators. -/
+theorem subst_assoc {Z : Type} (σ : X → Expr ar Y) (τ : Y → Expr ar Z) (e : Expr ar X) :
+    (e.subst σ).subst τ = e.subst (fun x => (σ x).subst τ) := by
+  induction e with
+  | var => rfl
+  | app o args ih => exact congrArg (Expr.app o) (funext ih)
+
+/-- Section 3. Valuation followed by evaluation over values. -/
+theorem eval_extension (a : Algebra ar V) (s : X → V) (e : Expr ar X) :
+    e.eval a s = (e.subst (Expr.var ∘ s)).eval a id :=
+  eval_after a id (Expr.var ∘ s) e
+
+/-- Section 6. Substitution factors through a term of terms and flattening. -/
+theorem subst_extension (σ : X → Expr ar Y) (e : Expr ar X) :
+    e.subst σ = (e.subst (Expr.var ∘ σ)).subst id :=
+  (subst_assoc (Expr.var ∘ σ) id e).symm
+
+/-- Appendix, left square. Renaming commutes with flattening. -/
+theorem flatten_natural (f : X → Y) (t : Expr ar (Expr ar X)) :
+    (t.subst id).subst (Expr.var ∘ f) =
+      (t.subst (Expr.var ∘ Expr.subst (Expr.var ∘ f))).subst id :=
+  (subst_assoc id (Expr.var ∘ f) t).trans (subst_extension (Expr.subst (Expr.var ∘ f)) t)
+
+/-- Appendix, right square. Evaluating the subterms first and evaluating
+the flattened term give the same value. -/
+theorem eval_flatten (a : Algebra ar V) (t : Expr ar (Expr ar V)) :
+    (t.subst (Expr.var ∘ Expr.eval a id)).eval a id = (t.subst id).eval a id :=
+  (eval_extension a (Expr.eval a id) t).symm.trans (eval_after a id id t)
+
 variable {Pred Logic : Type} {pa : Pred → Nat} {la : Logic → Nat}
 
 /-- Section 3. Atomic predicates applied to terms, closed under truth-table operations. -/
