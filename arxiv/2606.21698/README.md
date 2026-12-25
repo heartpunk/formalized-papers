@@ -34,6 +34,7 @@ All declarations live in [`Papers.arxiv_2606_21698`](Papers/arxiv_2606_21698/).
 | Iterating Proposition 1 | `Progress` | `enabled_not_preserved`, `step_enabled`, `sstep_enabled`, `while_reserved`, `while_coverage` |
 | Example 7, exact frontiers | `Progress` | `abs_first`, `abs_second`, `abs_substitution`, `abs_store` |
 | §7 array interpretation | `ArrayValues` | `Arrays.sparse`, `Arrays.no_delta`, `Arrays.no_delta_read`, `Arrays.integer_fallback` |
+| §7 sorted writes | `SortedWrite` | `SortedWrite.step`, `SortedWrite.present` |
 | §7 control and path coverage | `ArraySOS` | `Arrays.spec`, `write_success`, `write_error`, `loop_safe`, `unroll`, `reserved`, `RandomWhile.path_coverage` |
 | §7 sampling throughout While | `RandomWhile` | `step`, `path`, `from_initial`, `sound`, `complete`, `two_draws` |
 
@@ -78,7 +79,7 @@ Section 3 interprets a unary predicate on values. Section 7 specifies δ by expr
 
 [ArraySOS](Papers/arxiv_2606_21698/ArraySOS.lean) assembles the clauses into a full rule table for the original concrete and symbolic step relations. It keeps expressions, values, δ and Boolean safety parametric. Under the displayed assignment guard, success evaluates the supplied update expression in the old state and terminates. Failure reaches Error with the original state. This says nothing about the subsequent Error action, which the caller supplies separately.
 
-The generic table allows both assignment forms on every variable. [SortedWrite](Papers/arxiv_2606_21698/SortedWrite.lean) specializes the actual step to §7, p. 13. `pack` represents arbitrary disjoint scalar and array stores. For any index and RHS evaluating to a natural index and an integer, `step` computes the guarded transition. Success writes `updateAt` at the specified array, preserving every other cell, array and scalar. Failure signals Error with no change. `present` proves lookup on the domain. Missing reads and ill-sorted operations have arbitrary completions because the generic algebra is total. This proves both outcomes for every unary δ and supplies no bounds guarantee from δ. The paper’s size test need not imply membership.
+The generic table allows both assignment forms on every variable. [SortedWrite](Papers/arxiv_2606_21698/SortedWrite.lean) specializes the actual step to §7, p. 13. `pack` represents arbitrary disjoint scalar and array stores. For any index and RHS evaluating to a natural index and an integer, `step` computes the guarded transition. Success writes `updateAt` at the specified array, preserving every other cell, array and scalar. Failure signals Error with no change. `present` proves lookup on the domain. Missing reads and ill-sorted operations have arbitrary completions because the generic algebra is total. For every unary δ, the guard selects one of these outcomes. This supplies no bounds guarantee from δ. The paper’s size test need not imply membership.
 
 The loop expansion implements the analogy on p. 14. The first stage tests safety and the second tests the guard. A true branch sequences the original body with the unchecked loop so every iteration repeats the safety check. This is an explicit interpretation of the sketch. It does not repair δ. For any Error handler respecting the termination convention, `Arrays.reserved` proves the hypothesis of `Progress.path_coverage` for the entire rule table.
 
