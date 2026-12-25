@@ -15,6 +15,29 @@ For each reuse, record the original author and source permalink, exact revision
 (or comment timestamp and digest), what changed and where, license, required
 notices and permission permalink. Link any package-specific record here.
 
+## Shared archive
+
+Agents working for Sophie or any other maintainer must obtain and preserve
+the source and permission evidence for each reuse in a shared archive
+separate from this repository and the original forge. Make sure other
+maintainers can retrieve it. A private agent workspace or a
+bookmark alone cannot serve as the archive.
+
+Save the exact source revision or discussion body, the relevant permission
+and license text, and enough surrounding context to establish their scope.
+Include the author, source URL, revision or update time, capture time and
+SHA-256 digest. For GitHub comments, preserve the exact UTF-8 API body
+without adding a newline. Keep earlier versions when the source changes.
+
+Index the archived evidence by the source permalink and revision or digest
+recorded here. Retrieve the saved copy and verify it against the record.
+Keep restricted material access-controlled and out of public Git. If the
+shared archive is unavailable, a copy cannot be retained, or the digest
+differs, report the gap in the review and track it until resolved.
+
+Archive status for the eleven entries below is unverified. A digest in
+this table alone does not establish that a shared copy exists.
+
 ## Review snippets confirmed in [issue 17](https://github.com/heartpunk/formalized-papers/issues/17)
 
 The authors confirmed Apache-2.0 for their own listed Lean snippets, including
