@@ -62,6 +62,11 @@ open Papers.katamaran
 #print axioms AppendVC.copy_return
 #print axioms AppendVC.reverseLoop_return
 #print axioms AppendVC.reverse_return
+#print axioms ListSolver.correct
+#print axioms ListSolver.residual_iff
+#print axioms Tree.closed_prune
+#print axioms reflect_sound
+#print axioms defer_pending
 #print axioms AppendVC.foreign_valid
 #print axioms AppendVC.broken_symbolic
 #print axioms AppendVC.pointer_cases

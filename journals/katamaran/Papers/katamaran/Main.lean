@@ -26,6 +26,7 @@ public import Papers.katamaran.Spatial
 public import Papers.katamaran.LinkedLists
 public import Papers.katamaran.MinimalCaps
 public import Papers.katamaran.Postprocess
+public import Papers.katamaran.Reflection
 public import Papers.katamaran.SolverBridge
 public import Papers.katamaran.Staged
 public import Papers.katamaran.SumMaxLen

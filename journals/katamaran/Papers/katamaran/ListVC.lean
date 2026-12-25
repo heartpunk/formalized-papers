@@ -16,6 +16,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 public import Papers.katamaran.Append
+public import Papers.katamaran.ListSolver
 
 /-! # Table 1 through the generator
 Independent core expressions for v3 test/LinkedList.v:187–240. Each letE adds
@@ -92,7 +93,7 @@ theorem length_vc : vc (spec .length) lengthBody := by
     rintro ⟨⟩ ⟨⟩ _
     refine ⟨(), (holds_one _ _).mpr ?_, [], _, _, rfl, rfl, trivial⟩
     change 1 + (ys.length : Int) = ((x :: ys).length : Int)
-    simp [Int.add_comm]
+    exact (ListSolver.length_step x ys _ rfl).symm
   · rintro z hz
     have e : p = .inr z := hz
     subst p
@@ -172,7 +173,7 @@ theorem reverseLoop_vc : vc (spec .reverseloop) reverseLoopBody := by
     have e : zs = us.reverse ++ x :: ys := (holds_one _ _).mp h
     refine ⟨zs, (holds_one _ _).mpr ?_, [], _, _, rfl, rfl, trivial⟩
     change zs = (x :: us).reverse ++ ys
-    simpa using e
+    exact ListSolver.loop_step x us ys zs e
   · rintro z hz
     have e : p = .inr z := hz
     subst p
