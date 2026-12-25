@@ -11,10 +11,12 @@ verification condition generators. No endorsement is implied. See README.md for 
 
 /-
 Copyright (c) 2026 Sophie Smithburg (heartpunk)
+Original contributions are dual-licensed MIT OR Apache-2.0.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 public import Papers.katamaran.BooleanSolver
+public import Papers.katamaran.Machine
 
 /-! # Composing solvers and processing lists of constraints
 An independent Lean implementation of the control flow of Katamaran v3,
@@ -301,5 +303,49 @@ theorem opposing (G : Type) (b : Bool) :
     cases b <;> cases bad
   refine ⟨_, rfl, rfl, rfl, ?_⟩
   exact impossible _ rfl
+
+/-- Give the same constant expression a callable name and its restricted contract. -/
+abbrev signature : Language :=
+  ⟨Unit, Empty, fun _ => Bool, fun _ => Bool, fun _ => restricted⟩
+
+/-- Closed singleton program, with no foreign actions. -/
+@[expose] def program : Program signature Unit Unit :=
+  (fun _ => some (.ret (.lit true)), fun _ _ _ _ _ => False)
+
+/-- Executing a literal return inspects no function declarations. -/
+private theorem same_vc (solver : Solver) (b : Bool) :
+    VC solver restricted (.ret (.lit b) : Exp signature Bool Bool) =
+    VC solver restricted (constant b) := by
+  rfl
+
+private theorem verify_body {solver : Solver}
+    (ok : ∀ b, (VC solver restricted (constant b)).sat () ↔ b = true) :
+    Verified program solver := by
+  intro f e he
+  have h : some (.ret (.lit true) : Exp signature Bool Bool) = some e := he
+  cases h
+  change (VC solver restricted (.ret (.lit true) : Exp signature Bool Bool)).sat ()
+  rw [same_vc]
+  exact (ok true).mpr rfl
+
+theorem all_verified : Verified program solve := verify_body schedule_iff
+
+/-- Lemma 6.1 on every return from the verified function under its precondition. -/
+theorem adequate (i v : Bool) (pre : Holds i restricted.req)
+    (run : ∃ n, Steps program n
+      (.run (.call () (.lit i)) () ((), ()) .halt)
+      (.done v () ((), ()) .halt)) : i = v := by
+  obtain ⟨z, hz⟩ := adequacy_closed ((spec_iff _).mp verified) all_verified
+    (fun _ => ⟨_, rfl⟩) () ⟨rfl, rfl⟩ i () () () () () () v pre run
+  exact hz _ (List.Mem.head _)
+
+/-- The precondition holds and the call really returns. -/
+theorem returns : Holds true restricted.req ∧
+    Steps program 3 (.run (.call () (.lit true)) () ((), ()) .halt)
+      (.done true () ((), ()) .halt) := by
+  refine ⟨(holds_append _ [_] [_]).mpr
+    ⟨(holds_one _ _).mpr rfl, (holds_one _ _).mpr rfl⟩, ?_⟩
+  refine .more (.call _ _ _ _ _ (.ret (.lit true)) rfl) ?_
+  exact .more (.ret _ _ _ _) (.more (.restore _ _ _ _ _) (.refl _))
 
 end Papers.katamaran.Rounds
