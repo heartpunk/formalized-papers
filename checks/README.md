@@ -15,12 +15,24 @@ container has two CPUs, 3 GiB of memory and no swap. The existing `run.sh`
 entry points call the same flake commands and ignore legacy checkout arguments.
 
 To build the image archive alone, use `nix build .#checker-image`. For a
-Docker-free run, `nix flake check -L` on Linux builds King, FAC 2021, iFM and the
-[three-way comparison](../Comparison/README.md), prints
-their axiom reports and runs the ICTAC and TCS Rocq comparisons in Nix. To keep a native receipt,
+Docker-free run, `nix flake check -L` on Linux builds each Lean target listed below, prints its
+axiom report and runs the ICTAC and TCS Rocq comparisons in Nix. To keep a native receipt,
 use e.g. `nix build .#checks.x86_64-linux.tcs` and inspect `result/`.
 On Apple Silicon macOS the Lean development shell still supports
 `nix develop -c lake build`. Run the comparison targets on Linux.
+
+## Lean checks
+
+Run `lake build` and then `lake env lean checks/<file>.lean` for a specific report.
+The corresponding flake checks build their own prerequisites.
+
+| Target | Report | Scope |
+| --- | --- | --- |
+| King1976 | [King](King.lean) | Feasible paths and commutativity |
+| IFM | [IFM](IFM.lean) | Symbolic SOS, bisimulation and finite paths |
+| FAC2021 | [FAC2021](FAC2021.lean) | Basic programs, recursion, arrays and heaps |
+| Comparison | [Comparison](Comparison.lean) | [Three-way agreement](../Comparison/README.md) |
+| Katamaran | [Katamaran](Katamaran.lean) | [Verification conditions, refinement and adequacy](../journals/katamaran/README.md) |
 
 ## What runs
 

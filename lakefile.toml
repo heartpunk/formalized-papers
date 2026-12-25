@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran"]
 
 [leanOptions]
 autoImplicit = false
@@ -31,3 +31,9 @@ globs = ["Papers.symbolic_execution_formally_explained.+"]
 
 [[lean_lib]]
 name = "Comparison"
+
+[[lean_lib]]
+name = "Katamaran"
+srcDir = "journals/katamaran"
+roots = []
+globs = ["Papers.katamaran.+"]
