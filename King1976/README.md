@@ -43,7 +43,9 @@ The converse `Tree.leaf_of` has the same observations and an explicit
 `Tree.DecidesPC` parameter. One input taking a raw branch cannot tell us
 whether any other input can take the opposite branch. The proof asks the
 parameter about that opposite condition. This package supplies no general
-decision procedure. The first property and POWER need none.
+decision procedure. Only `Tree.leaf_of_classical` instantiates this parameter
+by classical reasoning to give the unconditional reverse theorem. The first
+property and POWER need neither a solver nor classical reasoning.
 
 The tree development adapts the review and `KingCheck.lean` in
 [issue #18](https://github.com/heartpunk/formalized-papers/issues/18)

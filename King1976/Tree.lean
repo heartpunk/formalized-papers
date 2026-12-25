@@ -187,6 +187,12 @@ theorem leaf_of (dec : DecidesPC) {p s' xs' z'} (h : Leaf p s' xs' z') : ∀ {s}
     obtain ⟨xs, z, l, r, n⟩ := ih q'
     exact ⟨_, z, .step e l, r, by simp only [List.map_cons, q'.observe_eq, n]⟩
 
+/-- Unconditional reverse correspondence by excluded middle on satisfiability.
+This specialization supplies no executable test for polynomial constraints. -/
+theorem leaf_of_classical {p s' xs' z'} (h : Leaf p s' xs' z') : ∀ {s}, Same s s' →
+    ∃ xs z, KLeaf p s xs z ∧ Same z z' ∧ xs.map observe = xs'.map observe :=
+  leaf_of (fun _ => Classical.propDecidable _) h
+
 /-- Property 1 with a concrete execution of the entire original tree trace. -/
 theorem witness {p l xs z} (h : KLeaf p (.init l) xs z) :
     ∃ i, Run p ⟨i, l⟩ (xs.map (instantiate i)) (instantiate i z) ∧ z.pc.eval i = true := by
