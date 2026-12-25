@@ -135,4 +135,53 @@ theorem createField_correct (s : State) (hs : Consistent s) (y x : Nat) (hne : y
     · have h := (fresh_read s env y f x fs g declared .printed).1
       simpa [result, State.arrayAt, State.setField, State.alloc, sep, env] using h
 
+/-- Read a field array symbolically. Matching names erase the previous array.
+Other names may still alias, so keep the equality test. -/
+@[expose] def selectField (j : Nat) : FieldExpr → Term
+  | .var g => .read (.var j) g
+  | .write old i v =>
+    let value := match v with
+      | none => Term.nil
+      | some y => Term.var y
+    if i = j then value else .ite (.eq (.var i) (.var j)) value (selectField j old)
+
+/-- The generated strict conditional denotes the actual read in any object
+environment. The indices need not denote distinct objects. -/
+theorem selectField_eval (s : State) (env : Nat → Obj) (j : Nat) (a : FieldExpr) :
+    (selectField j a).eval {s with vars := fun i => .ref (env i)} =
+      some (a.eval s.arrayAt env (fieldValue env) (env j)) := by
+  induction a with
+  | var => rfl
+  | write old i v ih =>
+    by_cases e : i = j
+    · subst i
+      cases v <;> simp [selectField, Arrays.ArrayExpr.eval, Term.eval, fieldValue]
+    · cases v <;> by_cases h : env i = env j <;>
+        simp [selectField, e, Arrays.ArrayExpr.eval, Term.eval, ih, fieldValue, h,
+          select, Value.asBool]
+
+/-- Fresh-field initialization removes the name syntactically, independently
+of the array that preceded the writes, including repeated field declarations. -/
+theorem select_initialized (x g : Nat) (fs : List Nat) (hg : g ∈ fs) (a : FieldExpr) :
+    selectField x (initFields x g fs a) = .nil := by
+  suffices h : ∀ b, selectField x (initFields x g fs b) =
+      if g ∈ fs then .nil else selectField x b by rw [h, ite_eq_left hg]
+  clear hg
+  induction fs with
+  | nil => intro b; rfl
+  | cons f fs ih =>
+    intro b
+    change selectField x (initFields x g fs (if g = f then b.write x none else b)) = _
+    rw [ih]
+    by_cases e : g = f <;> simp [e, selectField]
+
+/-- The array expansion on p. 634 computes exactly the fresh-read residual
+of the backward heap rule on p. 630, for either policy. -/
+theorem select_created (x y f g : Nat) (fs : List Nat) (hg : g ∈ fs)
+    (m : Policy) (r : Term) :
+    selectField x (createField y f x fs g) = r ↔ NewSub m x (.read (.var x) g) r := by
+  unfold createField
+  rw [select_initialized x g fs hg]
+  exact ⟨fun e => e ▸ NewSub.here g, fun d => (NewSub.here g).functional d⟩
+
 end Papers.symbolic_execution_formally_explained.Heap
