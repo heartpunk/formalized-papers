@@ -205,4 +205,101 @@ theorem valid_iff (b : Bool) : (VC round restricted (constant b)).sat () ↔ b =
 theorem shallow : vc restricted (constant true) :=
   Artifact.vc_sound round_spec _ _ ((valid_iff true).mpr rfl)
 
+private theorem assume_intro {solver : Solver} (ok : Pointwise.Spec solver)
+    {w : World} (i : Val w) (p : Path w.ctx) (k : Box (Post One) w)
+    (post : Holds i.val p → ∀ {u} (a : Arrow w u) (j : Val u), a.pull j = i →
+      (k a .unit).sat j.val) :
+    (guard solver .demonic w p k).sat i.val := by
+  have h := ok w p
+  unfold guard
+  cases he : solver w p with
+  | none => trivial
+  | some s =>
+    rw [he] at h
+    intro hs
+    exact post ((h i.val i.property).mpr hs) _ _ (advance_descend i s hs)
+
+private theorem assert_intro {solver : Solver} (ok : Pointwise.Spec solver)
+    {w : World} (i : Val w) (p : Path w.ctx) (k : Box (Post One) w)
+    (hp : Holds i.val p) (post : ∀ {u} (a : Arrow w u) (j : Val u), a.pull j = i →
+      (k a .unit).sat j.val) :
+    (guard solver .angelic w p k).sat i.val := by
+  have h := ok w p
+  unfold guard
+  cases he : solver w p with
+  | none =>
+    rw [he] at h
+    exact False.elim (h _ i.property hp)
+  | some s =>
+    rw [he] at h
+    have hs := (h i.val i.property).mp hp
+    exact ⟨hs, post _ _ (advance_descend i s hs)⟩
+
+/-- For this pure contract no spatial search is needed. Both directions
+hold for any correct solver, regardless of how it transports residuals. -/
+theorem pure_iff {solver : Solver} (ok : Artifact.Spec solver) (b : Bool) :
+    (VC solver restricted (constant b)).sat () ↔ b = true := by
+  constructor
+  · intro h
+    have shallowOK := Artifact.vc_sound ok _ _ h
+    obtain ⟨z, hz, _⟩ := shallowOK true ((holds_append _ [_] [_]).mpr
+      ⟨(holds_one _ _).mpr rfl, (holds_one _ _).mpr rfl⟩)
+    exact Eq.symm (hz _ (List.Mem.head _))
+  · rintro rfl
+    have good := (spec_iff _).mp ok
+    intro x
+    let w : World := ⟨Unit × Bool, []⟩
+    let i : Val w := ⟨((), x), holds_nil _⟩
+    let t : Sym Bool w := .last
+    refine assume_intro good i (transport t restricted.req) _ ?_
+    intro hp u a j hj
+    have hx : x = true := ((holds_transport _ _ _).mp hp) _ (List.Mem.head _)
+    refine ⟨(), ?_⟩
+    let d := weaken u Unit
+    let j' := Papers.katamaran.extend j ()
+    let yz := Term.pair (persist (persist t a) ((Arrow.id u).then d))
+      (.pair (persist (Term.lit (G := u.ctx) true) d) (newest u Unit))
+    refine assert_intro good j' (transport yz restricted.ens) _ ?_ ?_
+    · apply (holds_transport _ _ _).mpr
+      apply (holds_one _ _).mpr
+      change (persist (persist t a) ((Arrow.id u).then d)).eval j'.val = true
+      rw [eval_persist _ _ (show ((Arrow.id u).then d).pull j' = j from rfl),
+        eval_persist a j hj]
+      exact hx
+    · intros
+      trivial
+
+/-- The complete v3 schedule, including the deferring user solver. -/
+theorem schedule_iff (b : Bool) : (VC solve restricted (constant b)).sat () ↔ b = true :=
+  pure_iff verified b
+
+private theorem via_valid {solver : Solver} (ok : Artifact.Spec solver)
+    (valid : ∀ b, (VC solver restricted (constant b)).sat () ↔ b = true) :
+    vc restricted (constant true) :=
+  Artifact.vc_sound ok restricted (constant true) ((valid true).mpr rfl)
+
+theorem schedule_shallow : vc restricted (constant true) :=
+  via_valid verified schedule_iff
+
+/-- Unlike opposing literal tests, two opposing tests on the newest variable
+leave a residual projection. No valuation can satisfy the returned solution. -/
+theorem opposing (G : Type) (b : Bool) :
+    ∃ s : Solution (G × Bool),
+      solve ⟨G × Bool, []⟩ [.flag .last (!b), .flag .last b] = some s ∧
+      s.ctx = G ∧ s.residual.length = 1 ∧ ∀ g, ¬ s.holds g := by
+  let w : World := ⟨G × Bool, []⟩
+  let p : Path (G × Bool) := [.flag .last (!b), .flag .last b]
+  have impossible (s : Solution (G × Bool)) (eq : solve w p = some s) (g : G × Bool) :
+      ¬ s.holds g := by
+    have spec := (spec_iff _).mp verified w p
+    rw [eq] at spec
+    intro hs
+    have h : Holds g p := (spec g (holds_nil _)).mpr hs
+    have left : g.2 = !b := h _ (List.Mem.head _)
+    have right : g.2 = b := h _ (List.Mem.tail _ (List.Mem.head _))
+    have bad := right.symm.trans left
+    cases b <;> cases bad
+  refine ⟨_, rfl, rfl, rfl, ?_⟩
+  exact impossible _ rfl
+
 end Papers.katamaran.Rounds
