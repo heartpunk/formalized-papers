@@ -1,0 +1,162 @@
+# Compositional Symbolic Execution for Correctness and Incorrectness Reasoning
+
+The Lean development follows the published ECOOP 2024 paper by Andreas Lööw, Daniele Nantes-Sobrinho, Sacha-Élie Ayoun, Caroline Cronjäger, Petar Maksimović and Philippa Gardner. The proceedings are the reference for numbered statements. The authors’ extended version supplies the rules and proofs left to the appendices.
+
+## Source & Attribution
+
+| Edition | Source | PDF SHA-256 |
+| --- | --- | --- |
+| ECOOP 2024, LIPIcs 313, article 25, pp. 25:1–25:28 | [Proceedings](https://doi.org/10.4230/LIPIcs.ECOOP.2024.25) | `13096494a83b65d3043107e27f5e69cdf1c313d8d2d93f74061b17e82d38dd41` |
+| Extended version, 19 September 2024 | [arXiv:2407.10838v2](https://arxiv.org/abs/2407.10838v2) | `c74f1d1f66e2489f48146c01cb48493f725e66d996b1b2fa1ee031b3ddda87e2` |
+
+Both PDFs are © 2024 the authors, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and provided [without warranties](https://creativecommons.org/licenses/by/4.0/legalcode#s5). Sophie Smithburg (heartpunk) adapted the mathematics into Lean 4 with OpenAI Codex. The new definitions, proofs, and checked examples are distributed under [Apache 2.0](LICENSE). No endorsement by the authors is implied.
+
+## Main Results
+
+Names are relative to [`Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning`](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/).
+
+OX is over-approximate execution for verification. UX is under-approximate execution for finding concrete witnesses. An error, a missing resource, and a symbolic abort are separate outcomes.
+
+| Paper | Principal proof or checked boundary |
+| --- | --- |
+| §4, Theorem 1 | `Core.theorem1_appendix`, `Core.theorem1_repaired`, `Core.lookup_iff` |
+| §5, Theorem 3 | `CSE.Full.theorem3_ox`, `CSE.Full.theorem3_ux`, `CSE.FoldExample.printed_ux_fails`, `printed_ox_fails`, `CSE.Boundaries.mutation_ux` |
+| §6, Theorem 6 | `CSE.theorem6_consume`, `CSE.theorem6_produce` |
+| §7, Theorem 7 | `CSE.theorem7`, `CSE.RepairExample.full_gap`, `CSE.biab_semantic` |
+| §§8.1–8.2 | `Core.testing_repaired`, `CSE.Verify.verifyOX_sound`, `CSE.Verify.extend_context` |
+| §8.3, Theorem 8 | `CSE.Synthesis.theorem8`, `CSE.Synthesis.full_synthesis`, `CSE.Synthesis.internalize`, `CSE.Verify.ReturnExample.synthesis_gap` |
+
+## Formalization Notes
+
+### Execution and representation
+
+- **§§3–4.** `Core.Run` is a concrete big-step relation. `Core.Trace` represents symbolic paths as partial functions of finite valuations with a support bound. It groups primitive branches with equal outcomes under disjoint guards. `Core.theorem1_repaired` proves both directions by induction on finite derivations, including recursively inlined calls, for the consistent variant described below.
+- **Figure 3.** `Core.lookup_ox` and `Core.lookup_ux` separately check the split rules for explicit bindings. `Core.asPath_iff` embeds an explicit state when its terms have bounded support and earlier defined values survive extensions. `Core.lookup_iff` proves the split rules and the extensional path semantics agree on all models of each lookup outcome. `Core.represent` reifies a path whose models have a uniform bound on the number of occupied heap cells. Addresses may vary.
+- **§5.** `CSE.Join` is disjoint heap union, including retained freed cells. `CSE.models_perm` proves that enumerating the same resources differently preserves their meaning. Predicates may describe multiple heaps. The logic includes implication and existential quantification. The engine consumes separating conjunctions and produces finite disjunctions of such conjunctions.
+- **Theorem 3.** `CSE.Full.Exec` composes inline blocks, exposed lookup, specification calls, ghost commands, sequences and conditionals. Specification validity is checked against the erased concrete calls. The positive results use `Full.Ready` for operation laws, freshness, the explicit heap view, lookup exposure, and OX representability at inline boundaries. UX folding requires an input resource model in addition to strict exactness. Aborts retain reachability and omit diagnostic payloads. UX replay excludes aborts.
+
+### Matching and applications
+
+- **§6.** The matching plan must permute the target assertions, introduce fresh names and cover each successive target. Matching learns outputs and rechecks the instantiated assertion. Theorems for the plan and production establish Properties 1–7. `CSE.Examples.Call.example2` checks a specification call. `CSE.Examples.Plan.two_orders` and `learn` check Example 4.
+- **§7.** `CSE.Biab` covers all four inference rules. Exact symbolic replay assumes well-formed inputs, symbolic framing under the stated freshness condition, and neutrality of fix constraints. `CSE.biab_semantic` instead constructs a concrete witness using UX soundness and concrete framing. `CSE.Frame.run_back` proves the disjoint heap frame argument for non-missing executions in the consistent variant, including recursive calls and allocation.
+- **§§8.1–8.2.** With exact satisfiability and exhaustive exploration, modeled assertion reports correspond to finite concrete violations. OX verification uses Figure 4 and simulation of the body followed by the return assignment. Context extension uses a fixed implementation context and defined returns.
+- **§8.3.** Each bi-abductive trace produces a candidate. `CSE.Synthesis.toAsrt_iff` accounts for hiding local variables. `full_synthesis` combines the concrete production rules, the composed UX engine and the proved frame property. It requires a valid specification context, erasure to the source program with its return assignment, and explicit support for the anti-frame variables. Transfer to the body alone uses Appendix D.1’s defined-return condition. `coalesce` covers Remark 11.
+
+### Printed rules and qualifications
+
+- **Core.** In the extended version, A.2 and B.2 disagree on the free-miss payload. B.2 also permits a failed mutation RHS at an absent address, and B.6 labels a failed assertion successful. See `Core.theorem1_appendix`, `mutation_appendix` and `testing_appendix`. The separate repaired policy uses concrete guards and diagnostics, includes NoFunc and retains the callee’s resulting heap on failure. Inline errors use the final callee error variable under the argument-evaluation guard.
+- **Folding.** In `CSE.FoldExample.theorem3_fold_gap`, q(x) requires x = 0 and p(x) allows q(x) or x = 1. Both are exact. At x = 1 the folded result has a model while the input has none. Separately, `Core.theorem3_hidden` illustrates Remark 12 when a folded predicate owns the requested cell.
+- **Matching.** `CSE.Examples.pure_thresholds` checks both thresholds printed in Example 5. `empty_candidates` checks extended Figure 10’s negated conjunction on an empty predicate family. The main proof uses the proceedings’ no-match test.
+- **Repair.** Proceedings §7, pp. 25:20–21 (extended Theorem 8). Biab-Miss takes both space and a path condition from fix. Theorem 7 replays with true. In `RepairExample.full_gap`, retrying a missing lookup constrains a fresh cell to zero. Every successful replay from the spatial cell alone still admits one, so cannot yield the same symbolic state. The corresponding true fix works (`full_plain`). `retry_wf` checks both paths and definedness of the result store. `erase_iff` characterizes equality of the retry inputs precisely by entailment of the constraint on the framed path. This is the neutrality step of the conditional proof. The examples in Appendix F do not establish it for arbitrary fixes.
+- **Return.** `CSE.Verify.ReturnExample.return_gap` checks that verifying an error postcondition for `skip; return 1/0` does not establish the defined-return clause of D.1.
+
+### Which evaluation rules are used?
+
+Extended A.1 makes division by zero fail. B.1 displays Eval-Div only for
+successful division. For the two examples using 1/0 we complete symbolic
+evaluation with the corresponding failure, following proceedings §4.2 and
+extended Lemma C.5 (which includes evaluation errors). The examples test
+that completion of B.1. Neither claims to derive the failure from Eval-Div
+alone. In particular the B.2 mutation rule consumes a failed evaluation.
+The fold and deallocation examples do not use this completion.
+
+### Translation scope
+
+The proceedings’ Theorem 3 (§5, p. 25:17) is represented by two propositions.
+`Full.Printed.Theorem3OX` uses all derivable branches as the outcome set and excludes
+every reachable abort. It allows an extending valuation. `Theorem3UX` keeps the
+same valuation and requires strict exactness at every syntactic fold, even in
+untaken branches. An abort has no ordinary result to replay. The call contracts
+in `Full.Printed.Valid` are mode-specific framed conditions. They are not proved
+equivalent to Appendix D.1's finite, mixed-mode environment with internalizations.
+
+* **UX folding is a substantive gap.** The authors of [The Next 700 Memory
+  Models, v2](https://arxiv.org/abs/2508.15576v2), §5.4 footnote 7, already
+  report finding a counterexample during mechanization. They give no details
+  there, so we cannot identify it with this one. They treat fold and unfold
+  for OX. Here `FoldExample.printed_ux_fails` uses the q/p example above.
+  The fold argument is computed by evaluating the program variable x
+  in the input store (`actual_arg`). The command interface more generally
+  accepts supplied substitutions. Even the two alternatives of p are disjoint for a fixed input
+  (`disjoint_cases`). Uniqueness of a satisfying heap cannot ensure that the
+  branch consumed during folding is satisfiable at every output valuation.
+* **OX diagnostic discrepancy.** `FoldExample.printed_ox_fails` depends on
+  completing the proceedings with extended A.2 and B.2. On free(0) with an
+  absent cell, both report miss. A.2 puts MissingCell in err and B.2
+  Free-Err-Missing puts MissingNegCell there. Whole-state comparison sees
+  this apparent typo even with no abort. It gives no evidence of general
+  OX unsoundness. The repaired policy uses one spelling.
+* **UX outcome discrepancy.** For [0] := 1/0 on the empty heap,
+  `Boundaries.mutation_outcomes` checks that A.2 can only miss, while B.2
+  admits both miss and err under the §4.2 completion (Mutate-Err-Val-2). `mutation_ux` lifts the
+  latter to the printed engine. No free variables or folds are needed.
+  All three examples use empty specification contexts and make no calls.
+
+Proceedings §8.3, pp. 25:22–23, Theorem 8 is **Theorem 9** in the extended
+version. `Synthesis.PrintedSynthesis` checks one implementation at a time.
+`Verify.ReturnExample.synthesis_gap` refutes it using the well-scoped
+`skip; return 1/0` from `well_formed`. Production of emp succeeds and step 3
+executes the return assignment, giving a modeled error post. D.1 requires
+an error execution of the body itself, but skip succeeds. No repair, fold,
+calls, or extra free variables are used. This concerns languages permitting
+undefined return expressions. `full_synthesis` retains the separate defined-return
+premise for internalization and uses repaired semantics and readiness.
+
+Both synthesis examples split the source program with `tree` and annotate
+the leaves with `blocks` (`blocks_plain` checks erasure). Each uses Biab-Seq
+with a separate return assignment. The only name information needed is
+that the empty anti-frame has empty domain (`Names.apart_empty`).
+The generic `Biab` relation relies on callers to keep sequences out of leaves.
+
+In general `Candidate.post` projects ret or err and hides all names except
+`Verify.names q ++ xs`. `Supported` only says xs suffices for the anti-frame.
+In `Boundaries.generated` and `support_gap`, x := nondet followed by
+return x generates an empty anti-frame. Both [] and [0] support it.
+At valuation [0], hiding the fresh choice allows ret = 1, whereas retaining
+index zero excludes it. This concerns the precision of step 4d, independently
+of the undefined return above. Denotational chunks do not
+supply their exact syntactic free variables. Also, the generation engine can
+inspect its implementation context. A single generated specification valid
+across *all* implementations satisfying Γ (D.1, p. 25:44) does not follow
+from a pointwise proof for that engine. The undefined-return example needs only the empty
+context and exact empty support.
+
+### Comparison with the first-party prototype
+
+The [ECOOP artifact](https://doi.org/10.5281/zenodo.12675498), Gillian CSE.ova,
+includes Glorious under ~/glorious (§9.1). These observations come from
+reading selected source files, without executing the VM or proving Haskell
+equivalence. They do not extend to Gillian-C or the later Rocq development.
+
+* Semantics.hs:142–160 evaluates both mutation operands before rSet.
+  Eval.hs:115–120 checks the denominator. Thus an evaluation failure can
+  precede a missing-cell check. The linear rDealloc in
+  Memory/Linear/Resource.hs:76–116 produces a negative cell, even for a
+  previously absent integer key when its constraints are satisfiable
+  (Memory/Linear/Produce.hs:45–53). This settles neither spelling of the miss.
+* Semantics.hs:166–213 assumes disjoint fold cases. The search uses
+  tryAllMaC (SymbEx.hs:180–200) with matching in MaC.hs:146–189.
+  Left triggers backtracking, while Right [] counts as success. The Lean
+  judgment describes derivable branches. It does not certify this search
+  strategy, its solver, or that this engine executes the q/p example.
+* Semantics.hs:63–79 and Memory/Linear/Resource.hs:103–116 cut UX aborts
+  and repair missing cells in the heap and antiheap. A fresh value for a
+  positive cell has no extra equality to zero. Theorem 7's constrained
+  counterexample concerns the broader rule.
+* Main.hs:98–144, Semantics.hs:247–254 and Summarise.hs:55–113 append the
+  return assignment, combine the initial heap with the antiheap and
+  project ret or err. These operations do not establish D.1 validity.
+  Glorious uses integer addresses and concrete positive allocation sizes.
+  Lean follows the paper’s natural addresses and mathematical rules.
+
+## Checks
+
+From this package directory use the pinned Lean 4.36.0 toolchain and PaperLib revision.
+
+```sh
+lake build
+lake exe runLinter --no-build Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning
+lake exe axioms --root Papers
+```
+
+The package imports only core Lean and its own modules. It uses propositional extensionality, quotient soundness, and classical choice. There are no admitted proofs or project-specific axioms. The published Gillian implementation, its C frontend, and the experimental benchmark measurements are outside this mathematical development.
