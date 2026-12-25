@@ -12,6 +12,7 @@ See README.md for attribution and notices.
 
 /-
 Copyright (c) 2026 Sophie Smithburg (heartpunk)
+Original contributions are dual-licensed MIT OR Apache-2.0.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
@@ -24,6 +25,10 @@ public import Papers.arxiv_2606_21698.RandomWhile
 The data signature stays parametric. In particular we do not assume the
 inconsistent value equations. The loop expansion returns to the unchecked
 loop head after each body. Error has a separately supplied continuation.
+
+Both preservation proofs build on Progress.while_reserved, adapted in this
+package from the Apache-2.0 review checks for @jtheory. See PROVENANCE.md, #6
+(https://github.com/heartpunk/formalized-papers/pull/6#issuecomment-7823975539).
 -/
 
 public section
@@ -155,9 +160,6 @@ theorem unroll (b : Condition L) (p : Program (extended L)) (hp : Enabled p)
 is on the independently supplied Error continuation. -/
 theorem reserved (he : ∀ w b, (handler.rule w b).target = .var .stop ∨
     Progress.StopFree (handler.rule w b).target) : Progress.Reserved (spec o handler) := by
-  have two {P : Fin 2 → Prop} (h0 : P 0) (h1 : P 1) : ∀ i, P i := by
-    intro i
-    exact Fin.cases h0 (fun j => Fin.cases h1 (fun k => k.elim0) j) i
   intro f w b
   change Cmd L at f
   cases f with
@@ -168,12 +170,18 @@ theorem reserved (he : ∀ w b, (handler.rule w b).target = .var .stop ∨
     right
     change Progress.StopFree (if h : w (0 : Fin 2) = true then _ else _)
     split
-    · exact two trivial trivial
+    · intro i
+      match i with
+      | ⟨0, _⟩ | ⟨1, _⟩ => trivial
     · trivial
   | safeLoop =>
     cases b
     · exact .inl rfl
-    · exact .inr (two trivial fun _ => trivial)
+    · right
+      intro i
+      match i with
+      | ⟨0, _⟩ => trivial
+      | ⟨1, _⟩ => exact fun _ => trivial
   | assign | write =>
     cases b
     · exact .inr (fun i => Fin.elim0 i)
@@ -187,31 +195,29 @@ end Papers.arxiv_2606_21698.Arrays
 
 namespace Papers.arxiv_2606_21698.RandomWhile
 
+private theorem lift_free {n : Nat} {w : Fin n → Bool}
+    (t : Expr While.lang.arity (Ref w)) (h : Progress.StopFree (L := While.lang) t) :
+    Progress.StopFree (L := lang)
+      (t.eval (fun op args => .app (.inl op) args) Expr.var) := by
+  induction t with
+  | var x => cases x <;> exact h
+  | app f args ih => exact fun i => ih i (h i)
+
 /-- Figure 1 with sampling still reserves termination for the top level. -/
 theorem reserved : Progress.Reserved spec := by
-  have two {P : Fin 2 → Prop} (h0 : P 0) (h1 : P 1) : ∀ i, P i := by
-    intro i
-    exact Fin.cases h0 (fun j => Fin.cases h1 (fun k => k.elim0) j) i
   intro f w b
   change While.Cmd ⊕ Nat at f
   cases f with
   | inr => exact .inl rfl
   | inl c =>
-    cases c with
-    | skip | assign => exact .inl rfl
-    | ite => exact .inr trivial
-    | seq =>
-      by_cases h : w (0 : Fin 2) = true
-      · right
-        simp only [rule, While.rule, dite_eq_left h]
-        exact two trivial trivial
-      · right
-        simp only [rule, While.rule, dite_eq_right h]
-        trivial
-    | loop =>
-      cases b
-      · exact .inl rfl
-      · exact .inr (two trivial fun _ => trivial)
+    have h := Progress.while_reserved c w b
+    change (While.rule c w b).target = .var .stop ∨
+      Progress.StopFree (L := While.lang) (While.rule c w b).target at h
+    rcases h with stop | free
+    · left
+      simp only [rule, stop, Expr.eval]
+      rfl
+    · exact .inr (lift_free _ free)
 
 /-- Every nonterminal raw node retains coverage, including infeasible branches. -/
 theorem path_coverage {p : Program lang} (hp : Enabled p) {xs : List (Symbolic lang)}
