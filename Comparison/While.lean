@@ -14,7 +14,7 @@ open Papers.arxiv_2606_21698
 open Papers.symbolic_execution_formally_explained hiding Cond Expr after eval_after
 open While
 
-private theorem pair_enabled {a b : While.Stmt} (ha : Enabled a) (hb : Enabled b) :
+theorem pair_enabled {a b : While.Stmt} (ha : Enabled a) (hb : Enabled b) :
     ∀ i, Enabled (pair a b i) := by
   intro i
   refine Fin.cases ha (fun j => ?_) i
@@ -53,7 +53,7 @@ theorem branchI (v : ConcreteStore) (g : King1976.Cond) (a b : Code) :
   rw [guardI]
   cases g.evalConcrete v <;> rfl
 
-private theorem seq_eq {f : Fin 2 → While.Stmt} {a b : While.Stmt} (ha : f 0 = a)
+theorem seq_eq {f : Fin 2 → While.Stmt} {a b : While.Stmt} (ha : f 0 = a)
     (hb : f 1 = b) : Papers.arxiv_2606_21698.Program.node (L := lang) Cmd.seq f = seq a b := by
   apply congrArg (Papers.arxiv_2606_21698.Program.node (L := lang) Cmd.seq)
   funext i
@@ -76,12 +76,11 @@ theorem loopI (v : ConcreteStore) (g : King1976.Cond) (a : Code) :
   · rfl
   · exact congrArg (fun z => Concrete.mk (L := lang) z v) (seq_eq rfl rfl)
 
-theorem seqI {a b : Code} {v w : ConcreteStore} {r : While.Stmt}
-    (step : CStep spec ⟨iCode a, v⟩ ⟨r, w⟩) :
-    CStep spec ⟨seq (iCode a) (iCode b), v⟩
-      ⟨if r.progressive then seq r (iCode b) else iCode b, w⟩ := by
-  let h : Enabled (seq (iCode a) (iCode b)) := enabled (.seq a b)
-  let args := pair (iCode a) (iCode b)
+theorem seq_native {a b : While.Stmt} {v w : ConcreteStore} {r : While.Stmt}
+    (step : CStep spec ⟨a, v⟩ ⟨r, w⟩) (hb : Enabled b) :
+    CStep spec ⟨seq a b, v⟩ ⟨if r.progressive then seq r b else b, w⟩ := by
+  let h : Enabled (seq a b) := pair_enabled (Exists.elim step fun h _ => h) hb
+  let args := pair a b
   let out := fun i : Fin 2 => concrete spec (args i) v (h i)
   have first : out 0 = ⟨r, w⟩ := by
     obtain ⟨_, eq⟩ := step
@@ -96,5 +95,11 @@ theorem seqI {a b : Code} {v w : ConcreteStore} {r : While.Stmt}
   cases r
   · rfl
   · exact congrArg (fun z => Concrete.mk (L := lang) z w) (seq_eq rfl rfl)
+
+theorem seqI {a b : Code} {v w : ConcreteStore} {r : While.Stmt}
+    (step : CStep spec ⟨iCode a, v⟩ ⟨r, w⟩) :
+    CStep spec ⟨seq (iCode a) (iCode b), v⟩
+      ⟨if r.progressive then seq r (iCode b) else iCode b, w⟩ :=
+  seq_native step (enabled b)
 
 end Comparison
