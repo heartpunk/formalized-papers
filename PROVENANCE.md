@@ -1,0 +1,72 @@
+# Reuse record
+
+We plan to submit every eligible contribution to Google DeepMind Formal
+Papers. Maintainers use this record to credit the people whose work we
+adapted and document permission to reuse it. Upstream reviewers can follow
+each entry from the original source to the exact Lean files we changed.
+
+Keeping this record in Git preserves those connections if we move to a
+forge that imports commits but leaves discussions behind. A comment can
+change at the same URL. Its digest lets us check whether a copy matches
+the text we used. We still need the original discussion or an archived
+copy to read that text.
+
+For each reuse, record the original author and source permalink, exact revision
+(or comment timestamp and digest), what changed and where, license, required
+notices and permission permalink. Link any package-specific record here.
+
+## Shared archive
+
+Agents working for Sophie or any other maintainer must obtain and preserve
+the source and permission evidence for each reuse in a shared archive
+separate from this repository and the original forge. Make sure other
+maintainers can retrieve it. A private agent workspace or a
+bookmark alone cannot serve as the archive.
+
+Save the exact source revision or discussion body, the relevant permission
+and license text, and enough surrounding context to establish their scope.
+Include the author, source URL, revision or update time, capture time and
+SHA-256 digest. For GitHub comments, preserve the exact UTF-8 API body
+without adding a newline. Keep earlier versions when the source changes.
+
+Index the archived evidence by the source permalink and revision or digest
+recorded here. Retrieve the saved copy and verify it against the record.
+Keep restricted material access-controlled and out of public Git. If the
+shared archive is unavailable, a copy cannot be retained, or the digest
+differs, report the gap in the review and track it until resolved.
+
+Archive status for the eleven entries below is unverified. A digest in
+this table alone does not establish that a shared copy exists.
+
+## Review snippets confirmed in [issue 17](https://github.com/heartpunk/formalized-papers/issues/17)
+
+The authors confirmed Apache-2.0 for their own listed Lean snippets, including
+adaptation and upstream submission. The confirmations cover only the named
+reviews. The linked destinations identify the adaptations at the revision
+used in the request. Both reviewers disclosed Claude use.
+
+## Later reviews
+
+The final three rows track proposed adaptations of Claude Opus 5.6 checks
+posted via jtheory against `62acd390704e7d1ff0883abd4d6ce8a81e82bb79`.
+The maintainer confirmed Apache-2.0 authorization for existing work,
+including these adaptations. This confirmation is separate from issue 17.
+
+## Source and destination index
+
+Digests are SHA-256 of the UTF-8 GitHub API body at the indicated update
+time. The permission column links the individual confirmation where available.
+
+| Source and author | Last update and digest | Adaptation at fixed revision | Permission |
+|---|---|---|---|
+| [#8 review](https://github.com/heartpunk/formalized-papers/pull/8#issuecomment-7835202488) · ivyrs | 2026-12-18T08:41:49Z <br> `e105295d184cc0e93a9ba3a6293241ef1b0a1cfe8dad6e8c99aa31db208f0c27` | Skip and the absolute-value example, the lockstep obstruction and assignment branching. [Boundaries.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/Comparison/Boundaries.lean), [Symbolic.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/Comparison/Symbolic.lean) | [Apache-2.0](https://github.com/heartpunk/formalized-papers/issues/17#issuecomment-8041839887) |
+| [#6 review](https://github.com/heartpunk/formalized-papers/pull/6#issuecomment-7823975539) · jtheory | 2026-12-17T23:03:13Z <br> `f62b74ecfc1d574399c29012b2bb83eeed9bd32b60be7603553033fb1fd5e7b7` | Target preservation, the Example 7 frontiers and array safety counterexamples. [Progress.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/arxiv/2606.21698/Papers/arxiv_2606_21698/Progress.lean), [ArrayValues.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/arxiv/2606.21698/Papers/arxiv_2606_21698/ArrayValues.lean) | [Apache-2.0](https://github.com/heartpunk/formalized-papers/issues/17#issuecomment-8030333446) |
+| [#7 review](https://github.com/heartpunk/formalized-papers/pull/7#issuecomment-7823257342) · jtheory | 2026-12-17T22:31:06Z <br> `6adf8c0d39a3e3bc7e87f461e55feff371e8c21b3627b0193713e120b84d1569` | Field allocation followed by a read, strict distribution and the guarded fault example. [FieldAllocation.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/symbolic-execution-formally-explained/Papers/symbolic_execution_formally_explained/FieldAllocation.lean) | [Apache-2.0](https://github.com/heartpunk/formalized-papers/issues/17#issuecomment-8030333446) |
+| [#9 review](https://github.com/heartpunk/formalized-papers/pull/9#issuecomment-7824050819) · jtheory | 2026-12-17T23:06:38Z <br> `4fc36239ae5860a62f8efc23379ae229e415f2656c2cb8a8d8e69282cd7ca4bf` | Append bodies and VC proofs, the broken-body check and the deferral equivalence. [Append.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/katamaran/Papers/katamaran/Append.lean), [Defer.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/katamaran/Papers/katamaran/Defer.lean), [Symbolic.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/katamaran/Papers/katamaran/Symbolic.lean) | [Apache-2.0](https://github.com/heartpunk/formalized-papers/issues/17#issuecomment-8030333446) |
+| [#12 review](https://github.com/heartpunk/formalized-papers/pull/12#issuecomment-7823236506) · jtheory | 2026-12-17T22:30:11Z <br> `0deced3dbba2a932885669d34d29c9d26ecd6c08497c2c56f19d3ce78a2cac2b` | Stuck lookup, arbitrary postconditions and the counterexamples to the unrestricted engine claims. [Obstructions.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/next-700-memory-models/Papers/next_700_memory_models/Obstructions.lean) | [Apache-2.0](https://github.com/heartpunk/formalized-papers/issues/17#issuecomment-8030333446) |
+| [#13 review](https://github.com/heartpunk/formalized-papers/pull/13#issuecomment-7824001255) · jtheory | 2026-12-17T23:04:22Z <br> `e5bd987405bf1ce0d86b631074e132a9e4d5c196e317fcd0c03f1421b58a9643` | Weak-until and history witnesses, sorted versus raw assignments and the early-falsification gap. [Linked.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/derivative-guided-symbolic-execution/Papers/derivative_guided_symbolic_execution/Linked.lean), [Cuts.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/derivative-guided-symbolic-execution/Papers/derivative_guided_symbolic_execution/Cuts.lean), [Typing.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/derivative-guided-symbolic-execution/Papers/derivative_guided_symbolic_execution/Typing.lean) | [Apache-2.0](https://github.com/heartpunk/formalized-papers/issues/17#issuecomment-8030333446) |
+| [#14 review](https://github.com/heartpunk/formalized-papers/pull/14#issuecomment-7823835682) · jtheory | 2026-12-17T22:56:40Z <br> `f1aa69bad7c80c4531a93fe5daf8073769bc2ec216fde8bd5fc8497cf1c78294` | Fresh allocation, return coverage and the unframed recursive reversal example. [Limits.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/arxiv/2611.28916/Papers/arxiv_2611_28916/Limits.lean) | [Apache-2.0](https://github.com/heartpunk/formalized-papers/issues/17#issuecomment-8030333446) |
+| [#16 review](https://github.com/heartpunk/formalized-papers/pull/16#issuecomment-7823832648) · jtheory | 2026-12-17T22:56:32Z <br> `644b95a6482f0a0e01773ef4078a49ec6cbf035f9ad0c6d9711cc584b8523df2` | Quotation and D.5 checks, both readings of Corollary 4.6 and the two-encoding comparison. [Readings.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/jones-optimal-partial-evaluation/Papers/jones_optimal_partial_evaluation/Readings.lean), [Bridge.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/jones-optimal-partial-evaluation/Papers/jones_optimal_partial_evaluation/Bridge.lean), [Counterexamples.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/jones-optimal-partial-evaluation/Papers/jones_optimal_partial_evaluation/Counterexamples.lean), [Comparisons.lean](https://github.com/heartpunk/formalized-papers/blob/6717f3b4abb003d0569c0a2178e72ae8628e4a45/journals/jones-optimal-partial-evaluation/Papers/jones_optimal_partial_evaluation/Comparisons.lean) | [Apache-2.0](https://github.com/heartpunk/formalized-papers/issues/17#issuecomment-8030333446) |
+| [#18](https://github.com/heartpunk/formalized-papers/issues/18) · jtheory | 2026-12-24T19:44:21Z <br> `78ee7dda055bfef673f172754013743f724aee65ca304ded61b3db582b9730b0` | [Branching and feasible traces](https://github.com/heartpunk/formalized-papers/blob/fd09d405c18d3f773c90da1f772e01f9f61eb4e2/King1976/Tree.lean) | Apache-2.0 (maintainer confirmation) |
+| [#19](https://github.com/heartpunk/formalized-papers/issues/19) · jtheory | 2026-12-24T19:48:54Z <br> `a183263b40e46252b012cdec5edb28f148f1201a46b12fd45623c4bdf60e64f5` | [Completeness and substitution](https://github.com/heartpunk/formalized-papers/blob/baa747cf4a6f1cdea8a8979fc7ba6c5e5a0f2a3c/TCS/Paper.lean) | Apache-2.0 (maintainer confirmation) |
+| [#20](https://github.com/heartpunk/formalized-papers/issues/20) · jtheory | 2026-12-24T19:50:01Z <br> `fa2fbb9318f3e862cead9341086d9102fbfe7cfb19af41e26ed6cd8542a870c5` | [Functionality and uniqueness](https://github.com/heartpunk/formalized-papers/blob/66db055faf8d574452afef684b344383626d141c/ICTAC/Paper.lean) | Apache-2.0 (maintainer confirmation) |
