@@ -11,6 +11,9 @@ open Papers.katamaran
 #print axioms Rounds.schedule_iff
 #print axioms Rounds.schedule_shallow
 #print axioms Rounds.opposing
+#print axioms Rounds.all_verified
+#print axioms Rounds.adequate
+#print axioms Rounds.returns
 #print axioms shallow_sound
 #print axioms vc_sound
 #print axioms symbolic_sound
