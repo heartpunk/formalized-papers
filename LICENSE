@@ -1,15 +1,12 @@
-Formalized Papers — license scope
+Formalized Papers
+SPDX-License-Identifier: MIT OR Apache-2.0
 
-New original contributions submitted under CONTRIBUTING.md are licensed
-under the Apache License, Version 2.0. See LICENSE-APACHE for the full text.
+Formalized Papers is dual-licensed. You may use the project's original
+work under either the MIT License (LICENSE-MIT) or the Apache License,
+Version 2.0 (LICENSE-APACHE), at your option. This choice covers existing
+project work and new original contributions.
 
-Existing material retains its licenses. The former root MIT license remains
-in full in LICENSE-MIT and applies to material previously distributed under
-it. Preserve that copyright and permission notice when redistributing
-copies or substantial portions. Existing package licenses, file notices
-and third-party terms still apply to the material they cover.
-
-A file can contain work under more than one license. Keep applicable
-notices together, identify modifications and consult the file history and
-PROVENANCE.md for scope. The new policy does not relicense previous work,
-papers, artifacts or material posted in discussions.
+Keep applicable copyright, license and attribution notices with the work.
+See package licenses, file notices and PROVENANCE.md for incorporated
+material. Source papers, third-party artifacts and borrowed material retain
+their own terms.

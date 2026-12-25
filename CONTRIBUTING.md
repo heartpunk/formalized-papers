@@ -1,9 +1,15 @@
 # Contributing to Formalized Papers
 
-Submit new original work under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0).
-You retain your copyright. There is no project CLA. Check the [license
-scope](LICENSE) before editing existing files. These rules apply to new
-submissions from adoption onward. Existing submissions need no history rewrite.
+We intend to submit every eligible contribution to Google DeepMind Formal
+Papers. Prepare your work for that destination from the start.
+
+The project is dual-licensed under [MIT](LICENSE-MIT) and
+[Apache-2.0](LICENSE-APACHE). By submitting original work, you offer it
+under both licenses so each recipient can choose either one
+(`MIT OR Apache-2.0`). You retain your copyright. See the [license scope](LICENSE).
+
+There is no project CLA. DCO sign-off applies to commits submitted after
+adoption. Existing submissions need no history rewrite.
 
 ## Sign off each commit
 
@@ -46,8 +52,9 @@ statement. If you want maintainers to reuse code from an issue or review,
 explicitly opt in, for example by posting the following with the snippet.
 
 > I have the right to contribute the code in [identify snippets or links].
-> I license that code under Apache-2.0, including adaptation, redistribution
-> and submission to Google DeepMind Formal Papers.
+> I offer it under both MIT and Apache-2.0, at the recipient's choice
+> (MIT OR Apache-2.0), including adaptation, redistribution and submission
+> to Google DeepMind Formal Papers.
 
 Identify any borrowed parts separately. A standing opt-in should specify the
 repository, author, dates and exactly which marked snippets it covers. Record
@@ -75,12 +82,14 @@ branches and tags but leaves issues and pull requests behind. Keep GitHub as
 the legacy discussion archive and keep the actual provenance record in Git.
 The same checklist works with or without [Spindle workflows](https://tangled.org/docs/spindles/workflows/).
 
-## Only for Google DeepMind submissions
+## Preparing for Google DeepMind Formal Papers
 
 Follow [Formal Papers' current contribution instructions](https://github.com/google-deepmind/formal-papers/blob/main/CONTRIBUTING.md),
-including the correct period repository for papers. Recurring upstream
+using the appropriate period repository for paper packages and the main
+Formal Papers repository for PaperLib changes. Recurring
 contributors should [check or sign the applicable Google CLA](https://cla.developers.google.com/)
-early, including employer coverage where relevant. Local DCO sign-off and
+early, including employer coverage where relevant. Google requires CLA
+coverage for contributions to its project. Local DCO sign-off and
 snippet permission do not satisfy Google's CLA process.
 
 Keep the original authors and credits visible. Under section 7 of the
