@@ -1,9 +1,19 @@
 # Reuse record
 
+We plan to submit every eligible contribution to Google DeepMind Formal
+Papers. Maintainers use this record to credit the people whose work we
+adapted and document permission to reuse it. Upstream reviewers can follow
+each entry from the original source to the exact Lean files we changed.
+
+Keeping this record in Git preserves those connections if we move to a
+forge that imports commits but leaves discussions behind. A comment can
+change at the same URL. Its digest lets us check whether a copy matches
+the text we used. We still need the original discussion or an archived
+copy to read that text.
+
 For each reuse, record the original author and source permalink, exact revision
 (or comment timestamp and digest), what changed and where, license, required
-notices and permission permalink. Link any package-specific record here. Keep
-this evidence in Git even when a discussion stays on another forge.
+notices and permission permalink. Link any package-specific record here.
 
 ## Review snippets confirmed in [issue 17](https://github.com/heartpunk/formalized-papers/issues/17)
 
