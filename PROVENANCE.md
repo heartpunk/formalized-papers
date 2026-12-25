@@ -35,8 +35,19 @@ Keep restricted material access-controlled and out of public Git. If the
 shared archive is unavailable, a copy cannot be retained, or the digest
 differs, report the gap in the review and track it until resolved.
 
-Archive status for the eleven entries below is unverified. A digest in
-this table alone does not establish that a shared copy exists.
+### Verified archive snapshot
+
+On 2026-12-25 we retrieved snapshot `reuse-2026-12-25T205048Z` from the
+shared archive and verified all 45 files against `SHA256SUMS`. It covers
+all eleven entries in the [ledger at capture](https://github.com/heartpunk/formalized-papers/blob/fdbda1c9b5961d99aefe4567e68e49bfdad3cfd0/PROVENANCE.md#L60-L72),
+including the exact discussion bodies, 20 pinned Lean files, the issue 17
+request and replies, and the separate maintainer confirmation for issues
+18–20. Retrieval was tested through one maintainer account.
+
+Use `index.json` to find an entry by permalink or digest. Check that
+`shasum -a 256 SHA256SUMS` returns
+`4892f1c5dd823feb474eadcc0544e2e074d9717c3021693fbf52c8c8d75256e2`,
+then run `shasum -a 256 -c SHA256SUMS` in the snapshot directory.
 
 ## Review snippets confirmed in [issue 17](https://github.com/heartpunk/formalized-papers/issues/17)
 
