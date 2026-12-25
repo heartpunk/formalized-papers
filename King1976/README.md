@@ -49,5 +49,17 @@ property and POWER need neither a solver nor classical reasoning.
 
 The tree development adapts the review and `KingCheck.lean` in
 [issue #18](https://github.com/heartpunk/formalized-papers/issues/18)
-(Claude Opus 5.6 via @jtheory). The paper's redistribution terms remain
-unverified. No upstream eligibility claim is made.
+(Claude Opus 5.6 via @jtheory).
+
+## Paper and republication
+
+The notice on p. 385 of the [paper](https://doi.org/10.1145/360248.360252)
+reads “Copyright © 1976, Association for Computing Machinery, Inc.”
+It permits republication of all or part of the paper without profit,
+provided the republication includes that copyright notice, identifies
+the publication and issue date (*Communications of the ACM* 19(7),
+July 1976), and credits the Association for Computing Machinery for
+granting reprinting permission.
+
+This notice concerns the paper. It does not establish eligibility for
+submission to Google DeepMind Formal Papers.
