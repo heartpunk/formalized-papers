@@ -127,6 +127,11 @@ stops at WHILE. The procedure extension in §5 is outside this port.
 
 ## TCS 2025
 
+Run `lake build TCS` and `lake env lean checks/TCS.lean` to audit the full
+Lean namespace, including the additional paper results. The Linux flake runs
+this check separately from the original Rocq comparison.
+
+
 [Journal revision](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/dc73cccea813a53b40717a48d5f77c72298d87e2) · [archived artifact](https://doi.org/10.5281/zenodo.14698419)
 
 The journal revision has different syntax. Its ten artifact translation modules and Rocq build are isolated from the conference revision.
