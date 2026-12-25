@@ -87,6 +87,7 @@ in {
   checks = {
     ictac = ictac.check;
     tcs = tcs.check;
+    tcs-axioms = leanCheck { name = "TCS"; };
     comparison = leanCheck { name = "Comparison"; };
     fac2021 = leanCheck { name = "FAC2021"; };
     ifm = leanCheck { name = "IFM"; targets = "IFM TCS.Maps"; };
