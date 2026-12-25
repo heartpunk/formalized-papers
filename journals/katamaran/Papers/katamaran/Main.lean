@@ -24,6 +24,7 @@ public import Papers.katamaran.LinkedLists
 public import Papers.katamaran.MinimalCaps
 public import Papers.katamaran.Postprocess
 public import Papers.katamaran.SolverBridge
+public import Papers.katamaran.Rounds
 public import Papers.katamaran.SumMaxLen
 public import Papers.katamaran.Surface
 
