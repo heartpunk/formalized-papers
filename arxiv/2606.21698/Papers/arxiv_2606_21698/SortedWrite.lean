@@ -12,6 +12,7 @@ See README.md for attribution and notices.
 
 /-
 Copyright (c) 2026 Sophie Smithburg (heartpunk)
+Original contributions are dual-licensed MIT OR Apache-2.0.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
