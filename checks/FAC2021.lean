@@ -1,6 +1,6 @@
 import Lean
 import Papers.symbolic_execution_formally_explained.Unbounded
-import Papers.symbolic_execution_formally_explained.ArrayPass
+import Papers.symbolic_execution_formally_explained.ArrayExecution
 import Papers.symbolic_execution_formally_explained.ReceiverCheck
 import Papers.symbolic_execution_formally_explained.Forward
 import Papers.symbolic_execution_formally_explained.Calculate
@@ -15,6 +15,8 @@ open Papers.symbolic_execution_formally_explained
 
 #print axioms Heap.Forward.call_order
 #print axioms Heap.Forward.generated_prefix
+#print axioms Heap.ArrayPass.checked
+#print axioms Heap.ArrayPass.alias_failure
 #print axioms Heap.ArrayPass.resume
 #print axioms Heap.ArrayPass.create_read
 #print axioms Heap.ArrayPass.printed_fault
