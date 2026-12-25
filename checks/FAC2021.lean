@@ -1,4 +1,5 @@
 import Lean
+import Papers.symbolic_execution_formally_explained.Calculate
 import Papers.symbolic_execution_formally_explained.FieldAllocation
 import Papers.symbolic_execution_formally_explained.AllocationExample
 import Papers.symbolic_execution_formally_explained.Distribution
@@ -23,6 +24,12 @@ open Papers.symbolic_execution_formally_explained
 #print axioms Recursion.correctness
 #print axioms Recursion.completeness
 #print axioms Recursion.Witness.nested_calls
+#print axioms Heap.substituteNew_iff
+#print axioms Heap.calculate_iff
+#print axioms Heap.calculated_checked
+#print axioms Heap.calculate_none
+#print axioms Heap.selectField_eval
+#print axioms Heap.select_created
 #print axioms Heap.delta_iff
 #print axioms Heap.eval_subst
 #print axioms Heap.eval_new
