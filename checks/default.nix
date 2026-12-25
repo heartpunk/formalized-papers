@@ -96,5 +96,6 @@ in {
     next700 = leanCheck { name = "Next700"; };
     derivatives = leanCheck { name = "DerivativeGuided"; };
     smt = leanCheck { name = "CSEtoSMT"; };
+    por = leanCheck { name = "SymbolicPOR"; };
   };
 }

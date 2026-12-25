@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT", "SymbolicPOR"]
 
 [leanOptions]
 autoImplicit = false
@@ -61,3 +61,9 @@ name = "CSEtoSMT"
 srcDir = "arxiv/2611.28916"
 roots = []
 globs = ["Papers.arxiv_2611_28916.+"]
+
+[[lean_lib]]
+name = "SymbolicPOR"
+srcDir = "other/compositional-symbolic-por"
+roots = []
+globs = ["Papers.compositional_symbolic_por.+"]
