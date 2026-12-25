@@ -3,6 +3,8 @@ import Comparison
 
 open Comparison
 
+#print axioms Lowering.agreement
+#print axioms Lowering.abs_lower
 #print axioms compiled
 #print axioms advance
 #print axioms finite_agreement
