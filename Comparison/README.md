@@ -34,7 +34,9 @@ input instruction, arbitrary jump or partial arithmetic occurs in this fragment.
   images. `abs_outside` rules out the literal absolute-value example by its Skip arm.
   An equivalent arithmetic encoding would still leave that arm to translate.
 - FAC §2 (pp. 619–622) uses Boolean-valued expressions. This instance separates
-  tests from integer expressions. The empty continuation ε is the empty list here.
+  tests from integer expressions. On p. 619 the paper gives self-assignment as
+  an example of ε, yet the assignment rule on p. 620 consumes a step.
+  The port represents the empty continuation ε by the empty list.
   An identity assignment would consume a step. `skip_vs_empty` shows that iFM Skip
   records one unchanged store while empty FAC code halts immediately.
 
