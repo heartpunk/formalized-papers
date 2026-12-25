@@ -60,7 +60,7 @@ theorem observed_cons {w : ConcreteStore} :
   · rintro ⟨y, step, rfl, ys, path, rfl, last⟩
     exact ⟨_ :: ys, .cons step path, rfl, by rwa [List.getLastD_cons]⟩
 
-private theorem fixed {w : ConcreteStore} (step : V.step x y)
+theorem fixed {w : ConcreteStore} (step : V.step x y)
     (det : ∀ {z}, V.step x z → y = z) :
     Observed V x (w :: xs) b ↔ V.store y = w ∧ Observed V y xs b := by
   rw [observed_cons]

@@ -38,6 +38,23 @@ input instruction, arbitrary jump or partial arithmetic occurs in this fragment.
   An identity assignment would consume a step. `skip_vs_empty` shows that iFM Skip
   records one unchanged store while empty FAC code halts immediately.
 
+### Starting from literal iFM While
+
+[Lowering](Lowering.lean) takes the opposite direction from `iCode`.
+For any iFM While program with no termination marker (`Enabled`), `lower`
+constructs shared code. Subtraction becomes addition with a factor of −1.
+Disjunction uses De Morgan’s law. Skip becomes the assignment of variable
+zero to itself, preserving one unchanged-store step on every input.
+
+`Lowering.advance` steps the actual source and its re-encoding in lockstep.
+`Lowering.observed` compares arbitrary finite post-store sequences and their
+status. `Lowering.agreement` then connects the original iFM symbolic runs
+to the compiled King program and the FAC translation at every input.
+This includes nested loops, all arithmetic and guard syntax in the While
+port, and the original `absProgram` by `abs_enabled` and `abs_lower`.
+The old syntactic non-image results still hold. The translation preserves
+observations and need not reconstruct the source syntax or raw branches.
+
 ### Proof map
 
 1. `evalI`, `evalF`, `guardI` and `guardF` prove preservation for the two
