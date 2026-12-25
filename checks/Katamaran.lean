@@ -14,6 +14,12 @@ open Papers.katamaran
 #print axioms Rounds.all_verified
 #print axioms Rounds.adequate
 #print axioms Rounds.returns
+#print axioms Staged.verified
+#print axioms Staged.schedule
+#print axioms Staged.opposing
+#print axioms Staged.assumed
+#print axioms Staged.rejects_iff
+#print axioms Staged.refine
 #print axioms shallow_sound
 #print axioms vc_sound
 #print axioms symbolic_sound
