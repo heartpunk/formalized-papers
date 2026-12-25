@@ -15,8 +15,8 @@ container has two CPUs, 3 GiB of memory and no swap. The existing `run.sh`
 entry points call the same flake commands and ignore legacy checkout arguments.
 
 To build the image archive alone, use `nix build .#checker-image`. For a
-Docker-free run, `nix flake check -L` on Linux builds King, prints its three
-axiom reports and runs both Rocq comparisons in Nix. To keep a native receipt,
+Docker-free run, `nix flake check -L` on Linux builds King and iFM, prints
+their axiom reports and runs the ICTAC and TCS Rocq comparisons in Nix. To keep a native receipt,
 use e.g. `nix build .#checks.x86_64-linux.tcs` and inspect `result/`.
 On Apple Silicon macOS the Lean development shell still supports
 `nix develop -c lake build`. Run the comparison targets on Linux.
@@ -45,6 +45,28 @@ Inspect `Print Assumptions` in the log for each comparison. The import environme
 The comparison proofs relate the source statements to the imported statements under the data conversions. They compare logical content, including premises, without requiring the two proof scripts to take identical steps. For a witness in a subtype, the check compares its value and the defining property.
 
 `inventory.sh` matches the pinned source declarations to `checked_` names, accounting for module prefixes and spelling differences. This is a coverage check. Rocq separately compiles the proofs and the generated `Audit.v`, which prints each comparison and its assumptions. The receipt includes `expected`, `comparisons`, `Audit.v` and `rocq.log`.
+
+## iFM 2024
+
+The [standalone package](../arxiv/2606.21698/) derives concrete and symbolic
+semantics from the rule format in [arXiv:2606.21698v1](https://arxiv.org/abs/2606.21698v1).
+It proves the substitution lemmas, identity bisimulation and finite-path
+correctness and completeness. For Proposition 1 it checks pairwise disjointness,
+the exact condition for coverage and counterexamples at termination. The
+[formalization notes](../arxiv/2606.21698/README.md#formalization-notes) explain
+the role of the termination symbol and the scope of the examples.
+
+Run `lake build IFM TCS.Maps` and `lake env lean checks/IFM.lean` from this
+repository, or use the Linux flake check. The latter also runs the Rocq
+comparisons. The standalone iFM modules import no earlier paper.
+
+[IFM.lean](IFM.lean) specializes Lemma 1 to the TCS expression language and
+proves that evaluation and evaluation after substitution agree with the TCS
+definitions. It derives the types of `TCS.comp_sub` and `TCS.comp_subB`
+without using their proofs. The TCS Rocq comparison checks those types against
+the journal artifact in [Auxiliary.v](TCS/Auxiliary.v). This indirect check
+covers one instance of Lemma 1. It provides no Rocq comparison for Lemma 2
+or the general SOS semantics.
 
 ## ICTAC 2023
 
