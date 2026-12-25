@@ -27,6 +27,26 @@ path conditions it satisfies. Equality compares the substitutions as maps to
 expression trees and the path conditions as Boolean syntax. The proof uses
 direct execution because Proposition 1 compares path conditions by denotation.
 
+## Readings of the printed definitions
+
+- **Direct execution (§4.3, p. 11).** The text calls `⇝*` the transitive
+  closure. Under a strictly positive reading, Corollary 2 fails for
+  `Skip`. It terminates concretely but has no direct step. The zero-step
+  execution supplies the identity substitution and initial path condition.
+  [`multi_Sstep`](Direct.lean#L19) uses reflexive-transitive closure,
+  following §1 (p. 3) and the [authors’ definition](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/4d2136d9920bfe9f0a1a11bb9dd15b3efbb05136/Direct.v#L47).
+- **Loops (§3, p. 6).** The printed type of Ω maps one pair to one pair.
+  Its formula consumes and produces sets of pairs. [`loop_helper` and
+  `denot__S`](BigStep.lean#L144-L171) follow the formula and the
+  [authors’ implementation](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/blob/4d2136d9920bfe9f0a1a11bb9dd15b3efbb05136/BigStep.v#L264-L289).
+  The union over iteration counts is ordinary set union. Despite the
+  wording “disjoint union”, one and two unfoldings of `while false do Skip`
+  both contribute `(id, ∅)`. No input satisfies that precondition, so
+  the repetition is consistent with Lemma 1.
+
+These examples explain the readings on paper. They are not separate
+Lean counterexample declarations.
+
 ## Provenance and checks
 
 `import ICTAC` exposes the additional results under `ICTAC.Paper`.
