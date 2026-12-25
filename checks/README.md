@@ -102,6 +102,11 @@ or the general SOS semantics.
 
 ## ICTAC 2023
 
+Run `lake build ICTAC` and `lake env lean checks/ICTAC.lean` to audit the full
+Lean namespace, including the additional paper results. The Linux flake runs
+this check separately from the original Rocq comparison.
+
+
 [Submission](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/4d2136d9920bfe9f0a1a11bb9dd15b3efbb05136) · [archived artifact](https://doi.org/10.5281/zenodo.8096802)
 
 Nine Lean files mirror the names of the nine source files. Names use lists of bytes with round trips for Rocq strings. `Compat.v` supplies the two old arithmetic lemma names used in SmallStep. The upstream files are unchanged.
