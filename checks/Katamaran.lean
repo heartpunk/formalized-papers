@@ -3,6 +3,11 @@ import Papers.katamaran.Main
 
 open Papers.katamaran
 
+#print axioms Rounds.generic_spec
+#print axioms Rounds.round_spec
+#print axioms Rounds.generated
+#print axioms Rounds.valid_iff
+#print axioms Rounds.shallow
 #print axioms shallow_sound
 #print axioms vc_sound
 #print axioms symbolic_sound
