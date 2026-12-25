@@ -287,6 +287,21 @@ private theorem preserve {D : Nat → Option Method} {p q : Code × List Action}
       exact (calls _ _ _ x c hx).elim
   | _ => apply keep h <;> simp
 
+/-- The applicability claim on p. 633 includes prefixes with code still to run.
+Every temporary allocated so far disappears from any computed condition. -/
+theorem generated_prefix {D : Nat → Option Method} {code rest : Code} {ρ : List Action}
+    {m : Policy} {r : Term} (gen : Star (Generate D) (code, []) (rest, ρ))
+    (h : run m ρ = some r) (x c : Nat) (mem : Action.alloc x c ∈ ρ) : x ∉ r.names := by
+  have go {q : Code × List Action} (g : Star (Generate D) (code, []) q) :
+      FreshTrace q.2 := by
+    induction g with
+    | refl => simp [FreshTrace]
+    | tail _ step ih => exact preserve step ih
+  obtain ⟨pre, suffix, eq, fresh⟩ := go gen x c mem
+  change ρ = _ at eq
+  rw [eq] at h
+  exact eliminated m pre suffix x c fresh h
+
 /-- Every allocation emitted by a complete unfolding disappears from the
 result, including those inside loops, nested calls and field destinations. -/
 theorem generated {D : Nat → Option Method} {code : Code} {ρ : List Action}
@@ -300,5 +315,113 @@ theorem generated {D : Nat → Option Method} {code : Code} {ρ : List Action}
   obtain ⟨pre, rest, eq, fresh⟩ := go gen (by simp [FreshTrace]) x c mem
   rw [eq] at h
   exact eliminated m pre rest x c fresh h
+
+private theorem untouched (s : State) (x : Nat) (v : Value) (t : Term)
+    (h : x ∉ t.names) : t.eval (s.setVar x v) = t.eval s := by
+  induction t with
+  | app p args ih =>
+    rw [Term.eval, Term.eval]
+    exact congrArg p.apply (funext fun i => ih i (args_free.mp h i))
+  | var y => simp [Term.eval, State.setVar, Ne.symm (show x ≠ y by simpa [Term.names] using h)]
+  | read a f ih =>
+    rw [Term.eval, Term.eval, ih h]
+    rfl
+  | _ => simp_all [Term.eval, Term.names]
+
+private theorem pass_one (s : State) (x : Nat) (a : Term) (tail : List Action) :
+    Finishes s (.assign (.var x) a :: tail) ↔
+    ∃ v, a.eval s = some v ∧ Finishes (s.setVar x v) tail := by
+  constructor
+  · intro h
+    cases h with
+    | cons step rest =>
+      cases step with
+      | assign act =>
+        cases act with
+        | var eq => exact ⟨_, eq, rest⟩
+  · rintro ⟨_, eq, rest⟩
+    exact .cons (.assign (.var eq)) rest
+
+private def argAction (p : Nat × Term) : Action := .assign (.var p.1) p.2
+
+private theorem order {ps qs : List (Nat × Term)} (perm : ps.Perm qs)
+    (distinct : (ps.map Prod.fst).Nodup)
+    (fresh : ∀ p ∈ ps, ∀ q ∈ ps, p.1 ∉ q.2.names)
+    (s : State) (tail : List Action) :
+    Finishes s (ps.map argAction ++ tail) ↔ Finishes s (qs.map argAction ++ tail) := by
+  induction perm generalizing s with
+  | nil => rfl
+  | cons p _ ih =>
+    simp only [List.map_cons, List.cons_append, argAction, pass_one]
+    exact exists_congr fun _ => and_congr_right fun _ =>
+      ih (List.nodup_cons.mp distinct).2
+        (fun a ha b hb => fresh a (by simp [ha]) b (by simp [hb])) _
+  | swap p q ps =>
+    have neq : q.1 ≠ p.1 := by
+      intro eq
+      exact (List.nodup_cons.mp distinct).1 (by simp [eq])
+    have commute (u v : Value) :
+        (s.setVar q.1 u).setVar p.1 v = (s.setVar p.1 v).setVar q.1 u := by
+      unfold State.setVar
+      congr 1
+      funext i
+      by_cases h : i = q.1 <;> simp [h, neq]
+    simp only [List.map_cons, List.cons_append, argAction, pass_one,
+      untouched s q.1 _ p.2 (fresh q (by simp) p (by simp)),
+      untouched s p.1 _ q.2 (fresh p (by simp) q (by simp)), commute]
+    exact ⟨fun ⟨u, hu, v, hv, ok⟩ => ⟨v, hv, u, hu, ok⟩,
+      fun ⟨v, hv, u, hu, ok⟩ => ⟨u, hu, v, hv, ok⟩⟩
+  | trans a _ ih jh =>
+    exact (ih distinct fresh s).trans (jh ((a.map Prod.fst).nodup_iff.mp distinct)
+      (fun p hp q hq => fresh p (a.mem_iff.mpr hp) q (a.mem_iff.mpr hq)) s)
+
+/-- Page 629. Every permutation of the fresh parameter assignments has
+the same concrete feasibility, even with failing actuals and an arbitrary
+continuation. The receiver test remains first. -/
+theorem call_order {h : Location} {e : Term} {m : Nat} {args : List Term} {k : Code}
+    {ρ : List Action} {ys : List Nat} (count : ys.length = args.length)
+    (distinct : ys.Nodup) (fresh : ∀ y ∈ ys, y ∉ reserved (.call h e m args k) ρ)
+    {ps : List (Nat × Term)} (perm : (ys.zip args).Perm ps)
+    (s : State) (tail : List Action) :
+    Finishes s (callActions e ys args ++ tail) ↔
+    Finishes s (.test (.neg (.eq e .nil)) ::
+      (ps.map (fun p => Action.assign (.var p.1) p.2) ++ tail)) := by
+  have zipped (xs : List Nat) (as : List Term) (len : xs.length = as.length) :
+      (xs.zip as).map Prod.fst = xs ∧ (xs.zip as).map Prod.snd = as ∧
+      (xs.zip as).map argAction = List.zipWith (fun x a => Action.assign (.var x) a) xs as := by
+    induction xs generalizing as with
+    | nil => cases as with
+      | nil => exact ⟨rfl, rfl, rfl⟩
+      | cons => cases len
+    | cons x xs ih =>
+      cases as with
+      | nil => cases len
+      | cons a as =>
+        obtain ⟨l, r, w⟩ := ih as (Nat.succ.inj len)
+        exact ⟨congrArg (List.cons x) l, congrArg (List.cons a) r,
+          congrArg (List.cons (Action.assign (.var x) a)) w⟩
+  obtain ⟨l, r, w⟩ := zipped ys args count
+  have ok : ∀ p ∈ ys.zip args, ∀ q ∈ ys.zip args, p.1 ∉ q.2.names := by
+    intro p hp q hq bad
+    have hy : p.1 ∈ ys := l ▸ List.mem_map_of_mem hp
+    have ha : q.2 ∈ args := r ▸ List.mem_map_of_mem hq
+    have occurs := List.mem_flatMap.mpr (show ∃ t ∈ args, p.1 ∈ t.names from ⟨_, ha, bad⟩)
+    apply fresh _ hy
+    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _
+      (List.mem_append_left _ (List.mem_append_right _ occurs))))
+  unfold callActions
+  rw [← w, List.cons_append]
+  have eq := order perm (l.symm ▸ distinct) ok s tail
+  constructor
+  · intro run
+    cases run with
+    | cons step rest =>
+      cases step with
+      | test guard => exact .cons (.test guard) (eq.mp rest)
+  · intro run
+    cases run with
+    | cons step rest =>
+      cases step with
+      | test guard => exact .cons (.test guard) (eq.mpr rest)
 
 end Papers.symbolic_execution_formally_explained.Heap.Forward

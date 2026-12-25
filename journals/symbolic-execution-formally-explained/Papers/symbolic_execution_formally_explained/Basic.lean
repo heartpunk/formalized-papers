@@ -148,6 +148,22 @@ theorem completeness (p q : Program L X) (v w : X → L.V)
   cases eq
   exact ⟨σ, φ, path, h, rfl⟩
 
+/-- The postcondition test on p. 635 for the basic language. Quantifying
+over every terminating symbolic path gives partial correctness for every
+terminating concrete execution, without requiring a finite exploration. -/
+theorem postcondition (p : Program L X) (ψ : Cond L X) :
+    (∀ v w, Star CStep (Concrete.mk p v) ⟨[], w⟩ → ψ.eval w = true) ↔
+    (∀ σ φ, Star SStep (initial p) ⟨[], σ, φ⟩ →
+      ∀ v, φ.eval v = true → (ψ.subst σ).eval v = true) := by
+  constructor
+  · intro valid σ φ run v feasible
+    rw [← cond_after]
+    exact valid v _ (correctness p [] v σ φ run feasible)
+  · intro valid v w run
+    obtain ⟨σ, φ, path, feasible, rfl⟩ := completeness p [] v w run
+    rw [cond_after]
+    exact valid σ φ path v feasible
+
 namespace Witness
 
 /-- Our instance for exercising the Section 2 loop rules. Each Boolean is a constant,

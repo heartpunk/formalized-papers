@@ -1,4 +1,5 @@
 import Lean
+import Papers.symbolic_execution_formally_explained.Unbounded
 import Papers.symbolic_execution_formally_explained.ArrayPass
 import Papers.symbolic_execution_formally_explained.ReceiverCheck
 import Papers.symbolic_execution_formally_explained.Forward
@@ -12,6 +13,11 @@ import Papers.symbolic_execution_formally_explained.RecursionExample
 
 open Papers.symbolic_execution_formally_explained
 
+#print axioms Heap.Forward.call_order
+#print axioms Heap.Forward.generated_prefix
+#print axioms Heap.ArrayPass.resume
+#print axioms Heap.ArrayPass.create_read
+#print axioms Heap.ArrayPass.printed_fault
 #print axioms Heap.Forward.generated
 #print axioms Heap.ArrayPass.arrays_eq
 #print axioms Heap.ArrayPass.fresh_read_eq
@@ -25,6 +31,10 @@ open Papers.symbolic_execution_formally_explained
 #print axioms assignment
 #print axioms Basic.correctness
 #print axioms Basic.completeness
+#print axioms Basic.postcondition
+#print axioms Unbounded.store
+#print axioms Unbounded.correctness
+#print axioms Unbounded.completeness
 #print axioms Basic.Witness.concrete_loop
 #print axioms Arrays.bases_agree
 #print axioms Arrays.two_writes
