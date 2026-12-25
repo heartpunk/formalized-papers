@@ -184,7 +184,8 @@ private theorem all_free {x : Nat} {n : Nat} (a : Fin n → Term)
     simp only [Term.allArgs, Term.names, List.mem_append, not_or]
     exact ⟨h 0, ih _ fun i => h i.succ⟩
 
-private theorem delta_free {x : Nat} (a : Term) (h : x ∉ a.names) :
+/-- The definedness check introduces no new variables. -/
+theorem delta_free {x : Nat} (a : Term) (h : x ∉ a.names) :
     x ∉ a.delta.names := by
   induction a with
   | app p args ih =>
