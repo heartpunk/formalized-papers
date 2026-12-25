@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "jones-optimal-partial-evaluation"
+  description: "Partial Lean 4 formalization of \"Jones-Optimal Partial Evaluation by Specialization-Safe Normalization\" (jones-optimal-partial-evaluation)."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Jones-Optimal Partial Evaluation by Specialization-Safe Normalization"
+    authors:
+      - "Matt Brown"
+      - "Jens Palsberg"
+    id: "jones-optimal-partial-evaluation"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2018
+    url: "https://doi.org/10.1145/3158102"
+    source_category: "journals"
+    note: "Calculus background on p. 14 is Brown and Palsberg (2017), doi:10.1145/3009837.3009853."
+
+related_formalizations:
+  - id: "https://compilers.cs.ucla.edu/popl18/popl18-artifact.zip"
+    relationship: "other"
+    note: "Matt Brown’s FOmegaMuI implementation (MIT). Compared typing, quotation, specialization and reporting code."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+    note: "PaperLib provides package validation. Proof modules import neither PaperLib nor Mathlib."
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  axioms:
+    - propext
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "unchecked"
