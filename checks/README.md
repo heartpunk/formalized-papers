@@ -28,7 +28,7 @@ The corresponding flake checks build their own prerequisites.
 
 | Target | Report | Scope |
 | --- | --- | --- |
-| King1976 | [King](King.lean) | Feasible paths and commutativity |
+| King1976 | [King](King.lean) | [Tree feasibility, path correspondence and commutativity](../King1976/README.md) |
 | IFM | [IFM](IFM.lean) | Symbolic SOS, bisimulation and finite paths |
 | FAC2021 | [FAC2021](FAC2021.lean) | Basic programs, recursion, arrays and heaps |
 | Comparison | [Comparison](Comparison.lean) | [Three-way agreement](../Comparison/README.md) |

@@ -231,7 +231,14 @@ theorem power_one : ∃ xs z, KLeaf power (.init 1) xs z ∧
       (.halt rfl)))))), ?_, ?_⟩
   · intro i
     have key : ∀ y : Int, ((true && !decide (y < 1)) && !(!decide (y < 1 + 1))) = true ↔ y = 1 := by
-      intro y; simp; omega
+      intro y
+      constructor
+      · intro h
+        simp only [Bool.true_and, Bool.not_not, Bool.and_eq_true, Bool.not_eq_true',
+          decide_eq_false_iff_not, decide_eq_true_eq] at h
+        exact Int.le_antisymm (Int.le_of_lt_add_one h.2) (Int.le_of_not_gt h.1)
+      · rintro rfl
+        decide
     exact key (i 1)
   · intro i
     exact Int.one_mul (i 0)
