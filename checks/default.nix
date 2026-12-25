@@ -76,6 +76,14 @@ in {
   checks = {
     ictac = ictac.check;
     tcs = tcs.check;
+    fac2021 = pkgs.runCommand "FAC2021-check" { nativeBuildInputs = [ pkgs.lean ]; } ''
+      export HOME="$TMPDIR"
+      cp -r --no-preserve=mode ${src} source
+      cd source
+      lake build FAC2021
+      lake env lean checks/FAC2021.lean > "$out"
+      cat "$out"
+    '';
     ifm = pkgs.runCommand "IFM-check" { nativeBuildInputs = [ pkgs.lean ]; } ''
       export HOME="$TMPDIR"
       cp -r --no-preserve=mode ${src} source
