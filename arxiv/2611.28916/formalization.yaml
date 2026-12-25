@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2611.28916"
+  description: "Lean 4 formalization of \"An End-to-End Theory for Compositional Symbolic Execution: From Expressive Specifications to SMT (Extended Version)\" (arxiv:2611.28916)."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "An End-to-End Theory for Compositional Symbolic Execution: From Expressive Specifications to SMT (Extended Version)"
+    authors:
+      - "Shivanandan Tamil Kumaran"
+      - "Andreas Lööw"
+      - "Philippa Gardner"
+    id: "arxiv:2611.28916"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2611.28916v1"
+    source_category: "arxiv"
+    arxiv: "2611.28916"
+    arxiv_version: "v1"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://doi.org/10.6084/m9.figshare.34398291.v2"
+    relationship: "other"
+  - id: "https://rocq-prover.org/p/rocq-smt-lib"
+    relationship: "other"
+  - id: "https://github.com/heartpunk/formalized-papers/pull/12"
+    relationship: "other"
+  - id: "https://github.com/heartpunk/formalized-papers/pull/11"
+    relationship: "other"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
