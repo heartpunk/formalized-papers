@@ -53,6 +53,15 @@ open Papers.katamaran
 #print axioms MinimalCaps.alias_example
 #print axioms postprocessed_adequacy
 #print axioms AppendVC.append_total
+#print axioms AppendVC.verified
+#print axioms AppendVC.length_total
+#print axioms AppendVC.copy_total
+#print axioms AppendVC.reverseLoop_total
+#print axioms AppendVC.reverse_total
+#print axioms AppendVC.length_return
+#print axioms AppendVC.copy_return
+#print axioms AppendVC.reverseLoop_return
+#print axioms AppendVC.reverse_return
 #print axioms AppendVC.foreign_valid
 #print axioms AppendVC.broken_symbolic
 #print axioms AppendVC.pointer_cases

@@ -25,24 +25,91 @@ namespace Papers.katamaran.AppendVC
 /- Fig. 18, adapted from the PR9Check example cited in README.md. -/
 open LinkedLists
 
-/-- The two bodies and all five external operations used by Fig. 18. -/
+/-- Linked-list procedures of Fig. 18 and Table 1, including the v3 ghost calls. -/
 inductive Name where
   | append | appendloop | snd | setsnd | openCons | closeCons | closeNil
+  | length | copy | reverse | reverseloop | fst | mkcons | openNil
 
 /-- Parameter stores for the list operations, distinguishing pointers from links. -/
 abbrev arg : Name → Type
+  | .length | .copy | .reverse => Link
+  | .reverseloop => Link × Link
+  | .fst => Ptr
+  | .mkcons => Cell
+  | .openNil => Unit
   | .append => Link × Link
   | .appendloop | .setsnd => Ptr × Link
   | .snd | .openCons | .closeCons => Ptr
   | .closeNil => Unit
 
-/-- The two link-valued functions and five unit-valued procedures. -/
+/-- Return sorts of the linked-list signature. -/
 abbrev result : Name → Type
-  | .append | .snd => Link
+  | .append | .snd | .copy | .reverse | .reverseloop => Link
+  | .fst | .length => Int
+  | .mkcons => Ptr
   | _ => Unit
 
-/-- Contracts of Figs. 16–18. -/
+/-- Contracts of Figs. 16–18 and v3 test/LinkedList.v:449–533. -/
 abbrev spec : ∀ f, Contract Chunk (arg f) (result f)
+  | .length => {
+      scope := Link × List Int
+      pattern := .app Prod.fst .var
+      req := []
+      pre := [.app (fun i => .list i.1 i.2) .var]
+      witness := Unit
+      ens := [.pred (fun o : (Link × List Int) × Int × Unit => o.2.1 = o.1.2.length) .var]
+      post := [.app (fun o => .list o.1.1 o.1.2) .var] }
+  | .copy => {
+      scope := Link × List Int
+      pattern := .app Prod.fst .var
+      req := []
+      pre := [.app (fun i => .list i.1 i.2) .var]
+      witness := Unit
+      ens := []
+      post := [.app (fun o => .list o.1.1 o.1.2) .var,
+        .app (fun o => .list o.2.1 o.1.2) .var] }
+  | .reverse => {
+      scope := Link × List Int
+      pattern := .app Prod.fst .var
+      req := []
+      pre := [.app (fun i => .list i.1 i.2) .var]
+      witness := List Int
+      ens := [.pred (fun o : (Link × List Int) × Link × List Int =>
+        o.2.2 = o.1.2.reverse) .var]
+      post := [.app (fun o => .list o.2.1 o.2.2) .var] }
+  | .reverseloop => {
+      scope := (Link × Link) × List Int × List Int
+      pattern := .app Prod.fst .var
+      req := []
+      pre := [.app (fun i => .list i.1.1 i.2.1) .var, .app (fun i => .list i.1.2 i.2.2) .var]
+      witness := List Int
+      ens := [.pred (fun o : ((Link × Link) × List Int × List Int) × Link × List Int =>
+        o.2.2 = o.1.2.1.reverse ++ o.1.2.2) .var]
+      post := [.app (fun o => .list o.2.1 o.2.2) .var] }
+  | .fst => {
+      scope := Ptr × Int × Link
+      pattern := .app Prod.fst .var
+      req := []
+      pre := [.app (fun i => .pair i.1 i.2.1 i.2.2) .var]
+      witness := Unit
+      ens := [.pred (fun o : (Ptr × Int × Link) × Int × Unit => o.2.1 = o.1.2.1) .var]
+      post := [.app (fun o => .pair o.1.1 o.1.2.1 o.1.2.2) .var] }
+  | .mkcons => {
+      scope := Cell
+      pattern := .var
+      req := []
+      pre := []
+      witness := Unit
+      ens := []
+      post := [.app (fun o => .pair o.2.1 o.1.1 o.1.2) .var] }
+  | .openNil => {
+      scope := Unit
+      pattern := .var
+      req := []
+      pre := []
+      witness := Unit
+      ens := []
+      post := [.lit (.list (.inr ()) [])] }
   | .append => {
       scope := (Link × Link) × List Int × List Int
       pattern := .app (fun i => i.1) .var
