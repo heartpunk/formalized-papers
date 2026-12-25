@@ -229,6 +229,33 @@ theorem abs_store (v : State lang) (b : Bool) (φ : Test) (t : Bool) :
   · rfl
   · cases y <;> rfl
 
+/-- Examples 4 and 7. Realize the two symbolic transitions at every input store.
+The negative branch changes only x. This includes every store mapping x to −42. -/
+theorem abs_execution (v : State lang) :
+    Path (CStep spec) (start absProgram v)
+      [start (if v 0 < 0 then negateX else skip) v,
+       start .stop (fun y => if v 0 < 0 ∧ y = 0 then 0 - v 0 else v y)] := by
+  let b := decide (v 0 < 0)
+  let y := absBranch b true true
+  let z := absLeaf b y.pc true
+  obtain ⟨last, stop, _, ok⟩ := abs_final v b true true true
+  have run : Path (SStep spec) (initial absProgram) [y, z] :=
+    .cons (abs_branch_step b true true) (.cons last (.nil _))
+  have h := (correctness spec absProgram v [y, z] run
+    (ok.mpr ⟨⟨rfl, rfl, rfl⟩, rfl⟩)).2.1
+  have first : realize v y = start (if v 0 < 0 then negateX else skip) v := by
+    have eq : realize v y = start (if b then negateX else skip) v := by
+      unfold y absBranch
+      cases b <;> rfl
+    simpa only [b, decide_eq_true_eq] using eq
+  have final : realize v z = start (L := lang) .stop
+      (fun i => if v 0 < 0 ∧ i = 0 then 0 - v 0 else v i) := by
+    change Concrete.mk (L := lang) z.prog (realize v z).store = _
+    change z.prog = .stop at stop
+    rw [stop, abs_store v b y.pc true]
+    simp only [b, decide_eq_true_eq, start]
+  simpa only [List.map_cons, List.map_nil, first, final] using h
+
 end Example7
 
 end Papers.arxiv_2606_21698.Progress

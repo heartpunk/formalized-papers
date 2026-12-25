@@ -110,6 +110,52 @@ theorem write_error (a : L.X) (i rhs : Expr L.ar L.X) (v : State L)
   funext j
   exact Fin.elim0 j
 
+/-- Section 7, if-safe and if-err. The safety test alone selects the first
+destination, with no change to the input store even if a branch writes. -/
+theorem check_if (b : Condition L) (args : Fin 2 → Program (extended L))
+    (enabled : ∀ i, Enabled (args i)) (v : State L) :
+    CStep (spec o handler) (start (.node (.test b) args) v)
+      (start (if truth (L := extended L) v (o.safe b) then .node (.safeIf b) args
+        else .node .error Fin.elim0) v) := by
+  refine ⟨enabled, ?_⟩
+  simp only [start, concrete, applyConcrete, spec, clauses, ifRules, install]
+  cases truth (L := extended L) v (o.safe b) with
+  | true => rfl
+  | false =>
+    apply congrArg (fun xs => start (L := extended L) (.node .error xs) v)
+    funext j
+    exact Fin.elim0 j
+
+/-- Section 7, if-T and if-F. Only the second stage uses the Boolean value.
+It selects the original branch, independently of both premise results. -/
+theorem branch_if (b : Condition L) (args : Fin 2 → Program (extended L))
+    (enabled : ∀ i, Enabled (args i)) (v : State L) :
+    CStep (spec o handler) (start (.node (.safeIf b) args) v)
+      (start (args (if truth (L := extended L) v b then 0 else 1)) v) :=
+  ⟨enabled, rfl⟩
+
+/-- The unchecked loop signals Error if the safety check fails. -/
+theorem loop_error (b : Condition L) (p : Program (extended L)) (hp : Enabled p)
+    (v : State L) (bad : truth (L := extended L) v (o.safe b) = false) :
+    CStep (spec o handler) (start (.node (.loop b) (fun _ => p)) v)
+      (start (.node .error Fin.elim0) v) := by
+  refine ⟨fun _ => hp, ?_⟩
+  simp only [start, concrete, applyConcrete, spec, clauses]
+  rw [bad]
+  apply congrArg (fun xs => start (L := extended L) (.node .error xs) v)
+  funext j
+  exact Fin.elim0 j
+
+/-- After the safety check, a false guard terminates without committing the body. -/
+theorem loop_exit (b : Condition L) (p : Program (extended L)) (hp : Enabled p)
+    (v : State L) (no : truth (L := extended L) v b = false) :
+    CStep (spec o handler) (start (.node (.safeLoop b) (fun _ => p)) v)
+      (start .stop v) := by
+  refine ⟨fun _ => hp, ?_⟩
+  simp only [start, concrete, applyConcrete, spec, clauses]
+  rw [no]
+  rfl
+
 /-- The safety stage precedes the loop test and the body result is not committed. -/
 theorem loop_safe (b : Condition L) (p : Program (extended L)) (hp : Enabled p)
     (v : State L) (safe : truth (L := extended L) v (o.safe b) = true) :

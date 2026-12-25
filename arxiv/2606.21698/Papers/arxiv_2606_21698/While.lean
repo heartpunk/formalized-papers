@@ -115,6 +115,13 @@ abbrev Stmt := Program lang
 /-- Equality of two arithmetic expressions. -/
 @[expose] def eq (x y : Term) : Test := .atom .eq (pair x y)
 
+/-- Example 2. Write the positive comparison with the arguments of < reversed. -/
+theorem signature_example (v : State lang) :
+    let t := mul (lit 6) (lit 7)
+    t.eval integers v = 42 ∧
+      truth (L := lang) v (.op .disj (pair (lt (lit 0) t) (.op .bot Fin.elim0))) = true :=
+  ⟨rfl, rfl⟩
+
 /-- A statement that terminates without changing the state. -/
 @[expose] def skip : Stmt := .node .skip Fin.elim0
 
