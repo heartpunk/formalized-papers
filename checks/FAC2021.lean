@@ -1,4 +1,5 @@
 import Lean
+import Papers.symbolic_execution_formally_explained.ArrayPass
 import Papers.symbolic_execution_formally_explained.ReceiverCheck
 import Papers.symbolic_execution_formally_explained.Forward
 import Papers.symbolic_execution_formally_explained.Calculate
@@ -12,6 +13,10 @@ import Papers.symbolic_execution_formally_explained.RecursionExample
 open Papers.symbolic_execution_formally_explained
 
 #print axioms Heap.Forward.generated
+#print axioms Heap.ArrayPass.arrays_eq
+#print axioms Heap.ArrayPass.fresh_read_eq
+#print axioms Heap.ArrayPass.eliminated
+#print axioms Heap.ArrayPass.separation
 #print axioms Heap.Forward.eliminated
 #print axioms Heap.Forward.exact_path
 #print axioms Heap.Forward.checked

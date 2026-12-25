@@ -11,6 +11,7 @@ See README.md for attribution and notices.
 
 /-
 Copyright (c) 2026 Sophie Smithburg (heartpunk)
+Original contributions are dual-licensed MIT OR Apache-2.0.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
@@ -211,7 +212,7 @@ private theorem sub_free {x : Nat} {e : Term} {h : Location}
       by_cases eq : g = f <;> simp [Term.subst, eq, Term.names, hj, ha, he]
   | _ => simp_all [Term.names, Term.subst]
 
-private theorem new_free {m : Policy} {x y : Nat} {t r : Term} (d : NewSub m y t r)
+theorem new_free {m : Policy} {x y : Nat} {t r : Term} (d : NewSub m y t r)
     (h : x = y ∨ x ∉ t.names) : x ∉ r.names := by
   induction d with
   | app p a ih =>
