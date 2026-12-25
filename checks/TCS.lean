@@ -6,6 +6,8 @@ import TCS
 #print axioms TCS.Paper.compose_step'
 #print axioms TCS.Paper.proposition_two
 #print axioms TCS.Paper.proposition_two_printed_counterexample
+#print axioms TCS.Paper.proposition_two_raw
+#print axioms TCS.Paper.encode_while
 #print axioms TCS.Paper.theorem_four
 #print axioms TCS.Paper.while_T'
 #print axioms TCS.Paper.while_T_literal_false

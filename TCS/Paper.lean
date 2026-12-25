@@ -76,6 +76,16 @@ theorem proposition_two (p q : Prg) (s t : sub) (a b : Bexpr)
     · rw [o,denotB_and,l,j]
       simp only [Bapply,Bapply_compose,denotB_and,intersect_assoc]
 
+/-- The canonical witness can be chosen with the actual path syntax of the run. -/
+theorem proposition_two_raw (p q : Prg) (s t : sub) (a b : Bexpr)
+    (h : multi_Sstep ((p,s),a) ((q,t),b)) :
+    ∃ u c, multi_Sstep ((p,id_sub),BTrue) ((q,u),c) ∧ t = compose_subs s u ∧
+      denot__B b = denot__B (BAnd a (Bapply s c)) := by
+  obtain ⟨u,c,⟨d,run,eq⟩,subEq,pcEq⟩ := proposition_two p q s t a b h
+  change denot__B d = denot__B c at eq
+  refine ⟨u,d,run,subEq,pcEq.trans ?_⟩
+  rw [denotB_and,denotB_and,inverse_denotB,inverse_denotB,eq]
+
 /-- In the printed order no canonical substitution works, even for one assignment.
     The initial substitution maps every variable to zero. -/
 theorem proposition_two_printed_counterexample (x : string) :
@@ -151,22 +161,29 @@ theorem theorem_four (p : Prg) (s : sub) (a : Bexpr)
       obtain ⟨d,j,e⟩ := sequence' _ _ _ _ _ _ (i _ _ (trace_to_denotS _ _ a)) (ih v b)
       exact ⟨d,clos_rtn1_trans (.tail (.Loop_step_unfold _ _ _) .refl) j,e⟩
 
+/-- The paper allows arbitrary program bodies, beyond the domain of `encode`. -/
+def loopProgram (b : Bexpr) (p : Prg) : Prg :=
+  PSeq (PStar (PSeq (PAsrt b) p)) (PAsrt (BNot b))
+
+theorem encode_while (b : Bexpr) (p : Stmt) :
+    encode (While b p) = loopProgram b (encode p) := rfl
+
 /-- Proposition 3(iii), with the residual program the rules actually produce. -/
-theorem while_T' (b : Bexpr) (p : Stmt) (s : sub) (a : Bexpr) :
-    multi_Sstep ((encode (While b p),s),a)
-      ((PSeq (PSeq (encode p) (PStar (PSeq (PAsrt b) (encode p)))) (PAsrt (BNot b)),s),
+theorem while_T' (b : Bexpr) (p : Prg) (s : sub) (a : Bexpr) :
+    multi_Sstep ((loopProgram b p,s),a)
+      ((PSeq (PSeq p (PStar (PSeq (PAsrt b) p))) (PAsrt (BNot b)),s),
         BAnd a (Bapply s b)) :=
   .tail (.Seq_step _ _ _ _ _ _ _ (.Seq_step _ _ _ _ _ _ _ (.Skip_step _ _ _)))
     (.tail (.Seq_step _ _ _ _ _ _ _ (.Seq_step _ _ _ _ _ _ _ (.Seq_step _ _ _ _ _ _ _ (.Asrt_step _ _ _))))
     (.tail (.Seq_step _ _ _ _ _ _ _ (.Loop_step_unfold _ _ _)) .refl))
 
 /-- The conclusion of `while_T` as stated is unreachable, so it can't be proved without a false premise. -/
-theorem while_T_literal_false (b : Bexpr) (p : Stmt) (s t : sub) (a c : Bexpr) :
-    ¬ multi_Sstep ((encode (While b p),s),a) ((encode (Seq p (While b p)),t),c) := by
+theorem while_T_literal_false (b : Bexpr) (p : Prg) (s t : sub) (a c : Bexpr) :
+    ¬ multi_Sstep ((loopProgram b p,s),a) ((PSeq p (loopProgram b p),t),c) := by
   intro h
-  suffices ∀ y : SConfig, multi_Sstep ((encode (While b p),s),a) y →
+  suffices ∀ y : SConfig, multi_Sstep ((loopProgram b p,s),a) y →
       (∃ r, y.1.1 = PSeq r (PAsrt (BNot b))) ∨ y.1.1 = PAsrt (BNot b) ∨ y.1.1 = PSkip by
-    rcases this _ h with ⟨r,e⟩|e|e <;> simp [encode] at e
+    rcases this _ h with ⟨r,e⟩|e|e <;> simp [loopProgram] at e
   intro y k
   induction k with
   | refl => exact .inl ⟨_,rfl⟩
