@@ -21,6 +21,7 @@ public import Papers.katamaran.Store
 public import Papers.katamaran.ListModel
 public import Papers.katamaran.Foreign
 public import Papers.katamaran.Traversals
+public import Papers.katamaran.ListRuns
 public import Papers.katamaran.Spatial
 public import Papers.katamaran.LinkedLists
 public import Papers.katamaran.MinimalCaps

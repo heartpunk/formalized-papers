@@ -14,7 +14,7 @@ Copyright (c) 2026 Sophie Smithburg (heartpunk)
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.katamaran.Append
+public import Papers.katamaran.ListVC
 public import Papers.katamaran.Spatial
 
 public section
@@ -92,20 +92,63 @@ theorem update (a : owns h u cs) {p : Ptr} (m : p ∈ u) (w : Outside h h' [p]) 
       obtain ⟨cell, rfl⟩ := hp
       exact ⟨(w _ (dis _ List.mem_cons_self)).trans cell, rfl⟩
 
-/-- Only the two recursive group members have bodies. -/
+/-- Fresh allocation extends the reserved addresses of any frame whose
+chunks already exist. No cell in that frame can occupy a hole. -/
+theorem allocate_frame (a : owns h u cs) {p : Ptr} (hole : h.get p = none) (c : Cell) :
+    owns (h.put p c) (p :: u) cs := by
+  induction cs generalizing u with
+  | nil => trivial
+  | cons d ds ih =>
+    obtain ⟨ps, hp, sep, rest⟩ := a
+    have dis : p ∉ ps := by
+      cases d with
+      | pair =>
+        obtain ⟨cell, rfl⟩ := hp
+        intro m
+        have e := List.mem_singleton.mp m
+        subst p
+        cases hole.symm.trans cell
+      | list => exact fun mem => occupied hp _ mem hole
+    refine ⟨ps, ?_, ?_, restrict (ih rest) ?_⟩
+    · cases d with
+      | pair =>
+        obtain ⟨cell, rfl⟩ := hp
+        exact ⟨(put_frame h p c _ (by simpa [Ne, eq_comm] using dis)).trans cell, rfl⟩
+      | list =>
+        exact ListAt.frame (qs := [p]) hp (fun i hi e =>
+          dis ((List.mem_singleton.mp e) ▸ hi)) (put_frame h p c)
+    · intro i hi m
+      rcases List.mem_cons.mp m with rfl | hu
+      · exact dis hi
+      · exact sep i hi hu
+    · simp only [List.mem_append, List.mem_cons]
+      intro i
+      exact fun m => m.elim (fun a => .inr (.inl a))
+        (fun a => a.elim .inl (fun b => .inr (.inr b)))
+
+/-- All six Table 1 functions have executable bodies. -/
 @[expose] def bodies : ∀ f : Name, Option (Exp lang (arg f) (result f))
+  | .length => some lengthBody
+  | .copy => some copyBody
+  | .reverse => some reverseBody
+  | .reverseloop => some reverseLoopBody
   | .append => some appendBody
   | .appendloop => some loopBody
   | _ => none
 
 /-- Ghost calls are identity steps, reads and writes use the actual finite memory. -/
 @[expose] def operations : ForeignOp lang Unit Memory
+  | .openNil, _, g, _, t => t = g
+  | .fst, p, g, v, t => LinkedLists.fst g.2 p = some v ∧ t = g
+  | .mkcons, a, g, v, t => Mkcons g.2 a.1 a.2 v t.2
+  | .length, _, _, _, _ | .copy, _, _, _, _ | .reverse, _, _, _, _
+  | .reverseloop, _, _, _, _ => False
   | .snd, p, g, v, t => LinkedLists.snd g.2 p = some v ∧ t = g
   | .setsnd, a, g, _, t => setsnd g.2 a.1 a.2 = some t.2
   | .openCons, _, g, _, t | .closeCons, _, g, _, t | .closeNil, _, g, _, t => t = g
   | .append, _, _, _, _ | .appendloop, _, _, _, _ => False
 
-/-- The two Fig. 18 bodies linked with their primitive and ghost steps. -/
+/-- The Table 1 bodies linked with their primitive and ghost steps. -/
 @[expose] def program : Program lang Unit Memory := (bodies, operations)
 
 theorem verified : Verified program Pointwise.defer := by
@@ -113,12 +156,36 @@ theorem verified : Verified program Pointwise.defer := by
   cases f <;> simp [Program.body, program, bodies] at b
   · subst e; exact append_symbolic
   · subst e; exact loop_symbolic
+  · subst e; exact length_symbolic
+  · subst e; exact copy_symbolic
+  · subst e; exact reverse_symbolic
+  · subst e; exact reverseLoop_symbolic
 
 theorem foreign_valid : ForeignValid program model := by
   intro f ext i r g v t _ a step
   cases f
   · contradiction
   · contradiction
+  case length | copy | reverse | reverseloop => contradiction
+  case openNil =>
+    change t = g at step
+    subst t
+    exact ⟨(), holds_nil _, [], ListAt.nil, by simp [Apart], a⟩
+  case fst =>
+    rcases i with ⟨p, x, n⟩
+    change LinkedLists.fst g.2 p = some v ∧ t = g at step
+    obtain ⟨read, rfl⟩ := step
+    obtain ⟨_, ⟨cell, rfl⟩, sep, rest⟩ := a
+    have eq := Option.some.inj (read.symm.trans (fst_contract cell).1)
+    subst v
+    exact ⟨(), (holds_one _ _).mpr rfl, _, ⟨cell, rfl⟩, sep, rest⟩
+  case mkcons =>
+    rcases i with ⟨x, n⟩
+    rcases t with ⟨⟨⟩, t⟩
+    change Mkcons g.2 x n v t at step
+    obtain ⟨hole, rfl⟩ := step
+    exact ⟨(), holds_nil _, [v], ⟨put_pair .., rfl⟩, by simp [Apart],
+      allocate_frame (u := []) a hole (x, n)⟩
   case snd =>
     rcases i with ⟨p, x, n⟩
     change LinkedLists.snd g.2 p = some v ∧ t = g at step

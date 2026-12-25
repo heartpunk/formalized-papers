@@ -73,15 +73,6 @@ theorem Length.unique {i j : Int} (a : Length h p i) (b : Length h p j) : i = j 
       cases f
       rw [ih u]
 
-private theorem occupied (l : ListAt h p xs ps) (a : Ptr) (mem : a ∈ ps) :
-    h.get a ≠ none := by
-  induction l with
-  | nil => cases mem
-  | cons head _ _ ih =>
-    rcases List.mem_cons.mp mem with rfl | rest
-    · rw [show _ = some _ from head]; simp
-    · exact ih rest
-
 /-- Freshly allocated cells were all free on entry. Framing therefore preserves
 the original list and every allocated cell, including unreachable garbage. -/
 theorem copy_build (l : ListAt h p xs ps) :
