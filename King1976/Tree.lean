@@ -18,7 +18,7 @@ namespace King1976.Tree
 def Possible (s : SymConfig) (c : Cond) (answer : Bool) : Prop :=
   ∃ i, s.pc.eval i = true ∧ (c.toPC s.store).eval i = answer
 
-/-- King's IF rule (§4): a forced test leaves pc unchanged, otherwise fork. -/
+/-- King's IF rule (§2, p. 387), applied to the tree in §4. Here a forced test leaves pc unchanged, otherwise fork. -/
 inductive KStep (p : Program) (s : SymConfig) : SymConfig → Prop
   | assign {x e n} : p s.label = some (.assign x e n) →
       KStep p s ⟨write s.store x (e.toSym s.store), s.pc, n⟩
