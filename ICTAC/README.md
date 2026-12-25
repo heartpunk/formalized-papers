@@ -10,6 +10,8 @@ Expressions use natural numbers. Procedure calls and the results of §5, includi
 | --- | --- | --- |
 | Lemma 1 and Definition 1 | [`big_step_is_partial_function`](BigStep.lean) assumes pairwise disjointness | `lemma_one` proves that overlapping pieces are equal. `partial_function_unconditional` discharges the premise. |
 | Theorem 1 | [`concrete_symbolic_correspondence`](BigStep.lean) proves graph equality without Lemma 1 | — |
+| Lemma 2 | [`acc_subst_concat_comp`](Correspondence.lean) composes substitutions across trace concatenation | — |
+| Lemma 3 | [`pc_concat_intersect`](Correspondence.lean) pulls the second condition back through the first substitution | — |
 | Theorem 2 (§4.2) | [`small_to_big` and `big_to_small`](Correspondence.lean) give the forward map and existence of preimages | `theorem_two_injective` proves injectivity. `theorem_two` gives each nonempty piece a unique feasible canonical trace. |
 | Proposition 1 | [`direct_if_trace` and `trace_if_direct`](Direct.lean) relate trace and direct execution | — |
 | Corollary 1 | [`correctness`](Direct.lean) gives the concrete result of a satisfying direct execution | — |
