@@ -11,6 +11,7 @@ verification condition generators. No endorsement is implied. See README.md for 
 
 /-
 Copyright (c) 2026 Sophie Smithburg (heartpunk)
+Original contributions are dual-licensed MIT OR Apache-2.0.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
@@ -63,12 +64,16 @@ abbrev One (_ : World) := PUnit.{2}
   | .angelic => .bot
   | .demonic => .top
 
-/-- Fig. 12. Introduce residual constraints after applying every unification. -/
-@[expose] def guard (solve : Solver) (m : Mode) (w : World) (p : Path w.ctx) :
+/-- Consume a triangular solver answer in the current world. -/
+@[expose] def guardResult (m : Mode) (w : World) (result : Option (Solution w.ctx)) :
     S One w := fun k =>
-  match solve w p with
+  match result with
   | none => failure m w.ctx
   | some s => .guard m s (k (advance w s) .unit)
+
+/-- Fig. 12. Introduce residual constraints after applying every unification. -/
+@[expose] def guard (solve : Solver) (m : Mode) (w : World) (p : Path w.ctx) :
+    S One w := guardResult m w (solve w p)
 
 /-- Fig. 19 relation between open symbolic and shallow objects. -/
 abbrev Rel (X : Family) (A : Type) := ∀ {w : World}, Val w → X w → A → Prop
@@ -129,6 +134,29 @@ theorem refine_choose (m : Mode) (i : Val w) (A : Type) :
     obtain ⟨a, ha⟩ := h
     exact ⟨a, post (weaken w A) (extend i a) rfl (newest w A) a rfl ha⟩
 
+/-- Refinement needs correctness only for the answer being consumed. -/
+theorem refine_guardResult (m : Mode) (i : Val w) (p : Path w.ctx)
+    (result : Option (Solution w.ctx))
+    (ok : match result with
+      | none => ¬Holds i.val p
+      | some s => Holds i.val p ↔ s.holds i.val)
+    (k : Box (Post One) w) (q : Prop)
+    (post : ∀ {u} (a : Arrow w u) (j : Val u), a.pull j = i →
+      satisfies j (k a .unit) q) :
+    satisfies i (guardResult m w result k) (m.guard (Holds i.val p) q) := by
+  cases result with
+  | none =>
+    cases m with
+    | demonic => exact fun _ hp => False.elim (ok hp)
+    | angelic => exact fun hf => False.elim hf
+  | some s =>
+    have hs : Holds i.val p ↔ s.holds i.val := ok
+    have call := fun (a : s.holds i.val) =>
+      post _ _ (advance_descend i s a)
+    cases m with
+    | demonic => exact fun hk hp => call (hs.mp hp) (hk (hs.mp hp))
+    | angelic => exact fun hk => ⟨hs.mpr hk.1, call hk.1 hk.2⟩
+
 /-- Guard refinement in continuation form. A solver may both prune and shrink the
 context. The continuation receives a valuation compatible with the original one. -/
 theorem refine_guard {solve : Solver} (ok : Pointwise.Spec solve) (m : Mode)
@@ -136,22 +164,9 @@ theorem refine_guard {solve : Solver} (ok : Pointwise.Spec solve) (m : Mode)
     (post : ∀ {u} (a : Arrow w u) (j : Val u), a.pull j = i →
       satisfies j (k a .unit) q) :
     satisfies i (guard solve m w p k) (m.guard (Holds i.val p) q) := by
+  apply refine_guardResult m i p (solve w p) _ k q post
   have h := ok w p
-  unfold satisfies guard
-  cases he : solve w p with
-  | none =>
-    rw [he] at h
-    cases m with
-    | demonic => exact fun _ hp => False.elim (h _ i.property hp)
-    | angelic => exact fun hf => False.elim hf
-  | some s =>
-    rw [he] at h
-    have hs := h i.val i.property
-    have call := fun (a : s.holds i.val) =>
-      post _ _ (advance_descend i s a)
-    cases m with
-    | demonic => exact fun hk hp => call (hs.mp hp) (hk (hs.mp hp))
-    | angelic => exact fun hk => ⟨hs.mpr hk.1, call hk.1 hk.2⟩
+  cases he : solve w p <;> rw [he] at h <;> exact h _ i.property
 
 /-- Assumption version for an arbitrary concrete interpretation. -/
 theorem refine_assume {solve : Solver} (ok : Pointwise.Spec solve) (i : Val w)

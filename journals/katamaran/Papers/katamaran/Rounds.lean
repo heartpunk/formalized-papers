@@ -213,7 +213,7 @@ private theorem assume_intro {solver : Solver} (ok : Pointwise.Spec solver)
       (k a .unit).sat j.val) :
     (guard solver .demonic w p k).sat i.val := by
   have h := ok w p
-  unfold guard
+  unfold guard guardResult
   cases he : solver w p with
   | none => trivial
   | some s =>
@@ -227,7 +227,7 @@ private theorem assert_intro {solver : Solver} (ok : Pointwise.Spec solver)
       (k a .unit).sat j.val) :
     (guard solver .angelic w p k).sat i.val := by
   have h := ok w p
-  unfold guard
+  unfold guard guardResult
   cases he : solver w p with
   | none =>
     rw [he] at h
