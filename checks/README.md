@@ -15,7 +15,8 @@ container has two CPUs, 3 GiB of memory and no swap. The existing `run.sh`
 entry points call the same flake commands and ignore legacy checkout arguments.
 
 To build the image archive alone, use `nix build .#checker-image`. For a
-Docker-free run, `nix flake check -L` on Linux builds King, FAC 2021 and iFM, prints
+Docker-free run, `nix flake check -L` on Linux builds King, FAC 2021, iFM and the
+[three-way comparison](../Comparison/README.md), prints
 their axiom reports and runs the ICTAC and TCS Rocq comparisons in Nix. To keep a native receipt,
 use e.g. `nix build .#checks.x86_64-linux.tcs` and inspect `result/`.
 On Apple Silicon macOS the Lean development shell still supports
