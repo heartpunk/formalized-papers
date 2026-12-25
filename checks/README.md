@@ -34,6 +34,7 @@ The corresponding flake checks build their own prerequisites.
 | Comparison | [Comparison](Comparison.lean) | [Three-way agreement](../Comparison/README.md) |
 | Katamaran | [Katamaran](Katamaran.lean) | [Verification conditions, refinement and adequacy](../journals/katamaran/README.md) |
 | CSE2024 | [CSE2024](CSE2024.lean) | [Compositional correctness and incorrectness](../other/compositional-symbolic-execution-for-correctness-and-incorrectness-reasoning/README.md) |
+| Next700 | [Next700](Next700.lean) | [Parametric symbolic execution and memory models](../journals/next-700-memory-models/README.md) |
 
 ## What runs
 
