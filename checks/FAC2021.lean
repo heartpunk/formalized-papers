@@ -1,4 +1,6 @@
 import Lean
+import Papers.symbolic_execution_formally_explained.ReceiverCheck
+import Papers.symbolic_execution_formally_explained.Forward
 import Papers.symbolic_execution_formally_explained.Calculate
 import Papers.symbolic_execution_formally_explained.FieldAllocation
 import Papers.symbolic_execution_formally_explained.AllocationExample
@@ -9,6 +11,11 @@ import Papers.symbolic_execution_formally_explained.RecursionExample
 
 open Papers.symbolic_execution_formally_explained
 
+#print axioms Heap.Forward.generated
+#print axioms Heap.Forward.eliminated
+#print axioms Heap.Forward.exact_path
+#print axioms Heap.Forward.checked
+#print axioms Heap.ReceiverCheck.correct
 #print axioms eval_after
 #print axioms assignment
 #print axioms Basic.correctness
