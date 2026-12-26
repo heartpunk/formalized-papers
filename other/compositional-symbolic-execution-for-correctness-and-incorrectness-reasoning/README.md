@@ -259,3 +259,22 @@ lake exe axioms --root Papers
 ```
 
 The package imports only core Lean and its own modules. It uses propositional extensionality, quotient soundness, and classical choice. There are no admitted proofs or project-specific axioms. The published Gillian implementation, its C frontend, and the experimental benchmark measurements are outside this mathematical development.
+
+### Computing the anti-frame support
+
+[Recorded.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Recorded.lean)
+retains the syntax returned by a fix on the actual §7 derivation. For such
+fixes, `trace_iff` proves erasure onto exactly the original bi-abductive
+traces. `names_iff` characterizes the retained names by occurrences in
+the parameter equations, original precondition and all added assertions.
+`synthesis` computes these names from the recorded anti-frame and derives
+support, eliminating the caller's choice of extra names in §8.3. The usual
+repaired-engine, production and erasure hypotheses remain. Internalization
+still requires defined returns. This concerns syntactic free variables.
+An arbitrary function from valuations to pieces cannot recover the syntax
+that produced it. The separate Biab-Seq apartness test still uses `Names`.
+
+`lookup_retry` carries the syntax through the existing retry example.
+`distinction` checks why retaining just addresses and predicate inputs
+would fail. The address zero is closed, but the content depends on slot
+zero. The empty list fails even the semantic support condition.
