@@ -3,6 +3,23 @@ import Papers.compositional_symbolic_por.Main
 
 open Papers.compositional_symbolic_por
 
+#print axioms IsContext.comp
+#print axioms IsContext.injective
+#print axioms ContextRed.under
+#print axioms under_iff
+#print axioms Matches.liftContext
+#print axioms Reorder.acc_subst
+#print axioms Reorder.symbolic
+#print axioms Reorder.concrete
+#print axioms sym_reorder_reduction
+#print axioms Artifact.increment
+#print axioms Artifact.free_writes_iff
+#print axioms Artifact.eval_ignore
+#print axioms Artifact.rejects_all
+#print axioms Artifact.generic_runs
+#print axioms Artifact.predicate_matters
+#print axioms Artifact.disjoint
+#print axioms Artifact.applyTrace_id
 #print axioms Artifact.sameS_iff
 #print axioms Artifact.includes_symbolic
 #print axioms Artifact.includes_concrete
@@ -80,6 +97,16 @@ open Papers.compositional_symbolic_por
 #print axioms Examples.literal_no_target
 #print axioms Examples.literal_run
 #print axioms Examples.literal_no_last
+
+-- Manifest entries discharged by the core language or constructor equations.
+example {α : Type} {m n : Var → α} (h : m = n) (x : Var) : m x = n x := congrFun h x
+example {α : Type} (x : Trace α) : x.cat .empty = x := rfl
+example {α : Type} (x y : Trace α) (a : α) :
+    (x.cat y).snoc a = x.cat (y.snoc a) := rfl
+example {α : Type} {x y : Trace α} {a b : α} (h : x.snoc a = y.snoc b) :
+    x = y ∧ a = b := Trace.snoc.inj h
+example {α : Type} (x : Trace α) (a : α) : x.snoc a ≠ .empty := by intro h; cases h
+example : ("x" : Var) ≠ "y" := by decide
 
 -- Include private helpers and every imported declaration from this package.
 open Lean in
