@@ -1,4 +1,6 @@
 import Lean
+import Papers.arxiv_2606_21698.SortedWrite
+import Papers.arxiv_2606_21698.ArraySOS
 import Papers.arxiv_2606_21698.ArrayValues
 import Papers.arxiv_2606_21698.RandomWhile
 import Papers.arxiv_2606_21698.Progress
@@ -18,6 +20,20 @@ open Papers.arxiv_2606_21698
 #print axioms Progress.abs_second
 #print axioms Progress.abs_substitution
 #print axioms Progress.abs_store
+#print axioms Progress.abs_execution
+#print axioms Arrays.SortedWrite.present
+#print axioms Arrays.SortedWrite.step
+#print axioms Arrays.write_success
+#print axioms Arrays.write_error
+#print axioms While.signature_example
+#print axioms Arrays.check_if
+#print axioms Arrays.branch_if
+#print axioms Arrays.loop_error
+#print axioms Arrays.loop_exit
+#print axioms Arrays.loop_safe
+#print axioms Arrays.unroll
+#print axioms Arrays.reserved
+#print axioms RandomWhile.path_coverage
 #print axioms RandomWhile.step
 #print axioms RandomWhile.path
 #print axioms RandomWhile.sound
@@ -29,6 +45,14 @@ open Papers.arxiv_2606_21698
 #print axioms Arrays.integer_fallback
 #print axioms Arrays.no_update_instance
 #print axioms Arrays.guard_collision
+#print axioms eval_unique
+#print axioms operations_alone
+#print axioms subst_units
+#print axioms subst_assoc
+#print axioms eval_extension
+#print axioms subst_extension
+#print axioms flatten_natural
+#print axioms eval_flatten
 #print axioms eval_after
 #print axioms satisfies_after
 #print axioms meta_substitution
