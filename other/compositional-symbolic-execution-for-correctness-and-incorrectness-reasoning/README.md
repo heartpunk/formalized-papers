@@ -121,6 +121,49 @@ across *all* implementations satisfying Γ (D.1, p. 25:44) does not follow
 from a pointwise proof for that engine. The undefined-return example needs only the empty
 context and exact empty support.
 
+### Constructing matching plans
+
+[Planner.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Planner.lean)
+starts from logical syntax. It computes keys and output expressions, orders
+the star conjuncts, and feeds the result to the consumer. The Glorious
+reference points are MP.hs:26–94 (knowledge, learning and search),
+96–135 (preprocessing and selection), 138–166 (specifications and cases)
+and Memory/Linear/Data.hs (linear cell inputs and outputs). The Lean code
+is an independent implementation. MP.hs uses sets where Lean uses list
+membership. The matcher uses the paper's natural numbers, with undefined
+subtraction below zero. Glorious also permits negative integers.
+
+* `plans_iff` proves that enumeration on the original occurrence list finds
+  exactly the schedules admitted by the chosen inversion rules.
+  `first_eq` verifies short-circuit selection against the full search.
+  `compiled` proves the permutation and planning invariants.
+  `execute_contract` derives the Figure 4 contract without a supplied plan.
+  `prepared` accounts for every case, in order. `folded` derives the Fold
+  judgment for each returned packed state, given the input cursor and
+  token constructor. Preparation is eager across cases. In Haskell an
+  unused erroneous case may remain unevaluated.
+* [PlannedCases.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/PlannedCases.lean)
+  handles top-level equalities of explicit lists and the parameter and
+  precondition knowledge bases for planning postconditions. `spec_plans`
+  covers arbitrary ordered lists of post matrices at the planning boundary,
+  before linking them to program stores and status maps. The fragment covers
+  literals, logical slots, negation, addition, subtraction, equality and ≤,
+  with emp, tests, live and freed cells and predicate tuples.
+* In §6.1 Example 4 the planner must learn z from y = z − 10.
+  MP.hs:31–46 has no subtraction inversion. `Demo.example4` checks that
+  this blocks the prototype rule set. A separate rule obtains both printed
+  orders plus one testing x ≤ 10 last. Its actual run at x = 1, y = 17
+  learns z = 27. `Demo.lists` checks reordering after preprocessing,
+  `Demo.postKB` checks the pre/post dependency and `Demo.replay` checks
+  OX retry and UX cuts on two matching predicate occurrences.
+* `Demo.duplicate` checks the two attempted bindings from a predicate with
+  the same unknown in two output positions. MP.hs analyzes both against
+  the original known names. MaC.hs:47–61 would reject a second insertion
+  if reached. The compiler reports this statically on the first plan,
+  without trying another schedule. The planning proof concerns the
+  implemented rules and the static invariant. It does not guarantee that
+  every semantically solvable equality can be inverted.
+
 ### Executing a matching plan
 
 [PlanSearch.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/PlanSearch.lean)
@@ -189,8 +232,8 @@ equivalence. They do not extend to Gillian-C or the later Rocq development.
   the Lean instruction outcomes at the end agrees with the incremental
   batch test. This models the retry decision, projecting away error
   payloads, global counters, IO and intermediate failed states.
-  The model starts with supplied plans and assumes executable instruction
-  functions. It uses the paper's chunk semantics. Glorious uses typed
+  The generic matcher accepts supplied plans with executable instruction
+  functions. The syntax fragment above constructs them. It uses the paper's chunk semantics. Glorious uses typed
   expressions, Z3 and operations such as deleting the first equal predicate
   (MaC.hs:81–107). We do not establish the order or multiplicity of Haskell
   results or that the VM runs this q/p example. UX function calls separately
