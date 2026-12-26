@@ -20,6 +20,8 @@ public import Papers.derivative_guided_symbolic_execution.Validity
 public import Papers.derivative_guided_symbolic_execution.Query
 public import Papers.derivative_guided_symbolic_execution.BoundedRemove
 public import Papers.derivative_guided_symbolic_execution.Automaton
+public import Papers.derivative_guided_symbolic_execution.Contract
+public import Papers.derivative_guided_symbolic_execution.Partition
 
 public section
 
