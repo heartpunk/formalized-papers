@@ -20,6 +20,8 @@ public import Papers.arxiv_2611_28916.Replay
 public import Papers.arxiv_2611_28916.Plan
 public import Papers.arxiv_2611_28916.NextCell
 public import Papers.arxiv_2611_28916.SelectCell
+public import Papers.arxiv_2611_28916.Search
+public import Papers.arxiv_2611_28916.SearchTyping
 public import Papers.arxiv_2611_28916.Paths
 public import Papers.arxiv_2611_28916.Framed
 public import Papers.arxiv_2611_28916.Recursive
