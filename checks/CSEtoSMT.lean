@@ -38,6 +38,12 @@ open Papers.arxiv_2611_28916
 #print axioms Check.Search.preserves
 #print axioms Check.Search.witness
 #print axioms Check.Search.Example.positive
+#print axioms Check.Search.explain
+#print axioms Check.Search.retain
+#print axioms Check.Search.total
+#print axioms Check.Search.report
+#print axioms Check.Search.Example.repeated
+#print axioms Check.Search.Example.diagnostic
 #print axioms Check.Fresh.after_extra
 #print axioms Check.Fresh.fail_replay
 #print axioms Limits.new_no_coverage
