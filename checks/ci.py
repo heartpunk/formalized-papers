@@ -97,13 +97,17 @@ def lint(modules):
         result = sp.run(["lake", "lint", "--lint-only", LINTERS, *modules[i:i+12]],
                         stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
         print(result.stdout, flush=True)
-        result.check_returncode()
+        known_warning = False
         for line in result.stdout.splitlines():
             if "warning:" in line:
                 location, _, message = line.partition(": warning: ")
                 if (location.removeprefix(f"{Path.cwd()}/") not in UNREACHABLE
                         or message != "this tactic is never executed"):
                     sys.exit(f"New lint warning: {line}")
+                known_warning = True
+        # Lake returns 1 for lint findings as well as errors.
+        if (result.returncode != 1 or not known_warning or "error:" in result.stdout):
+            result.check_returncode()
 
 
 def paperlib(packages):
