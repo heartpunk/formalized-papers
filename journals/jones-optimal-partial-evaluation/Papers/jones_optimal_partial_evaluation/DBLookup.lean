@@ -59,7 +59,7 @@ theorem lookup_mark (n : Nat) (env : List Mode) : mark env (erase (lookup n)) = 
     induction j generalizing k with
     | zero =>
       simp only [lookup, fst, uses, erase]
-      repeat' first | rfl | omega | split | simp only [Nat.mul_zero, Nat.add_zero]
+      rfl
     | succ j ih =>
       have hs : uses (k+1) (erase snd) = 0 := by
         simp only [snd, uses, erase, Nat.zero_ne_add_one, ↓reduceIte, Nat.mul_zero, Nat.add_zero]

@@ -28,7 +28,7 @@ private theorem remove_bump (k i : Nat) (m : Mode) (x : A) :
     plug k x (var m (bump k i)) = var m i := by
   unfold bump
   simp only [plug]
-  repeat' first | rfl | omega | split | (congr 1 <;> omega)
+  repeat' first | rfl | omega | split
 
 variable {k : Nat} {a x : A} {s : Option Nat} {g d : List Nat}
 

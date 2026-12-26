@@ -41,7 +41,7 @@ theorem lift_rename (t : Ty) (n : Nat) :
     suffices ∀ a : Ty, a = a.rename id from this t
     intro a
     have h : up id = id := by funext i; cases i <;> rfl
-    induction a <;> simp only [Ty.rename, h, id_eq] <;> congr 1 <;> assumption
+    induction a <;> simp only [Ty.rename, h, id_eq] <;> congr 1
   | succ n ih =>
     rw [liftMany, ih, Ty.weaken, rename_comp]
     rfl

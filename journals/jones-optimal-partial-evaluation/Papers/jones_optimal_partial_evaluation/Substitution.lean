@@ -27,7 +27,7 @@ theorem lift_lift (a : A) {i j : Nat} (h : i ≤ j) :
   | var =>
     simp only [lift]
     congr 1
-    repeat' first | rfl | omega | simp only [lift, plug] | split | (congr 1 <;> omega)
+    repeat' first | rfl | omega | simp only [lift, plug] | split
   | app _ _ ih jh => simp only [lift, ih h, jh h]
   | lam _ _ ih => simp only [lift, ih (Nat.succ_le_succ h)]
 
@@ -35,7 +35,7 @@ theorem cancel (a x : A) (i : Nat) : plug i x (lift i a) = a := by
   induction a generalizing i x with
   | var =>
     simp only [lift, plug]
-    repeat' first | rfl | omega | simp only [lift, plug] | split | (congr 1 <;> omega)
+    repeat' first | rfl | omega | simp only [lift, plug] | split
   | app _ _ ih jh => simp only [lift, plug, ih, jh]
   | lam _ _ ih => simp only [lift, plug, ih]
 
@@ -63,7 +63,7 @@ theorem plug_plug (a x y : A) {i j : Nat} (h : i ≤ j) :
   induction a generalizing i j x y with
   | var =>
     simp only [plug]
-    repeat' first | rfl | omega | simp only [plug, cancel] | split | (congr 1 <;> omega)
+    repeat' first | rfl | omega | simp only [plug, cancel] | split
   | app _ _ ih jh => simp only [plug, ih _ _ h, jh _ _ h]
   | lam _ _ ih =>
     simp only [plug, ih _ _ (Nat.succ_le_succ h), plug_lift y x (Nat.zero_le j),
