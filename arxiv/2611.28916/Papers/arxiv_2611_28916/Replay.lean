@@ -177,12 +177,13 @@ theorem replay (v : Data.Valid (Source.source D F)) (wf : Data.WellFormed (Sourc
     (answer : Solution B (Data.backend v) F q A gs) :
     let θ := read (target B (Data.backend v) q gs)
     ∃ s t, materialize (Data.backend v) θ state = some t ∧ p θ s ∧
+      RepresentsState (Data.backend v) (linear (Data.backend v)) own join state θ t ∧
       u θ t ∧ Run γ none s c k t := by
   obtain ⟨ht, hl, _, h⟩ := expression v wf ar sent answer
   obtain ⟨t, recovered, ht⟩ := state_model (own := own) (join := join) nil ht hl h
   have out := view _ _ ht
   obtain ⟨s, input, run⟩ := UX.sound valid lemmas step out
-  exact ⟨s, t, recovered, input, out, run⟩
+  exact ⟨s, t, recovered, input, ht, out, run⟩
 
 /-- A compliant solver need only answer SAT. A solution then exists, and
 *each* solution to this same packet reconstructs its own execution. -/
@@ -200,11 +201,43 @@ theorem checked (v : Data.Valid (Source.source D F)) (wf : Data.WellFormed (Sour
         solve q = .sat ∧ (∃ A gs, Solution B b F q A gs) ∧
         ∀ A gs, Solution B b F q A gs →
           let θ := read (target B b q gs)
-          ∃ s t, materialize b θ state = some t ∧ p θ s ∧ u θ t ∧ Run γ none s c k t := by
+          ∃ s t, materialize b θ state = some t ∧ p θ s ∧
+            RepresentsState b (linear b) own join state θ t ∧ u θ t ∧ Run γ none s c k t := by
   have hd := Data.good v wf
   have reliable := with_equations hd (Source.denotes v ar) ty (Source.wellFounded v ar) solver
   obtain ⟨nil, ok, q, sent, sorted, pos⟩ := issued hd reliable yes
   exact ⟨nil, ok, q, sent, sorted, pos, solver.yes sorted pos,
     fun _ _ => replay v wf ar valid lemmas step view nil sent⟩
+
+/-- Conversely, realize an individual source model in the generated equations.
+The decoded assignment retains precisely the declared part of the environment,
+including typed names absent from the expression. -/
+theorem realize (B : SMT.Reals R) (v : Data.Valid (Source.source D F))
+    (wf : Data.WellFormed (Source.source D F)) (ar : Source.Arity D F)
+    (ty : SMT.ConsistentDefinitions (Data.backend v) F)
+    (sent : translate (Data.backend v) T e = some q)
+    {θ : Env} (ht : Models (Data.backend v) T θ) (hl : Legal (Data.backend v) θ)
+    (h : Holds (Data.backend v) θ e) :
+    ∃ A gs, Solution B (Data.backend v) F q A gs ∧
+      read (target B (Data.backend v) q gs) = restrict T (fv e) θ none := by
+  obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp sent
+  obtain ⟨A, theory, gen⟩ := Source.model v wf ar ty
+  obtain ⟨gs, guards, agree⟩ := SMT.lift_valuation B (from_source ht hl (fv e)).1
+  let η := restrict T (fv e) (SMT.values B (Data.backend v) T gs) .absent
+  have same : read η = restrict T (fv e) θ none := by
+    funext x
+    unfold read η
+    rw [agree]
+    by_cases present : Declared T (fv e) x
+    · simp only [restrict, ite_eq_left present, valuation]
+      cases θ x <;> rfl
+    · simp [restrict, present]
+  have value : Enc.eval (Data.backend v) (read η) e = some (.bool true) := by
+    rw [same]
+    exact (eval_agree (fun x hx => ite_eq_left (show Declared T (fv e) x from .inl hx))).trans h
+  obtain ⟨g, ext⟩ := restricted ((SMT.ground_guards_iff B gs).mp guards)
+  obtain ⟨ht', hl', eq⟩ := decode g ext
+  exact ⟨A, gs, ⟨gen, guards, (Enc.bool_iff (Data.good v wf) theory.1 ht' hl' eq hp).mp value⟩,
+    same⟩
 
 end Papers.arxiv_2611_28916.Check.Replay

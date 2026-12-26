@@ -17,6 +17,11 @@ open Papers.arxiv_2611_28916
 #print axioms Check.Fresh.ux_generated
 #print axioms Check.Replay.replay
 #print axioms Check.Replay.checked
+#print axioms Check.Replay.realize
+#print axioms Check.NextCell.generated
+#print axioms Check.NextCell.closed
+#print axioms Check.NextCell.reachable
+#print axioms Check.NextCell.no_unconditional_match
 #print axioms Check.Plan.fits
 #print axioms Check.Plan.fold
 #print axioms Check.Plan.restore
