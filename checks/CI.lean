@@ -65,60 +65,14 @@ def runExistingChecks : IO Unit := do
 
 /-! ## Lint -/
 
-namespace Lint
-
-def linters := #[
-  `linter.unusedVariables,
-  `linter.unusedSimpArgs,
-  `linter.deprecated,
-  `linter.extra.unreachableTactic
-]
-
--- Limit how many module environments Lake holds in memory at once.
-def batchSize := 12
-
-/-- Code-quality mode records findings without treating them as process
-failures. A nonzero exit always stops the job. -/
-def collect (modules : Array Name) : IO Unit := do
-  let flags := linters.toList.map toString
-  let args := #["lint", "--lint-only", String.intercalate "," flags, "--code-quality"]
+/-- Limit how many module environments Lake holds in memory at once.
+Lake reports the diagnostics and fails the command on any finding. -/
+def lint (modules : Array Name) : IO Unit := do
+  let linters := ".unusedVariables,.unusedSimpArgs,.deprecated,.extra.unreachableTactic"
+  let batchSize := 12
   for start in [0:modules.size:batchSize] do
     let batch := modules.extract start (start + batchSize)
-    run "lake" (args ++ batch.map toString)
-
--- Each (line, column) excuses one unreachable tactic in that module.
-def knownUnreachable : Name → List (Nat × Nat)
-  | `Papers.arxiv_2611_28916.Allocation => [(42, 42)]
-  | `Papers.jones_optimal_partial_evaluation.Context => [(31, 40)]
-  | `Papers.jones_optimal_partial_evaluation.DBLookup => [(62, 28), (62, 36), (62, 44)]
-  | `Papers.jones_optimal_partial_evaluation.Renaming => [(44, 68)]
-  | `Papers.jones_optimal_partial_evaluation.Scott =>
-    [(134, 42), (199, 28), (199, 36), (199, 44), (199, 63)]
-  | `Papers.jones_optimal_partial_evaluation.Substitution => [(30, 67), (38, 67), (66, 69)]
-  | _ => []
-
-def unreachableAt (location : Nat × Nat) (entry : Linter.LintEntry) : Bool :=
-  let pos := entry.message.pos
-  entry.linter == `linter.extra.unreachableTactic && (pos.line, pos.column) == location
-
-def newWarnings (name : Name) (warnings : Array Linter.LintEntry) :=
-  (knownUnreachable name).foldl (fun pending pos => pending.eraseP (unreachableAt pos)) warnings
-
-/-- Print the full report once, then identify any new findings in the failure. -/
-def checkWarnings (env : Environment) (modules : Array Name) : IO Unit := do
-  let tracked := NameSet.ofArray modules
-  let reports := (Linter.getAllLints env).filter fun (name, _) => tracked.contains name
-  let byModule ← reports.mapM fun (name, entries) => do
-    let warnings := entries.filter fun entry => linters.contains entry.linter
-    for warning in warnings do IO.print warning.message.toString
-    return newWarnings name warnings
-
-  let unexpected := byModule.flatten
-  unless unexpected.isEmpty do
-    let details := unexpected.toList.map fun warning => warning.message.toString
-    throw <| IO.userError s!"New lint warnings ({unexpected.size})\n{String.join details}"
-
-end Lint
+    run "lake" (#["lint", "--lint-only", linters] ++ batch.map toString)
 
 /-! ## Transitive axioms -/
 
@@ -151,7 +105,7 @@ def checkModuleAxioms (name : Name) : CoreM Unit := do
 
 def loadProofs (modules : Array Name) : IO Environment := do
   initSearchPath (← findSysroot) [buildDir]
-  -- The axiom and lint logs are persistent environment extensions.
+  -- The axiom audit needs persistent environment extensions.
   unsafe enableInitializersExecution
   let imports := modules.map fun name => ({ module := name } : Import)
   importModules imports {} (loadExts := true)
@@ -210,9 +164,9 @@ def lintTargets (root : FilePath) : IO (Array String) := do
 def checkStandalone (root : FilePath) : IO Unit := do
   shareDependencies root
   run "lake" #["exe", "PaperLib/cache", "get"] root
-  run "lake" #["build"] root
+  run "lake" #["build", "--wfail"] root
   -- With --no-build, runLinter silently skips custom linters missing from the cache.
-  run "lake" #["build", "PaperLib.Meta.Linters"] root
+  run "lake" #["build", "--wfail", "PaperLib.Meta.Linters"] root
   for target in ← lintTargets root do
     run "lake" #["exe", "runLinter", "--no-build", target] root
   run "lake" #["exe", "module-system", "Papers"] root
@@ -238,11 +192,10 @@ def fast : IO Unit := do
   let papers ← paperRoots
   let modules ← builtModules papers
   runExistingChecks
-  Lint.collect modules
+  lint modules
 
   let env ← loadProofs modules
   checkAxioms env modules
-  Lint.checkWarnings env modules
 
   PaperLib.checkPapers papers
 
