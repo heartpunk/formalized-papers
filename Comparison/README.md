@@ -34,9 +34,28 @@ input instruction, arbitrary jump or partial arithmetic occurs in this fragment.
   images. `abs_outside` rules out the literal absolute-value example by its Skip arm.
   An equivalent arithmetic encoding would still leave that arm to translate.
 - FAC §2 (pp. 619–622) uses Boolean-valued expressions. This instance separates
-  tests from integer expressions. The empty continuation ε is the empty list here.
+  tests from integer expressions. On p. 619 the paper gives self-assignment as
+  an example of ε, yet the assignment rule on p. 620 consumes a step.
+  The port represents the empty continuation ε by the empty list.
   An identity assignment would consume a step. `skip_vs_empty` shows that iFM Skip
   records one unchanged store while empty FAC code halts immediately.
+
+### Starting from literal iFM While
+
+[Lowering](Lowering.lean) takes the opposite direction from `iCode`.
+For any iFM While program with no termination marker (`Enabled`), `lower`
+constructs shared code. Subtraction becomes addition with a factor of −1.
+Disjunction uses De Morgan’s law. Skip becomes the assignment of variable
+zero to itself, preserving one unchanged-store step on every input.
+
+`Lowering.advance` steps the actual source and its re-encoding in lockstep.
+`Lowering.observed` compares arbitrary finite post-store sequences and their
+status. `Lowering.agreement` then connects the original iFM symbolic runs
+to the compiled King program and the FAC translation at every input.
+This includes nested loops, all arithmetic and guard syntax in the While
+port, and the original `absProgram` by `abs_enabled` and `abs_lower`.
+The old syntactic non-image results still hold. The translation preserves
+observations and need not reconstruct the source syntax or raw branches.
 
 ### Proof map
 
