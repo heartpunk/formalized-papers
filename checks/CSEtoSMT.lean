@@ -44,6 +44,9 @@ open Papers.arxiv_2611_28916
 #print axioms Check.Search.report
 #print axioms Check.Search.Example.repeated
 #print axioms Check.Search.Example.diagnostic
+#print axioms Check.Search.wrong_arity
+#print axioms Check.Search.abort_iff
+#print axioms Check.Search.Example.polarity
 #print axioms Check.Fresh.after_extra
 #print axioms Check.Fresh.fail_replay
 #print axioms Limits.new_no_coverage
