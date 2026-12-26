@@ -156,12 +156,14 @@ def validate (scripts root : FilePath) : IO Unit := do
   run "python3" #[(scripts / "formalization_yaml.py").toString, "validate", "formalization.yaml"] root
   run "python3" #[(scripts / "check_source_options.py").toString, "Papers"] root
 
-/-- PaperLib expects a module prefix for each directory under Papers. -/
-def lintTargets (root : FilePath) : IO (Array String) := do
-  let dirs ← (← (root / "Papers").readDir).filterM fun entry => entry.path.isDir
-  if dirs.isEmpty then
+/-- Only tracked Lean sources contribute targets. Ignore directories of figures or notes. -/
+def lintTargets (root : FilePath) : IO (List String) := do
+  let papers := root / "Papers"
+  let files ← trackedFiles (papers / "*.lean").toString
+  let slugs := files.filterMap fun file => (file.withExtension "").components[papers.components.length]?
+  if slugs.isEmpty then
     throw <| IO.userError s!"No paper modules in {root}"
-  return dirs.map fun dir => s!"Papers.{dir.fileName}"
+  return slugs.eraseDups.map fun slug => s!"Papers.{slug}"
 
 def checkStandalone (root : FilePath) : IO Unit := do
   shareDependencies root
