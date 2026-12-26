@@ -276,11 +276,10 @@ recursive call to validate the counterexample before returning it. -/
   let p := construct s
   if detect bound fuel a b s.n₀ target p then some (s.n₀, p) else none
 
-/-- The constructed input exposes a violation at the advertised budgets. -/
-theorem produced {bound : Int} {fuel a b : Nat} (target : Nat) (ne : b ≠ 0)
-    (pos : 0 < fuel) (hi : (if a = 0 then (5 : Int) else 4) ≤ bound) :
+private theorem chosen {bound : Int} {a b : Nat} (target : Nat) (ne : b ≠ 0)
+    (hi : (if a = 0 then (5 : Int) else 4) ≤ bound) :
     let s := choose a b target
-    detect bound fuel a b s.n₀ target (construct s) = true := by
+    Eligible s ∧ Bounded.search bound s = some (construct s) := by
   let s := choose a b target
   have valid : Eligible s := by
     refine ⟨ne, ⟨Nat.succ_ne_zero _, Nat.succ_ne_self _, ?_, rfl⟩,
@@ -296,7 +295,15 @@ theorem produced {bound : Int} {fuel a b : Nat} (target : Nat) (ne : b ≠ 0)
       · exact Nat.succ_ne_self _
   have len : (if s.n₁ = s.a then (4 : Int) else 5) ≤ bound := by
     by_cases h : a = 0 <;> simpa [s, choose, h] using hi
-  have search := (threshold bound s).mpr ⟨valid, len⟩
+  exact ⟨valid, (threshold bound s).mpr ⟨valid, len⟩⟩
+
+/-- The constructed input exposes a violation at the advertised budgets. -/
+theorem produced {bound : Int} {fuel a b : Nat} (target : Nat) (ne : b ≠ 0)
+    (pos : 0 < fuel) (hi : (if a = 0 then (5 : Int) else 4) ≤ bound) :
+    let s := choose a b target
+    detect bound fuel a b s.n₀ target (construct s) = true := by
+  let s := choose a b target
+  obtain ⟨valid, search⟩ := chosen target ne hi
   have h : check bound s (construct s) = true := by simpa [Bounded.search] using search
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt pos)
   refine (detect_iff ..).mpr ⟨ne, (necessary h).2.2, ?_, ?_⟩
@@ -373,6 +380,42 @@ theorem examples :
     execute p 1 4 0 = .done 2 [.read 1 4, .next 1 2] := by
   simp only [solve, detect, Contract.before_eq]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+open Harness
+
+/-- A result of the solver for arbitrary recursion gives a minimal history
+and a typed core counterexample on the very same head, target and word.
+The iteration bound and the core reduction count have different units. -/
+theorem realized {bound : Int} {fuel a b target hd : Nat} {p : List Call}
+    (h : solve bound fuel a b target = some (hd, p)) :
+    let s := choose a b target
+    hd = s.n₀ ∧
+    (∀ hd' p', detect bound fuel a b hd' target p' = true → p.length ≤ p'.length) ∧
+    execute p hd target fuel = .done hd (calls s) ∧
+    (⟨finish, guard, result⟩ : Program.Node) ∈ Program.explore (Program.start harness) 50 ∧
+    Contract.query bound Contract.afterCall s p = true ∧
+    Contract.query bound Contract.wrapped s p = false ∧
+    ∃ d, Search (Signature.Step api) .search prepared topPC
+      ([], Signature.restrict api (pinned p.length conflict)) finish guard d ∧
+      Program.Sorted [] finish (assign s) ∧ guard (assign s) ∧
+      Accept d.1 (assign s) ((p ++ calls s).map pack) ∧ ¬ d.2.nu = true := by
+  intro s
+  obtain ⟨ne, pos, hi⟩ := (minimum bound fuel a b target).mp ⟨hd, p, sound h⟩
+  have yes := produced target ne pos hi
+  dsimp only [solve] at h
+  rw [ite_eq_left yes] at h
+  cases h
+  have found := (chosen target ne hi).2
+  have ok : check bound s (construct s) = true := by simpa [Bounded.search] using found
+  refine ⟨rfl, ?_, ?_, Harness.observed (n := 50) (by decide) found⟩
+  · intro hd' p' yes'
+    obtain ⟨b', _, ctx, fail⟩ := (detect_iff ..).mp yes'
+    have sameBound : detect (p'.length : Int) fuel a b hd' target p' = true :=
+      (detect_iff ..).mpr ⟨b', Int.le_refl _, ctx, fail⟩
+    have size := ((minimum ..).mp ⟨_, _, sameBound⟩).2.2
+    by_cases eq : a = 0 <;> simp [construct, choose, eq, four] at size ⊢ <;> omega
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt pos)
+    exact (expands n ok).1
 
 end Linked.Remove
 
