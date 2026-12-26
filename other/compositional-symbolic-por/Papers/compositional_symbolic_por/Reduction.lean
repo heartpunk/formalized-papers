@@ -124,11 +124,17 @@ theorem con_reorder_transport (I : Write → Write → Prop)
     Matches (CStep v) (CStep v) (Reorder I) (fun _ => True) :=
   Matches.context (con_head_transport v Reorder.snoc (fun h => (sub h).store v))
 
+/-- The symbolic half of the artifact's POR module works for arbitrary
+exchange generators. It only needs stability under a common next event. -/
+theorem sym_reorder_reduction (I : Event → Event → Prop) :
+    Reduction SStep (POR (Reorder I) SHead) (Reorder I) :=
+  reduction_of_transport (reorder_equivalence I) (sym_reorder_transport I)
+
 /-- The symbolic instance of §3.1 also admits the stronger postcondition
 that the two computations are related by independent exchanges. -/
 theorem symbolic_if_runs :
     Reduction (Run SStep) (Run (POR (Reorder Free) SHead)) (Reorder Free) :=
-  (reduction_of_transport (reorder_equivalence Free) (sym_reorder_transport Free)).run
+  (sym_reorder_reduction Free).run
 
 /-- The concrete instance of §3.1, with the same stronger postcondition. -/
 theorem concrete_if_runs (v : Val) :
