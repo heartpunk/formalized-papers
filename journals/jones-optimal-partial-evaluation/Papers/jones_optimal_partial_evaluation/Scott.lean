@@ -131,7 +131,7 @@ private theorem cancelT (a x : Term) (i : Nat) : subst i x (shift i a) = a := by
   induction a generalizing i x with
   | var =>
     simp only [shift, subst]
-    repeat' first | rfl | omega | split | (congr 1 <;> omega)
+    repeat' first | rfl | omega | split
   | app _ _ ih jh => simp only [shift, subst, ih, jh]
   | lam _ ih => simp only [shift, subst, ih]
 
@@ -196,7 +196,7 @@ theorem decode_rep (e : Term) (q : A) (h : erase q = rep e) :
     have e : inst (app (var l 2) (var m (i+3))) = app ident (var m i) := by
       change app ident (inst (var m (i+3))) = _
       simp only [inst, plug]
-      repeat' first | rfl | omega | split | simp only [plug] | (congr 1 <;> omega)
+      rfl
     rw [e] at steps
     exact ⟨var m i, steps.trans (.oneStep (.affine _ _)), rfl⟩
   | lam b ih =>
