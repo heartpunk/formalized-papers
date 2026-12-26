@@ -164,7 +164,7 @@ def checkAxioms (env : Environment) (modules : Array Name) : IO Unit := do
 
 namespace PaperLib
 
-def ifm : FilePath := "arxiv/2606.21698"
+def sharedPackages : FilePath := ".lake/standalone"
 def revision := "6fbdced1be1cb1154052f19f5ca64052e32dc819"
 def repository := "https://github.com/google-deepmind/formal-papers"
 
@@ -179,9 +179,15 @@ def checkPin (root : FilePath) : IO Unit := do
   unless packages.any isPinned do
     throw <| IO.userError s!"Unexpected PaperLib pin in {root}"
 
-/-- All papers share one revision. Reuse the checkout iFM needs for its build. -/
+/-- Reuse dependencies across papers. Each paper keeps its own build directory. -/
+def shareDependencies (root : FilePath) : IO Unit := do
+  let localPackages := root / ".lake/packages"
+  unless ← localPackages.pathExists do
+    IO.FS.createDirAll (root / ".lake")
+    run "ln" #["-s", (← IO.FS.realPath sharedPackages).toString, localPackages.toString]
+
 def scriptsDir : IO FilePath := do
-  let dir := ifm / ".lake/packages/PaperLib"
+  let dir := sharedPackages / "PaperLib"
   unless ← dir.pathExists do
     run "git" #["clone", "--depth=1", "--revision", revision, repository, dir.toString]
 
@@ -190,24 +196,33 @@ def scriptsDir : IO FilePath := do
     throw <| IO.userError "Unexpected PaperLib checkout"
   return (← IO.FS.realPath dir) / "scripts"
 
-def validatePapers (papers : List FilePath) : IO Unit := do
-  unless papers.contains ifm do
-    throw <| IO.userError "Missing iFM manifest"
+def validate (scripts root : FilePath) : IO Unit := do
+  run "python3" #[(scripts / "formalization_yaml.py").toString, "validate", "formalization.yaml"] root
+  run "python3" #[(scripts / "check_source_options.py").toString, "Papers"] root
+
+/-- PaperLib expects a module prefix for each directory under Papers. -/
+def lintTargets (root : FilePath) : IO (Array String) := do
+  let dirs ← (← (root / "Papers").readDir).filterM fun entry => entry.path.isDir
+  if dirs.isEmpty then
+    throw <| IO.userError s!"No paper modules in {root}"
+  return dirs.map fun dir => s!"Papers.{dir.fileName}"
+
+def checkStandalone (root : FilePath) : IO Unit := do
+  shareDependencies root
+  run "lake" #["exe", "PaperLib/cache", "get"] root
+  run "lake" #["build"] root
+  for target in ← lintTargets root do
+    run "lake" #["exe", "runLinter", "--no-build", target] root
+  run "lake" #["exe", "module-system", "Papers"] root
+  run "lake" #["exe", "axioms", "--root", "Papers"] root
+
+def checkPapers (papers : List FilePath) : IO Unit := do
+  if papers.isEmpty then
+    throw <| IO.userError "No tracked formalization.yaml files"
   papers.forM checkPin
-
   let scripts ← scriptsDir
-  let validate := (scripts / "formalization_yaml.py").toString
-  let checkOptions := (scripts / "check_source_options.py").toString
-  for root in papers do
-    run "python3" #[validate, "validate", "formalization.yaml"] root
-    run "python3" #[checkOptions, "Papers"] root
-
-def checkIFM : IO Unit := do
-  run "lake" #["exe", "PaperLib/cache", "get"] ifm
-  run "lake" #["build"] ifm
-  run "lake" #["exe", "runLinter", "--no-build", "Papers.arxiv_2606_21698"] ifm
-  run "lake" #["exe", "module-system", "Papers"] ifm
-  run "lake" #["exe", "axioms", "--root", "Papers"] ifm
+  papers.forM (validate scripts)
+  papers.forM checkStandalone
 
 end PaperLib
 
@@ -227,8 +242,7 @@ def fast : IO Unit := do
   checkAxioms env modules
   Lint.checkWarnings env modules
 
-  PaperLib.validatePapers papers
-  PaperLib.checkIFM
+  PaperLib.checkPapers papers
 
 /-- Lake returns 1 for both a rejected export and a failed sandbox.
 Leave kernel progress on stdout and use stderr to distinguish the two. -/
