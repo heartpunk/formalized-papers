@@ -31,7 +31,9 @@ The two rules with a freed binding require a larger memory representation.
 
 /-- Polarity of the resource, independent of the verification mode. -/
 inductive Resource where
+  /-- Request a live binding and its value. -/
   | positive
+  /-- Request an explicit freed binding at the address. -/
   | negative
 
 /-- Only a negative request aborts on a live binding. -/
