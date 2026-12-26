@@ -18,6 +18,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 public import Papers.derivative_guided_symbolic_execution.Typing
 public import Papers.derivative_guided_symbolic_execution.Validity
 public import Papers.derivative_guided_symbolic_execution.Query
+public import Papers.derivative_guided_symbolic_execution.BoundedRemove
 
 public section
 
