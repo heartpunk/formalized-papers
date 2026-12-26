@@ -96,6 +96,13 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Signature.same_word
 #print axioms Linked.Harness.exact_api
 #print axioms Linked.Harness.typed_engine
+#print axioms Scope.issued_unique
+#print axioms Scope.fresh
+#print axioms Scope.evaluated
+#print axioms Scope.stratified
+#print axioms Scope.append_iff
+#print axioms Scope.future
+#print axioms Scope.leaf
 
 -- Keep path generation and minimum-length proofs independent of classical
 -- choice. The bridge into the existing program semantics uses its usual audit.
