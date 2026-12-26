@@ -84,6 +84,16 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Linked.Bounded.run
 #print axioms Linked.Bounded.found
 
+-- Keep path generation and minimum-length proofs independent of classical
+-- choice. The bridge into the existing program semantics uses its usual audit.
+open Lean in
+run_cmd do
+  for name in [``Bounded.mem_iff, ``Linked.Bounded.search, ``Linked.Bounded.shortest,
+      ``Linked.Bounded.threshold, ``Linked.Bounded.cutoff, ``Linked.Bounded.run] do
+    for ax in ← collectAxioms name do
+      if ax == ``Classical.choice then
+        throwError "{name} unexpectedly uses classical choice"
+
 -- Include private helpers and every imported declaration from this package.
 open Lean in
 run_cmd do
