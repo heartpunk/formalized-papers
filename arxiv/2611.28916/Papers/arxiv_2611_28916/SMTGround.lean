@@ -161,35 +161,38 @@ theorem Reads.typed (h : Reads B D t g v) : HasType D v t := by
   | empty => exact .nil
   | more _ _ hv hs => exact .cons hv hs
 
+/-- Fields with a common declared type form a homogeneous sequence. -/
+theorem Fields.elements {gs : List (Ground R)} {vs : List V}
+    (h : Fields B D (List.replicate vs.length t) gs vs) : Elements B D t gs vs := by
+  induction vs generalizing gs with
+  | nil => cases h; exact .nil
+  | cons v vs ih =>
+    rw [List.length_cons, List.replicate_succ] at h
+    cases h with
+    | more head tail => exact .cons head (ih tail)
+
 /-- Every source value has both a native and a dynamic representation. -/
 theorem represent (B : Reals R) (h : HasType D v t) :
     (∃ g, Reads B D t g v) ∧ ∃ g, Reads B D .dyn g v := by
   induction h using HasType.rec
-    (motive_2 := fun vs ts _ => ∃ gs, Fields B D ts gs vs) with
+    (motive_2 := fun vs ts _ =>
+      (∃ gs, Fields B D ts gs vs) ∧ ∃ gs, Elements B D .dyn gs vs) with
   | null => exact ⟨⟨_, .null⟩, _, .dyn .null .null⟩
   | bool => exact ⟨⟨_, .bool⟩, _, .dyn .bool .bool⟩
   | nat => exact ⟨⟨_, .nat⟩, _, .dyn .nat .nat⟩
   | rat => exact ⟨⟨_, .rat⟩, _, .dyn .rat .rat⟩
   | str => exact ⟨⟨_, .str⟩, _, .dyn .str .str⟩
-  | @list vs t wt all ih =>
-    have parts : (∃ gs, Elements B D t gs vs) ∧ ∃ gs, Elements B D .dyn gs vs := by
-      clear all
-      induction vs with
-      | nil => exact ⟨⟨_, .nil⟩, _, .nil⟩
-      | cons a as step =>
-        obtain ⟨⟨ga, a₁⟩, gb, a₂⟩ := ih a List.mem_cons_self
-        obtain ⟨⟨gs, s₁⟩, gt, s₂⟩ := step fun x hx => ih x (List.mem_cons_of_mem _ hx)
-        exact ⟨⟨_, .cons a₁ s₁⟩, _, .cons a₂ s₂⟩
-    obtain ⟨⟨_, p⟩, _, q⟩ := parts
-    exact ⟨⟨_, .list wt p⟩, _, .dyn .list (.list (by trivial) q)⟩
+  | listArgs wt _ ih =>
+    obtain ⟨⟨_, fields⟩, _, elems⟩ := ih
+    exact ⟨⟨_, .list wt fields.elements⟩, _, .dyn .list (.list trivial elems)⟩
   | ctor hd hc _ ih =>
-    obtain ⟨gs, fields⟩ := ih
+    obtain ⟨_, fields⟩ := ih.1
     exact ⟨⟨_, .adt hd hc fields⟩, _, .dyn .adt (.adt hd hc fields)⟩
   | dyn _ ih => exact ⟨ih.2, ih.2⟩
-  | nil => exact ⟨_, .empty⟩
+  | nil => exact ⟨⟨_, .empty⟩, _, .nil⟩
   | cons _ _ hv hs =>
-    obtain ⟨_, h₁⟩ := hv.1
-    obtain ⟨_, h₂⟩ := hs
-    exact ⟨_, .more h₁ h₂⟩
+    obtain ⟨⟨_, v₁⟩, _, v₂⟩ := hv
+    obtain ⟨⟨_, s₁⟩, _, s₂⟩ := hs
+    exact ⟨⟨_, .more v₁ s₁⟩, _, .cons v₂ s₂⟩
 
 end Papers.arxiv_2611_28916.SMT

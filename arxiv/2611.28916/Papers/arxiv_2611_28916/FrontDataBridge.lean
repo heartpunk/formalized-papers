@@ -46,7 +46,7 @@ theorem type_transfer (names : D.declared = D'.declared) (ctors : D.ctor = D'.ct
   | nat => exact .nat
   | rat => exact .rat
   | str => exact .str
-  | list wf _ ih => exact .list (wf_transfer names wf) ih
+  | listArgs wf _ ih => exact .listArgs (wf_transfer names wf) ih
   | ctor hd hc _ ih => exact .ctor (names ▸ hd) (ctors ▸ hc) ih
   | dyn _ ih => exact .dyn ih
   | nil => exact .nil

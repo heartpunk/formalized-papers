@@ -102,7 +102,7 @@ private theorem supports_lit (hv : HasType D v t) (ht : t ≠ .dyn) :
     Supports (some (native v)) t := by
   cases hv with
   | dyn => contradiction
-  | list => exact supports_sequence _
+  | listArgs => exact supports_sequence _
   | _ => exact supports_native _
 
 /-- Equality compares directly at a common non-MaybeVal sort. All other

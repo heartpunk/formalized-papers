@@ -32,7 +32,7 @@ theorem native_type (h : HasType D v t) : HasType D v (native v) := by
   | nat => exact .nat
   | rat => exact .rat
   | str => exact .str
-  | list _ elems _ => exact .list trivial (fun v hv => .dyn (elems v hv))
+  | listArgs _ elems _ => exact .list trivial (fun v hv => .dyn (Args.replicate.mp elems v hv))
   | ctor d c a _ => exact .ctor d c a
   | dyn _ ih => exact ih
   | nil | cons => trivial
@@ -64,8 +64,8 @@ theorem binary_types {op : Binary} (hv : HasType D v .dyn) (hw : HasType D w .dy
     subst z
     have hh := native_type hw
     cases hh with
-    | list wt hs =>
-      exact ⟨hv, native_type hw, .list wt (by rw [List.forall_mem_cons]; exact ⟨hv, hs⟩)⟩
+    | listArgs wt hs =>
+      exact ⟨hv, native_type hw, .list wt (by rw [List.forall_mem_cons]; exact ⟨hv, Args.replicate.mp hs⟩)⟩
   | mem =>
     cases w <;> simp [Binary.eval] at h
     subst z
