@@ -101,7 +101,11 @@ theorem selected (low n : Nat) :
         simp [levels, h], frontier]
       simp [h]
     · simp only [levels, ite_eq_right h, List.not_mem_nil]
-      grind
+      constructor
+      · intro k
+        cases k
+      · rintro ⟨_, l, u⟩
+        omega
   | succ n ih =>
     have step : (levels edges start low (n + 1)).2 =
         if low ≤ n + 1 then (levels edges start low n).2 ++ (levels edges start low (n + 1)).1
@@ -109,9 +113,14 @@ theorem selected (low n : Nat) :
     rw [step]
     split
     · rw [List.mem_append, ih, frontier]
-      grind
+      constructor
+      · rintro (⟨w, h, k⟩ | ⟨w, k⟩) <;> exact ⟨w, by omega, by omega⟩
+      · rintro ⟨w, h, k⟩
+        by_cases small : p.length ≤ n
+        · exact .inl ⟨w, h, small⟩
+        · exact .inr ⟨w, by omega⟩
     · rw [ih]
-      grind
+      constructor <;> rintro ⟨w, h, k⟩ <;> exact ⟨w, h, by omega⟩
 
 /-- Exact path membership for signed bounds. -/
 theorem mem_iff (low high : Int) :
@@ -119,11 +128,18 @@ theorem mem_iff (low high : Int) :
       Walk edges start p t ∧ low ≤ (p.length : Int) ∧ (p.length : Int) ≤ high := by
   unfold enumerate
   split
-  · simp
-    omega
-  · rw [selected]
-    apply and_congr_right
-    intro _
-    omega
+  · rename_i neg
+    constructor
+    · intro h
+      cases h
+    · rintro ⟨_, _, h⟩
+      exact (Int.not_lt.mpr (Int.le_trans (Int.natCast_nonneg _) h) neg).elim
+  · rename_i pos
+    rw [selected, Int.le_toNat (Int.not_lt.mp pos)]
+    cases low with
+    | ofNat l => rw [Int.ofNat_eq_natCast, Int.ofNat_le, Int.toNat_natCast]
+    | negSucc l =>
+      simp only [Int.toNat_negSucc, Nat.zero_le,
+        Int.le_trans (Int.le_of_lt (Int.negSucc_lt_zero l)) (Int.natCast_nonneg p.length)]
 
 end Papers.derivative_guided_symbolic_execution.Bounded
