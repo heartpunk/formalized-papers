@@ -89,6 +89,9 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms SFA.star_gap
 #print axioms SFA.aligned_union_gap
 #print axioms Linked.Contract.selected
+#print axioms Linked.Contract.context
+#print axioms Linked.Contract.remainder
+#print axioms Linked.Remove.entered
 #print axioms Linked.Contract.quotient
 #print axioms Linked.Contract.generated
 #print axioms Linked.Contract.query_iff
@@ -108,13 +111,24 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Program.typed_budget
 #print axioms Linked.Harness.replay
 #print axioms Linked.Harness.observed
+#print axioms Linked.Remove.lookup_iff
+#print axioms Linked.Remove.detect_iff
+#print axioms Linked.Remove.expands
+#print axioms Linked.Remove.produced
+#print axioms Linked.Remove.compress
+#print axioms Linked.Remove.minimum
+#print axioms Linked.Remove.complete
+#print axioms Linked.Remove.sound
+#print axioms Linked.Remove.examples
 
 -- Keep path generation and minimum-length proofs independent of classical
 -- choice. The bridge into the existing program semantics uses its usual audit.
 open Lean in
 run_cmd do
   for name in [``Bounded.mem_iff, ``Linked.Bounded.search, ``Linked.Bounded.shortest,
-      ``Linked.Bounded.threshold, ``Linked.Bounded.cutoff, ``Linked.Bounded.run] do
+      ``Linked.Bounded.threshold, ``Linked.Bounded.cutoff, ``Linked.Bounded.run,
+      ``SFA.configs_iff, ``Program.listed, ``Program.legal, ``Linked.Harness.replay,
+      ``Linked.Remove.minimum, ``Linked.Remove.complete, ``Linked.Remove.sound] do
     for ax in ← collectAxioms name do
       if ax == ``Classical.choice then
         throwError "{name} unexpectedly uses classical choice"
