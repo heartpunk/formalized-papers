@@ -28,6 +28,7 @@ data/ri/LinkedList_KVStore/remove_aux_buggy.ml:1–12. Unlike remove_buggy,
 the measured function enters the loop immediately and returns unit.
 We use the same concrete interpretation of null and equality as Remove. -/
 
+/-- Interpret the six predicate names on concrete calls. -/
 @[expose] def holds : Test → Inputs → Call → Bool
   | .ptr n, s, e => Contract.holds n s e
   | .otherVal, s, .store k v => decide (k = s.n₀ ∧ v ≠ s.u)
@@ -93,6 +94,7 @@ theorem tail_iff (s : Inputs) (w : List Call) :
     (tail.denote holds).lang s w ↔ diagram.lang s w :=
   Contract.remainder s w
 
+/-- Separate the unit result of a completed loop from either incomplete outcome. -/
 inductive Result where
   | missing
   | exhausted
@@ -108,6 +110,8 @@ inductive Result where
 @[expose] def run (p : List Call) (hd target fuel : Nat) : Result :=
   finish (walk p hd target hd fuel)
 
+/-- Check input restrictions, prefix and per-event budgets, then reject only a
+completed run whose emitted trace violates the residual invariant. -/
 @[expose] def detect (bound : Int) (fuel a b hd target : Nat) (p : List Call) : Bool :=
   let s := args a b hd target
   decide (b ≠ 0 ∧ hd ≠ 0 ∧ (p.length : Int) ≤ bound) &&
