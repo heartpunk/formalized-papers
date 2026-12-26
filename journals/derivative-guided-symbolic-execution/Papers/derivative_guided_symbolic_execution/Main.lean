@@ -22,6 +22,7 @@ public import Papers.derivative_guided_symbolic_execution.BoundedRemove
 public import Papers.derivative_guided_symbolic_execution.Automaton
 public import Papers.derivative_guided_symbolic_execution.Contract
 public import Papers.derivative_guided_symbolic_execution.Partition
+public import Papers.derivative_guided_symbolic_execution.Signature
 
 public section
 
