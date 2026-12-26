@@ -39,7 +39,7 @@ private theorem unsat (hd : Good D) {T e} (typed : Typed D T e .bool)
 
 private theorem not_ill {T op e f t} (h : Ill D T (.bin op e f) t) : False := by
   generalize he : Expr.bin op e f = b at h
-  induction h <;> first | contradiction | exact ‹_ → False› he
+  induction h <;> contradiction
 
 /-- Both counterexample formulas go through translation and reach a solver query. -/
 theorem reaches {x} (tx : Typed D after.types x .bool) :
