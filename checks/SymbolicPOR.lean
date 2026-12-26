@@ -20,6 +20,9 @@ open Papers.compositional_symbolic_por
 #print axioms Artifact.predicate_matters
 #print axioms Artifact.disjoint
 #print axioms Artifact.applyTrace_id
+#print axioms Artifact.pc_syntax
+#print axioms Artifact.rocqPC_eval
+#print axioms Artifact.sameS_rocq
 #print axioms Artifact.sameS_iff
 #print axioms Artifact.includes_symbolic
 #print axioms Artifact.includes_concrete

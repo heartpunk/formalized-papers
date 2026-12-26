@@ -82,6 +82,32 @@ theorem sameS_iff : SameS s t ↔
   exact and_congr_right fun _ => forall_congr' fun v => by
     cases (pc s).eval v <;> cases (pc t).eval v <;> simp
 
+/-- Traces.v:127–132 puts the newest guard first. Definition 2.10 puts it last. -/
+@[expose] def rocqPC : Sym → Guard
+  | .empty => .yes
+  | .snoc t (.write _) => rocqPC t
+  | .snoc t (.test g) => .and (g.sub (subst t)) (rocqPC t)
+
+/-- The guard trees can differ even for a single test. -/
+theorem pc_syntax : rocqPC (.snoc .empty (.test .no)) ≠ pc (.snoc .empty (.test .no)) := by
+  intro h
+  cases h
+
+/-- Conjunction order has no effect on the Boolean consumed by path equivalence. -/
+theorem rocqPC_eval (v : Val) (p : Sym) : (rocqPC p).eval v = (pc p).eval v := by
+  induction p with
+  | empty => rfl
+  | snoc _ e ih =>
+    cases e with
+    | write => exact ih
+    | test => simp only [rocqPC, pc, Guard.eval, ih, Bool.and_comm]
+
+/-- Recover path_equiv__S with the artifact's actual order of conjunctions. -/
+theorem sameS_rocq : SameS s t ↔
+    (∀ σ, finalSub σ s = finalSub σ t) ∧ ∀ v, (rocqPC s).eval v = (rocqPC t).eval v := by
+  simp only [rocqPC_eval]
+  exact sameS_iff
+
 /-- CONCUR23 PartialOrderReduction.v:153, with no permutation requirement. -/
 @[expose] def SameC (p q : Con) : Prop := ∀ v, finalVal v p = finalVal v q
 
