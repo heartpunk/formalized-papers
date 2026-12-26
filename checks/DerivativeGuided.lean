@@ -120,6 +120,7 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Linked.Remove.complete
 #print axioms Linked.Remove.sound
 #print axioms Linked.Remove.examples
+#print axioms Linked.Remove.realized
 
 -- Keep path generation and minimum-length proofs independent of classical
 -- choice. The bridge into the existing program semantics uses its usual audit.
