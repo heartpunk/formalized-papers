@@ -16,8 +16,10 @@ which inputs take each execution path.
 
 We model the ideal integer fragment of §§2–5. Each variable has an initial
 input. Subtraction uses multiplication by -1. Halt returns the whole store.
-Missing labels are stuck. We omit dynamic reads, uninitialized values,
-EFFIGY and any decision procedure for polynomial constraints.
+Missing labels are stuck. Instead of just testing nonnegativity, guards can
+use equality, strict order, conjunction and negation. Statements carry their
+successor labels, so GO TO takes no separate step. We omit dynamic reads,
+uninitialized values, EFFIGY, program proofs and a polynomial constraint solver.
 -/
 
 set_option autoImplicit false
@@ -294,9 +296,10 @@ theorem symbolic_step_sound (prog : Program) (sym : SymConfig)
 
 /-! ## Feasible paths (§4) and commutativity (§5)
 
-The raw successor list keeps both guards. A tree edge requires a witness
-for the child's condition. On a forced branch the added conjunct is
-redundant, so conditions are understood extensionally. -/
+The raw successor list keeps both guards. Only Leaf.halt requires a witness.
+Leaf.realize propagates that witness back through each step. King1976.Tree
+compares these paths with King's rule that keeps the old condition when a
+branch is forced. -/
 
 def instantiate (i : InputAssignment) (s : SymConfig) : ConcreteConfig :=
   ⟨s.store.evalAt i, s.label⟩
