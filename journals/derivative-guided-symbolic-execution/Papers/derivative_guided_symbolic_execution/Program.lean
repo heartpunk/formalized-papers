@@ -57,7 +57,7 @@ mutual
 inductive Val where
   | var (x : Nat)
   | first (q : Env → Const)
-  | tuple (n : Nat) (fields : Fin n → Val)
+  | tupleFields (fields : List Val)
   | lam (x : Nat) (body : Expr)
   | fix (f x : Nat) (body : Expr)
 
@@ -75,6 +75,11 @@ inductive Expr where
 
 end
 
+/-- Store a finite tuple in index order. Keeping the recursive occurrences
+direct avoids a function returning a member of the mutual Val/Expr family. -/
+@[expose] def Val.tuple (n : Nat) (fields : Fin n → Val) : Val :=
+  .tupleFields (List.ofFn fields)
+
 /-- Embedding of first-order terms in monadic normal forms. -/
 @[expose] def Val.ofTerm (op : Ops) (q : Q) : Val := .first (fun ρ => q.eval op ρ)
 
@@ -85,14 +90,25 @@ end
 /-- The result of a successful assertion, admission or append. -/
 @[expose] def Expr.unit : Expr := .val (.first (fun _ => .unit))
 
+mutual
+
 /-- Projection for substituting into first-order leaves. On well-sorted terms
 a higher-order binding cannot occur in a first-order leaf, so its dummy value
 is unobserved. The program substitution itself retains functions intact. -/
 @[expose] def Val.data (ρ : Env) : Val → Const
   | .var x => ρ.localVar x
   | .first q => q ρ
-  | .tuple n fields => .tuple n (fun i => (fields i).data ρ)
+  | .tupleFields fields =>
+    let values := Val.dataFields ρ fields
+    .tuple values.length values.get
   | .lam .. | .fix .. => .unit
+
+/-- Project each tuple component in order. -/
+@[expose] def Val.dataFields (ρ : Env) : List Val → List Const
+  | [] => []
+  | w :: ws => w.data ρ :: Val.dataFields ρ ws
+
+end
 
 /-- Substitute a closed value in first-order occurrences. -/
 @[expose] def Val.extend (x : Nat) (v : Val) (ρ : Env) : Env :=
@@ -104,9 +120,14 @@ mutual
 @[expose] def Val.subst (x : Nat) (v : Val) : Val → Val
   | .var y => if y = x then v else .var y
   | .first q => .first (fun ρ => q (v.extend x ρ))
-  | .tuple n fields => .tuple n (fun i => Val.subst x v (fields i))
+  | .tupleFields fields => .tupleFields (Val.substFields x v fields)
   | .lam y b => .lam y (if y = x then b else b.subst x v)
   | .fix f y b => .fix f y (if y = x ∨ f = x then b else b.subst x v)
+
+/-- Substitute componentwise without changing tuple arity. -/
+@[expose] def Val.substFields (x : Nat) (v : Val) : List Val → List Val
+  | [] => []
+  | w :: ws => Val.subst x v w :: Val.substFields x v ws
 
 /-- Substitution under let acts on its right-hand side even when its binder shadows x. -/
 @[expose] def Expr.subst (x : Nat) (v : Val) : Expr → Expr
@@ -122,6 +143,34 @@ mutual
   | .choice a b => .choice (a.subst x v) (b.subst x v)
 
 end
+
+/-- Projection preserves the original finite-index tuple semantics. -/
+theorem Val.data_tuple (ρ : Env) (n : Nat) (f : Fin n → Val) :
+    (Val.tuple n f).data ρ = .tuple n (fun i => (f i).data ρ) := by
+  have aux : Val.dataFields ρ (List.ofFn f) = List.ofFn (fun i => (f i).data ρ) := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [List.ofFn_succ, List.ofFn_succ, Val.dataFields, ih]
+  unfold Val.tuple
+  rw [Val.data, aux]
+  generalize (fun i => (f i).data ρ) = g
+  generalize h : List.ofFn g = xs
+  have len : n = xs.length := by rw [← h, List.length_ofFn]
+  subst n
+  have eq : xs.get = g := by
+    funext i
+    simp [List.get_eq_getElem, ← h]
+  rw [eq]
+
+/-- Substitution preserves arity and acts pointwise on the original indices. -/
+theorem Val.subst_tuple (x : Nat) (v : Val) (n : Nat) (f : Fin n → Val) :
+    Val.subst x v (Val.tuple n f) = .tuple n (fun i => Val.subst x v (f i)) := by
+  unfold Val.tuple
+  rw [Val.subst]
+  congr 1
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [List.ofFn_succ, List.ofFn_succ, Val.substFields, ih]
 
 /-- Figure 4 assertion sugar. The binder scopes over abort only. -/
 @[expose] def Expr.assertion (φ : Env → Prop) : Expr :=
