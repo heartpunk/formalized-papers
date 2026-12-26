@@ -166,6 +166,15 @@ theorem close_cons {n : Link} (a : PairAt h p x n) (fresh : p ∉ ps)
     (tail : ListAt h n xs ps) : ListAt h (.inl p) (x :: xs) (p :: ps) :=
   .cons a fresh tail
 
+theorem occupied (l : ListAt h q xs ps) (a : Ptr) (mem : a ∈ ps) :
+    h.get a ≠ none := by
+  induction l with
+  | nil => cases mem
+  | cons head _ _ ih =>
+    rcases List.mem_cons.mp mem with rfl | rest
+    · rw [show _ = some _ from head]; simp
+    · exact ih rest
+
 /-- Frame rule for a whole list, by induction over the spatial predicate. -/
 theorem ListAt.frame (a : ListAt h q xs ps) (sep : Apart ps qs) (w : Outside h h' qs) :
     ListAt h' q xs ps := by

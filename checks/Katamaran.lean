@@ -3,6 +3,35 @@ import Papers.katamaran.Main
 
 open Papers.katamaran
 
+#print axioms Rounds.generic_spec
+#print axioms Rounds.round_spec
+#print axioms Rounds.generated
+#print axioms Rounds.valid_iff
+#print axioms Rounds.shallow
+#print axioms Rounds.schedule_iff
+#print axioms Rounds.schedule_shallow
+#print axioms Rounds.opposing
+#print axioms Rounds.all_verified
+#print axioms Rounds.adequate
+#print axioms Rounds.returns
+#print axioms Staged.verified
+#print axioms Staged.schedule
+#print axioms Staged.opposing
+#print axioms Staged.assumed
+#print axioms Staged.rejects_iff
+#print axioms Staged.refine
+#print axioms LinkedLists.Foreign.allocates
+#print axioms LinkedLists.Foreign.progress
+#print axioms LinkedLists.Foreign.invalid
+#print axioms LinkedLists.Foreign.read_iff
+#print axioms LinkedLists.Foreign.write_iff
+#print axioms LinkedLists.length_contract
+#print axioms LinkedLists.Length.unique
+#print axioms LinkedLists.copy_contract
+#print axioms LinkedLists.Copy.unique
+#print axioms LinkedLists.loop_contract
+#print axioms LinkedLists.reverse_contract
+#print axioms LinkedLists.ReverseLoop.unique
 #print axioms shallow_sound
 #print axioms vc_sound
 #print axioms symbolic_sound
@@ -24,6 +53,20 @@ open Papers.katamaran
 #print axioms MinimalCaps.alias_example
 #print axioms postprocessed_adequacy
 #print axioms AppendVC.append_total
+#print axioms AppendVC.verified
+#print axioms AppendVC.length_total
+#print axioms AppendVC.copy_total
+#print axioms AppendVC.reverseLoop_total
+#print axioms AppendVC.reverse_total
+#print axioms AppendVC.length_return
+#print axioms AppendVC.copy_return
+#print axioms AppendVC.reverseLoop_return
+#print axioms AppendVC.reverse_return
+#print axioms ListSolver.correct
+#print axioms ListSolver.residual_iff
+#print axioms Tree.closed_prune
+#print axioms reflect_sound
+#print axioms defer_pending
 #print axioms AppendVC.foreign_valid
 #print axioms AppendVC.broken_symbolic
 #print axioms AppendVC.pointer_cases
