@@ -127,10 +127,15 @@ stops at WHILE. The procedure extension in §5 is outside this port.
 
 ## TCS 2025
 
+Run `lake build TCS` and `lake env lean checks/TCS.lean` to audit the full
+Lean namespace, including the additional paper results. The Linux flake runs
+this check separately from the original Rocq comparison.
+
+
 [Journal revision](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/dc73cccea813a53b40717a48d5f77c72298d87e2) · [archived artifact](https://doi.org/10.5281/zenodo.14698419)
 
-The journal revision has different syntax. Its ten Lean modules and Rocq build are isolated from the conference revision.
-The inventory contains 162 completed results and two axiom statements. The audit rejects dependencies of the comparison proofs on either source associativity axiom.
+The journal revision has different syntax. Its ten artifact translation modules and Rocq build are isolated from the conference revision.
+The source inventory contains 162 completed results and two axiom statements. The audit rejects dependencies of the comparison proofs on either source associativity axiom.
 
 - `trace_concrete`, `trace_symbolic`, `program_traces`, `program_concrete` and `program_symbolic` relate results for all traces and programs. The operational checks distinguish literal configurations from agreement of path conditions by denotation.
 - `tdl_eval` and `pdl_eval` relate both logics on all formulas. Type comparisons include the weakest preconditions, determinism, loop histories under the original deterministic-body premise, symbolic execution and operational results.
@@ -168,7 +173,18 @@ In particular, this does not establish the unconditional Theorem 4 or
 Proposition 3(iii). The inconsistency of the syntax axioms alone does not
 refute completeness up to semantic equivalence of path conditions.
 
-A downstream adaptor could compare residual programs modulo reassociation and
-path conditions by equality of their satisfying valuations. It would need to prove
-that stepping respects those relations and reprove the affected results without
-the axioms. This port preserves the artifact's proof obligations.
+### Additional Lean results
+
+[Paper.lean](../TCS/Paper.lean) adds independent results in `TCS.Paper` without
+changing the conditional declarations compared with Rocq. These proofs adapt
+[Claude’s contribution via @jtheory in issue #19](https://github.com/heartpunk/formalized-papers/issues/19).
+
+- `theorem_four` proves operational completeness without either associativity
+  premise. The final substitution is exact and the final path condition agrees
+  by denotation.
+- `proposition_two` proves the multi-step result in the proof’s order.
+  `proposition_two_printed_counterexample` checks the reversed-order failure above.
+- `while_T_literal_false` rules out the literal target of Proposition 3(iii)
+  in the port’s syntax. `while_T'` reaches the left-associated residual instead.
+
+See the [TCS scope and inventory](../TCS/README.md) for the precise claims.
