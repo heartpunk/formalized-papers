@@ -119,8 +119,9 @@ of the undefined return above. Denotational chunks do not
 supply their exact syntactic free variables. Also, the generation engine can
 inspect its implementation context. A single generated specification valid
 across *all* implementations satisfying Γ (D.1, p. 25:44) does not follow
-from a pointwise proof for that engine. The undefined-return example needs only the empty
-context and exact empty support.
+from a pointwise proof for that engine. The modular result below handles
+the case in which dependencies are accessed through specifications.
+The undefined-return example needs only the empty context and exact empty support.
 
 ### Constructing matching plans
 
@@ -234,7 +235,8 @@ equivalence. They do not extend to Gillian-C or the later Rocq development.
   batch test. This models the retry decision, projecting away error
   payloads, global counters, IO and intermediate failed states.
   The generic matcher accepts supplied plans with executable instruction
-  functions. The syntax fragment above constructs them. It uses the paper's chunk semantics. Glorious uses typed
+  functions. The syntax fragment above constructs them.
+  Matching uses the paper's chunk semantics. Glorious uses typed
   expressions, Z3 and operations such as deleting the first equal predicate
   (MaC.hs:81–107). We do not establish the order or multiplicity of Haskell
   results or that the VM runs this q/p example. UX function calls separately
@@ -304,6 +306,37 @@ the live cell reappears and no execution returns the required freed cell.
 `Mixed.Example.gap` refutes both framed premises for this D.1 environment
 and proves both under the other convention. This tests the call bridge,
 independently of the symbolic execution rules and without any nonempty frame.
+
+### One emitted candidate across implementations
+
+[Uniform.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Uniform.lean)
+treats the specification context Γ, predicate meanings, operations,
+repairs and target function as fixed. `modularTree` checks that dependencies
+are called through their UX specifications. Inline blocks can contain
+arbitrary control flow without opening a callee. `exec` and `ready`
+transport execution and readiness across compatible implementations.
+`recorded` transports the entire bi-abductive derivation with exactly the
+same result, including failures during setup, repair and sequencing.
+
+`synthesis_all` takes one recorded trace and proves validity of its
+candidate for the compiled program for every compatible implementation
+context. Body internalization still requires defined returns in that
+context. This is the repaired reading of §8.3 (proceedings Theorem 8,
+extended Theorem 9). It uses the existing operation and readiness
+conditions and produces a denotational candidate. It does not export
+syntax for arbitrary predicate interpretations, path conditions or
+stores, or cover inlining implementation-dependent calls.
+
+[UniformExample.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/UniformExample.lean)
+uses a wrapper around `destroy`. `generated` constructs and checks an
+actual UX specification call with the generated singleton plan, the
+production and consumption rules and an inhabited error post. The same
+candidate internalizes for every implementation satisfying the mixed
+context. `printed_gap` uses that very symbolic error result to show that
+under printed A.2 there is no concrete call preimage, even for a
+well-formed input without folds and a valid D.1 environment. The
+previous `Full.Printed.Theorem3UX` takes the stronger framed call
+premise, which this particular environment fails.
 
 ## Checks
 
