@@ -6,8 +6,9 @@ Run either job from the repository root with Lean 4.36.
     lean --run checks/CI.lean fast
     lean --run checks/CI.lean paranoid
 
-The fast job trusts the local build. The paranoid job runs Lake's own
-sandboxed build and never imports the project's compiled modules.
+Run fast in a clean checkout. A stale .olean can hide a module omitted
+by the default build. Paranoid lets Lake build inside Bubblewrap and
+never imports the project's compiled modules.
 -/
 
 open Lean System
@@ -35,26 +36,27 @@ def paperRoots : IO (List FilePath) := do
   let manifests ← trackedFiles "*/formalization.yaml"
   return manifests.filterMap FilePath.parent
 
-/-- A paper's modules are named relative to its own directory. The older
-libraries and the cross-paper comparisons are relative to the repository. -/
+def isProof (file : FilePath) : Bool :=
+  !file.toString.startsWith "checks/" && file.fileName != some "lakefile.lean"
+
+def builtModule (roots : Lean.SearchPath) (file : FilePath) : IO Name := do
+  let some name ← searchModuleNameOfFileName file roots
+    | throw <| IO.userError s!"Cannot determine module name for {file}"
+  unless ← (modToFilePath buildDir name "olean").pathExists do
+    throw <| IO.userError s!"Root build missed tracked module {file}"
+  return name
+
 def builtModules (papers : List FilePath) : IO (Array Name) := do
+  -- Search each paper's own source root before falling back to the repository.
   let roots := papers ++ [FilePath.mk "."]
-  let mut modules := #[]
-  for file in ← trackedFiles "*.lean" do
-    if file.toString.startsWith "checks/" || file.fileName == some "lakefile.lean" then
-      continue
+  let sources := (← trackedFiles "*.lean").filter isProof
+  let names ← sources.mapM (builtModule roots)
 
-    let some name ← searchModuleNameOfFileName file roots
-      | throw <| IO.userError s!"Cannot determine module name for {file}"
-    unless ← (modToFilePath buildDir name "olean").pathExists do
-      throw <| IO.userError s!"Root build missed tracked module {file}"
-    if modules.contains name then
-      throw <| IO.userError s!"Duplicate module {name}"
-    modules := modules.push name
-
-  if modules.isEmpty then
+  if names.isEmpty then
     throw <| IO.userError "Empty proof module inventory"
-  return modules
+  if let some duplicate := names.find? (fun name => names.count name > 1) then
+    throw <| IO.userError s!"Duplicate module {duplicate}"
+  return names.toArray
 
 def runExistingChecks : IO Unit := do
   for file in ← trackedFiles "checks/*.lean" do
@@ -78,7 +80,7 @@ def batchSize := 12
 /-- Code-quality mode records findings without treating them as process
 failures. A nonzero exit always stops the job. -/
 def collect (modules : Array Name) : IO Unit := do
-  let flags := linters.toList.map fun name => (name.toString.dropPrefix "linter").toString
+  let flags := linters.toList.map toString
   let args := #["lint", "--lint-only", String.intercalate "," flags, "--code-quality"]
   for start in [0:modules.size:batchSize] do
     let batch := modules.extract start (start + batchSize)
@@ -95,23 +97,26 @@ def knownUnreachable : Name → List (Nat × Nat)
   | `Papers.jones_optimal_partial_evaluation.Substitution => [(30, 67), (38, 67), (66, 69)]
   | _ => []
 
-/-- Read each module's recorded warnings once, even when several batches imported it. -/
+def unreachableAt (location : Nat × Nat) (entry : Linter.LintEntry) : Bool :=
+  let pos := entry.message.pos
+  entry.linter == `linter.extra.unreachableTactic && (pos.line, pos.column) == location
+
+def newWarnings (name : Name) (warnings : Array Linter.LintEntry) :=
+  (knownUnreachable name).foldl (fun pending pos => pending.eraseP (unreachableAt pos)) warnings
+
+/-- Print the full report once, then identify any new findings in the failure. -/
 def checkWarnings (env : Environment) (modules : Array Name) : IO Unit := do
-  let mut failed := false
-  for (name, entries) in Linter.getAllLints env do
-    unless modules.contains name do continue
-    let mut remaining := knownUnreachable name
-    for entry in entries do
-      unless linters.contains entry.linter do continue
-      IO.print entry.message.toString
-      let pos := entry.message.pos
-      let location := (pos.line, pos.column)
-      if entry.linter == `linter.extra.unreachableTactic && remaining.contains location then
-        remaining := remaining.erase location
-      else
-        failed := true
-  if failed then
-    throw <| IO.userError "New lint warning"
+  let tracked := NameSet.ofArray modules
+  let reports := (Linter.getAllLints env).filter fun (name, _) => tracked.contains name
+  let byModule ← reports.mapM fun (name, entries) => do
+    let warnings := entries.filter fun entry => linters.contains entry.linter
+    for warning in warnings do IO.print warning.message.toString
+    return newWarnings name warnings
+
+  let unexpected := byModule.flatten
+  unless unexpected.isEmpty do
+    let details := unexpected.toList.map fun warning => warning.message.toString
+    throw <| IO.userError s!"New lint warnings ({unexpected.size})\n{String.join details}"
 
 end Lint
 
@@ -178,10 +183,7 @@ def checkPin (root : FilePath) : IO Unit := do
 def scriptsDir : IO FilePath := do
   let dir := ifm / ".lake/packages/PaperLib"
   unless ← dir.pathExists do
-    run "git" #["init", dir.toString]
-    run "git" #["remote", "add", "origin", repository] dir
-    run "git" #["fetch", "--depth=1", "origin", revision] dir
-    run "git" #["checkout", "--detach", revision] dir
+    run "git" #["clone", "--depth=1", "--revision", revision, repository, dir.toString]
 
   let head ← IO.Process.run { cmd := "git", args := #["rev-parse", "HEAD"], cwd := some dir }
   unless head.trimAscii.toString == revision do
@@ -228,34 +230,30 @@ def fast : IO Unit := do
   PaperLib.validatePapers papers
   PaperLib.checkIFM
 
-/-- Lake can return 1 for both a rejection and a failed sandbox startup.
-Forward stderr as it arrives and distinguish Bubblewrap's own diagnostics. -/
+/-- Lake returns 1 for both a rejected export and a failed sandbox.
+Leave kernel progress on stdout and use stderr to distinguish the two. -/
 def replayKernels : IO UInt32 := do
-  let child ← IO.Process.spawn {
+  let lake ← IO.Process.spawn {
     cmd := "lake"
     args := #["check", "--paranoid"]
     stderr := .piped
   }
-  let mut sandboxFailed := false
-  repeat
-    let line ← child.stderr.getLine
-    if line.isEmpty then break
-    IO.eprint line
-    if line.contains "bwrap:" then sandboxFailed := true
-
-  let status ← child.wait
-  if sandboxFailed || status == 2 then
-    IO.eprintln "Sandbox or Lake setup failed — not checked"
-    return 2
-  if status != 0 then
-    IO.eprintln "Check failed — see build, export and kernel results above"
+  let diagnostics ← lake.stderr.readToEnd
+  IO.eprint diagnostics
+  let status ← lake.wait
+  if status != 0 && diagnostics.contains "bwrap:" then return 2
   return status
 
 def paranoid : IO UInt32 := do
   let start ← IO.monoMsNow
   try
     run "bwrap" #["--ro-bind", "/", "/", "true"]
-    replayKernels
+    let status ← replayKernels
+    match status with
+    | 0 => pure ()
+    | 2 => IO.eprintln "Sandbox or Lake setup failed — not checked"
+    | _ => IO.eprintln "Lake check failed. See the build, export and individual kernel results above."
+    return status
   catch e =>
     IO.eprintln s!"Setup failed — not checked: {e}"
     return 2
