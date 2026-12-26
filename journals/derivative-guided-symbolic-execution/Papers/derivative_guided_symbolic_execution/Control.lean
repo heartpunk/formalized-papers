@@ -194,12 +194,91 @@ All other control choices take the first successor. -/
 @[expose] def route : List Nat :=
   (List.range 50).map fun i => if i = 10 ∨ i = 19 ∨ i = 30 then 1 else 0
 
+open Program in
+/-- Check one successor index at a time. This avoids normalizing all nested
+substitutions in a single kernel reduction. The step fixes the intermediate
+state and the index equation checks it against the executable graph. -/
+private theorem replayStep {x y : Program} {φ : World → Prop} {t : RE World Event}
+    {a : Action World Event} {is : List Nat}
+    (h : replay ⟨start harness, topPC, .eps⟩ is = some ⟨x, φ, t⟩)
+    (i : Nat) (_step : Step x a y)
+    (edge : (successors x.generated x.expr)[i]? = some (a, y)) :
+    replay ⟨start harness, topPC, .eps⟩ (is ++ [i]) =
+      some ⟨y, a.refinePC φ, a.update t⟩ := by
+  generalize (⟨start harness, topPC, .eps⟩ : Node) = root at *
+  induction is generalizing root with
+  | nil =>
+    change some root = _ at h
+    cases h
+    simp only [List.nil_append, replay, expand, List.getElem?_map, edge]
+    rfl
+  | cons j js ih =>
+    rw [replay] at h
+    rw [List.cons_append, replay]
+    cases e : (expand root)[j]? with
+    | none => rw [e] at h; cases h
+    | some p =>
+      rw [e] at h
+      exact ih p.2 h
+
 /-- Kernel computation of the complete symbolic terminal state, including
 the guard, generated symbols, return expression and current history. -/
 theorem replay :
     Program.replay ⟨Program.start harness, topPC, .eps⟩ route =
       some ⟨finish, guard, result⟩ := by
-  rfl
+  have r : Program.replay ⟨Program.start harness, topPC, .eps⟩ [] =
+      some ⟨Program.start harness, topPC, .eps⟩ := rfl
+  have r := replayStep r 0 (.letExp .genSym) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 0 (.letExp .genSym) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 0 (.letExp .genSym) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 0 (.letExp .genSym) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 0 (.letExp .append) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 1 .right rfl
+  have r := replayStep r 0 (.letExp .assume) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 0 (.letExp .genSym) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 0 (.letExp .admitTrace) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 0 (.letExp .append) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 1 .right rfl
+  have r := replayStep r 0 (.letExp .assume) rfl
+  have r := replayStep r 0 .letVal rfl
+  have r := replayStep r 0 .letAppFix rfl
+  have r := replayStep r 0 .letAppFun rfl
+  have r := replayStep r 0 (.letExp (.letExp .genSym)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp (.letExp .admitTrace)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp (.letExp .append)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 1 (.letExp .right) rfl
+  have r := replayStep r 0 (.letExp (.letExp .assume)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp (.letExp .genSym)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp (.letExp .admitTrace)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp (.letExp .append)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp .left) rfl
+  have r := replayStep r 0 (.letExp (.letExp .assume)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp (.letExp .genSym)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp (.letExp .admitTrace)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp (.letExp .append)) rfl
+  have r := replayStep r 0 (.letExp .letVal) rfl
+  have r := replayStep r 0 (.letExp .append) rfl
+  have r := replayStep r 0 .letVal rfl
+  exact r
 
 /-- This branch really occurs in the computed frontier. -/
 theorem budget (n : Nat) (h : 50 ≤ n) :
