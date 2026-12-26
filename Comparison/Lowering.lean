@@ -43,7 +43,7 @@ theorem test_ok (v : ConcreteStore) (b : While.Test) :
   unfold truth
   induction b with
   | atom p a =>
-    cases p <;> simp only [test, Cond.evalConcrete, expr_ok, Formula.eval] <;> rfl
+    cases p <;> simp only [test, Cond.evalConcrete, expr_ok, Formula.eval]
   | op o a ih =>
     cases o with
     | extra k => exact nomatch k
