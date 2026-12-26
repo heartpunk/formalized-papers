@@ -3,6 +3,20 @@ import Papers.arxiv_2611_28916.Main
 
 open Papers.arxiv_2611_28916
 
+#print axioms Front.UX.ghost
+#print axioms Front.UX.sound
+#print axioms Front.UX.certify
+#print axioms Front.UX.Boundary.crossed
+#print axioms Check.ux_checked
+#print axioms Check.Fresh.ux_valid
+#print axioms Check.Fresh.ux_path
+#print axioms Check.Fresh.ux_step
+#print axioms Check.Fresh.ux_view
+#print axioms Check.Fresh.ux_sat
+#print axioms Check.Fresh.ux_client
+#print axioms Check.Fresh.ux_generated
+#print axioms Check.Fresh.after_extra
+#print axioms Check.Fresh.fail_replay
 #print axioms Limits.new_no_coverage
 #print axioms Limits.new_no_view
 #print axioms Limits.call_no_coverage
