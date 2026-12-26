@@ -71,6 +71,19 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Linked.printed_W
 #print axioms Linked.diagram_derivatives
 
+#print axioms Bounded.mem_iff
+#print axioms Linked.Bounded.prefixes_iff
+#print axioms Linked.Bounded.admits_iff
+#print axioms Linked.Bounded.violates_iff
+#print axioms Linked.Bounded.check_iff
+#print axioms Linked.Bounded.necessary
+#print axioms Linked.Bounded.produces
+#print axioms Linked.Bounded.shortest
+#print axioms Linked.Bounded.threshold
+#print axioms Linked.Bounded.cutoff
+#print axioms Linked.Bounded.run
+#print axioms Linked.Bounded.found
+
 -- Include private helpers and every imported declaration from this package.
 open Lean in
 run_cmd do
