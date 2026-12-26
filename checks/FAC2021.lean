@@ -1,4 +1,9 @@
 import Lean
+import Papers.symbolic_execution_formally_explained.Unbounded
+import Papers.symbolic_execution_formally_explained.ArrayExecution
+import Papers.symbolic_execution_formally_explained.ReceiverCheck
+import Papers.symbolic_execution_formally_explained.Forward
+import Papers.symbolic_execution_formally_explained.Calculate
 import Papers.symbolic_execution_formally_explained.FieldAllocation
 import Papers.symbolic_execution_formally_explained.AllocationExample
 import Papers.symbolic_execution_formally_explained.Distribution
@@ -8,10 +13,30 @@ import Papers.symbolic_execution_formally_explained.RecursionExample
 
 open Papers.symbolic_execution_formally_explained
 
+#print axioms Heap.Forward.call_order
+#print axioms Heap.Forward.generated_prefix
+#print axioms Heap.ArrayPass.checked
+#print axioms Heap.ArrayPass.alias_failure
+#print axioms Heap.ArrayPass.resume
+#print axioms Heap.ArrayPass.create_read
+#print axioms Heap.ArrayPass.printed_fault
+#print axioms Heap.Forward.generated
+#print axioms Heap.ArrayPass.arrays_eq
+#print axioms Heap.ArrayPass.fresh_read_eq
+#print axioms Heap.ArrayPass.eliminated
+#print axioms Heap.ArrayPass.separation
+#print axioms Heap.Forward.eliminated
+#print axioms Heap.Forward.exact_path
+#print axioms Heap.Forward.checked
+#print axioms Heap.ReceiverCheck.correct
 #print axioms eval_after
 #print axioms assignment
 #print axioms Basic.correctness
 #print axioms Basic.completeness
+#print axioms Basic.postcondition
+#print axioms Unbounded.store
+#print axioms Unbounded.correctness
+#print axioms Unbounded.completeness
 #print axioms Basic.Witness.concrete_loop
 #print axioms Arrays.bases_agree
 #print axioms Arrays.two_writes
@@ -23,6 +48,12 @@ open Papers.symbolic_execution_formally_explained
 #print axioms Recursion.correctness
 #print axioms Recursion.completeness
 #print axioms Recursion.Witness.nested_calls
+#print axioms Heap.substituteNew_iff
+#print axioms Heap.calculate_iff
+#print axioms Heap.calculated_checked
+#print axioms Heap.calculate_none
+#print axioms Heap.selectField_eval
+#print axioms Heap.select_created
 #print axioms Heap.delta_iff
 #print axioms Heap.eval_subst
 #print axioms Heap.eval_new
