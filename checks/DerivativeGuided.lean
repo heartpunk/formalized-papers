@@ -83,6 +83,9 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Linked.Bounded.cutoff
 #print axioms Linked.Bounded.run
 #print axioms Linked.Bounded.found
+#print axioms SFA.step_iff
+#print axioms SFA.initialized
+#print axioms SFA.configs_iff
 
 -- Keep path generation and minimum-length proofs independent of classical
 -- choice. The bridge into the existing program semantics uses its usual audit.
