@@ -67,8 +67,9 @@ The proceedings’ Theorem 3 (§5, p. 25:17) is represented by two propositions.
 every reachable abort. It allows an extending valuation. `Theorem3UX` keeps the
 same valuation and requires strict exactness at every syntactic fold, even in
 untaken branches. An abort has no ordinary result to replay. The call contracts
-in `Full.Printed.Valid` are mode-specific framed conditions. They are not proved
-equivalent to Appendix D.1's finite, mixed-mode environment with internalizations.
+in `Full.Printed.Valid` are mode-specific framed conditions. The mixed-mode
+counterexample below rules out deriving these conditions from D.1 under
+A.2's printed failure heap convention.
 
 * **UX folding is a substantive gap.** The authors of [The Next 700 Memory
   Models, v2](https://arxiv.org/abs/2508.15576v2), §5.4 footnote 7, already
@@ -248,18 +249,6 @@ equivalence. They do not extend to Gillian-C or the later Rocq development.
   Glorious uses integer addresses and concrete positive allocation sizes.
   Lean follows the paper’s natural addresses and mathematical rules.
 
-## Checks
-
-From this package directory use the pinned Lean 4.36.0 toolchain and PaperLib revision.
-
-```sh
-lake build
-lake exe runLinter --no-build Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning
-lake exe axioms --root Papers
-```
-
-The package imports only core Lean and its own modules. It uses propositional extensionality, quotient soundness, and classical choice. There are no admitted proofs or project-specific axioms. The published Gillian implementation, its C frontend, and the experimental benchmark measurements are outside this mathematical development.
-
 ### Computing the anti-frame support
 
 [Recorded.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Recorded.lean)
@@ -278,3 +267,52 @@ that produced it. The separate Biab-Seq apartness test still uses `Names`.
 `distinction` checks why retaining just addresses and predicate inputs
 would fail. The address zero is closed, but the content depends on slot
 zero. The empty list fails even the semantic support condition.
+
+### Mixed specifications and the call frame
+
+[Mixed.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Mixed.lean)
+gives a denotational reading of extended Appendix D.1 (pp. 25:43–44).
+An internal post describes the complete private state. `Projects` requires
+defined returns and reverses both implications between OX and UX. `hide`
+existentially hides the callee store while exporting the return value or
+diagnostic on the same heap. `ox_iff` and `ux_iff` construct internal posts
+in one direction and extract the required body behavior in the other.
+`Environment` uses finite implementation support, scope and arity checks and
+a valid internalization per entry. Each mode has a list of alternatives.
+Implementation membership bounds the support of both lists of specifications.
+`InContext` quantifies over compatible implementation contexts.
+
+`enter_eq` proves agreement on parameter passing and null initialization.
+[FrameOX.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/FrameOX.lean)
+proves the heap-only OX projection of Lemma A.1, including allocation and
+recursive calls. Removing a frame can cause a miss. Internal OX validity
+excludes that outcome. Together with `Frame.run_back` in UX, this derives
+both framed premises of `Full.Valid` for the **repaired** semantics
+(`Mixed.engine`). Theorem 3's remaining readiness conditions still apply.
+This does not handle arbitrary variable-store frames or prove syntactic
+substitution equivalence for the private store. As elsewhere, the Lean
+representation uses partial functions on natural slots, the existing
+well-scoped external matrices and a logical slot for ret or err.
+
+[MixedExample.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/MixedExample.lean)
+checks one concrete environment with a specification in both modes.
+`destroy` takes no arguments, frees address zero and then reports an error.
+The post describes a freed cell and the exact diagnostic. In extended A.2,
+p. 25:31, bottom left, the premise returns h′ but the conclusion of the
+failed call uses h. B.3's Fcall-Inline-Err instead uses h′. Under A.2
+the live cell reappears and no execution returns the required freed cell.
+`Mixed.Example.gap` refutes both framed premises for this D.1 environment
+and proves both under the other convention. This tests the call bridge,
+independently of the symbolic execution rules and without any nonempty frame.
+
+## Checks
+
+From this package directory use the pinned Lean 4.36.0 toolchain and PaperLib revision.
+
+```sh
+lake build
+lake exe runLinter --no-build Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning
+lake exe axioms --root Papers
+```
+
+The package imports only core Lean and its own modules. It uses propositional extensionality, quotient soundness, and classical choice. There are no admitted proofs or project-specific axioms. The published Gillian implementation, its C frontend, and the experimental benchmark measurements are outside this mathematical development.

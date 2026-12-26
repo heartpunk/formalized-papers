@@ -3,6 +3,7 @@ import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.PlanCases
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.PlannedCases
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Recorded
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.MixedExample
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.EndToEnd
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Examples
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.FoldWitness
@@ -11,6 +12,13 @@ import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness
 
 open Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning
 
+#print axioms CSE.Frame.run_small
+#print axioms CSE.Mixed.ox_iff
+#print axioms CSE.Mixed.ux_iff
+#print axioms CSE.Mixed.call_ox
+#print axioms CSE.Mixed.call_ux
+#print axioms CSE.Mixed.engine
+#print axioms CSE.Mixed.Example.gap
 #print axioms CSE.Synthesis.Recorded.trace_iff
 #print axioms CSE.Synthesis.Recorded.synthesis
 #print axioms CSE.Synthesis.Recorded.distinction
