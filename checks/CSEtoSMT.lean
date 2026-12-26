@@ -15,6 +15,8 @@ open Papers.arxiv_2611_28916
 #print axioms Check.Fresh.ux_sat
 #print axioms Check.Fresh.ux_client
 #print axioms Check.Fresh.ux_generated
+#print axioms Check.Replay.replay
+#print axioms Check.Replay.checked
 #print axioms Check.Fresh.after_extra
 #print axioms Check.Fresh.fail_replay
 #print axioms Limits.new_no_coverage
