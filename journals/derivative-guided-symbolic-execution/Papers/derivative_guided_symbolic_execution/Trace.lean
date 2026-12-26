@@ -169,6 +169,62 @@ end Derivative
   (∃ p, Derivative p r .zero ∧ p.length = n) ∧
     ∀ q, Derivative q r .zero → n ≤ q.length
 
+/-- Definition 5.5 constrains no residual on a path with no realization. -/
+theorem Derivative.impossible (r t : RE W E) :
+    Derivative [fun _ _ => False] r t := by
+  intro σ w h
+  cases w with
+  | nil => cases h
+  | cons => exact h.1.elim
+
+namespace DistToDead
+
+variable {r : RE W E}
+
+/-- Page 50:23, using the unrestricted prefixes of Definitions 5.4–5.5.
+The impossible literal gives a uniform upper bound even for a universal language. -/
+theorem le_one {n : Nat} (d : DistToDead r n) : n ≤ 1 :=
+  d.2 _ (Derivative.impossible r .zero)
+
+/-- The empty prefix admits every valuation and leaves the language unchanged. -/
+theorem zero_iff : DistToDead r 0 ↔ r.Equiv .zero := by
+  constructor
+  · rintro ⟨⟨p, d, h⟩, _⟩
+    have e := List.eq_nil_of_length_eq_zero h
+    subst p
+    exact fun σ w => (d σ [] rfl w).symm
+  · intro h
+    refine ⟨⟨[], ?_, rfl⟩, fun _ _ => Nat.zero_le _⟩
+    intro σ w hw u
+    cases hw
+    exact (h σ u).symm
+
+/-- Characterize distance one without deciding emptiness of arbitrary predicates. -/
+theorem one_iff : DistToDead r 1 ↔ ¬ r.Equiv .zero := by
+  constructor
+  · intro d h
+    obtain ⟨⟨p, k, e⟩, _⟩ := zero_iff.mpr h
+    have j := d.2 p k
+    rw [e] at j
+    exact Nat.not_succ_le_zero 0 j
+  · intro h
+    refine ⟨⟨_, Derivative.impossible r .zero, rfl⟩, ?_⟩
+    intro q k
+    cases q with
+    | nil => exact (h (zero_iff.mp ⟨⟨[], k, rfl⟩, fun _ _ => Nat.zero_le _⟩)).elim
+    | cons => exact Nat.succ_le_succ (Nat.zero_le _)
+
+/-- A concrete separation from graph search over realizable words. The universal
+language has distance one, yet no reachable path can give it an empty residual. -/
+theorem universal (σ : W) :
+    DistToDead (RE.zero.neg : RE W E) 1 ∧
+      ∀ p : Path W E, Reachable (fun _ => True) p → ¬ Derivative p RE.zero.neg .zero := by
+  refine ⟨one_iff.mpr (fun h => (h σ []).mp (fun a => a)), ?_⟩
+  rintro p ⟨τ, w, _, hw⟩ d
+  exact (d τ w hw []).mpr (fun a => a)
+
+end DistToDead
+
 /-- Corollary 5.8 as printed fails for the legal event ⊥. Both inclusions hold. -/
 theorem empty_prefix :
     ∃ (p : Path Unit Unit) (r t : RE Unit Unit),
