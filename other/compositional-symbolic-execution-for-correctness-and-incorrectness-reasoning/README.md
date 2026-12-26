@@ -21,7 +21,7 @@ OX is over-approximate execution for verification. UX is under-approximate execu
 | --- | --- |
 | §4, Theorem 1 | `Core.theorem1_appendix`, `Core.theorem1_repaired`, `Core.lookup_iff` |
 | §5, Theorem 3 | `CSE.Full.theorem3_ox`, `CSE.Full.theorem3_ux`, `CSE.FoldExample.printed_ux_fails`, `printed_ox_fails`, `CSE.Boundaries.mutation_ux` |
-| §6, Theorem 6 | `CSE.theorem6_consume`, `CSE.theorem6_produce` |
+| §6, Theorem 6 | `CSE.theorem6_consume`, `CSE.theorem6_produce`, `CSE.PlanSearch.contract` (finite path extension) |
 | §7, Theorem 7 | `CSE.theorem7`, `CSE.RepairExample.full_gap`, `CSE.biab_semantic` |
 | §§8.1–8.2 | `Core.testing_repaired`, `CSE.Verify.verifyOX_sound`, `CSE.Verify.extend_context` |
 | §8.3, Theorem 8 | `CSE.Synthesis.theorem8`, `CSE.Synthesis.full_synthesis`, `CSE.Synthesis.internalize`, `CSE.Verify.ReturnExample.synthesis_gap` |
@@ -121,6 +121,54 @@ across *all* implementations satisfying Γ (D.1, p. 25:44) does not follow
 from a pointwise proof for that engine. The undefined-return example needs only the empty
 context and exact empty support.
 
+### Executing a matching plan
+
+[PlanSearch.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/PlanSearch.lean)
+executes §6.1 plans in both modes. A cursor carries the substitution, store,
+remaining chunks and a list denoting **all** valuations of its path condition.
+This is a finite domain for execution. Passing a sample from an infinite path
+changes the input and can hide an OX abort. The original `Consume` relation
+and Theorem 6 still quantify over arbitrary path conditions.
+
+* `choices` visits the virtual unit and every spatial occurrence. `advance`
+  evaluates the ins, learns the outs and rechecks the instantiated target.
+  A successful `run` lists actual `Consume` results (`sound`). Every derivation
+  on that input has a listed representative (`complete`) when the batch
+  succeeds. Its substitution, store and path agree exactly. Only the order
+  of the remaining chunks can vary, as allowed by `Pick`.
+* `abort_iff` identifies OX batch rejection with the existing reachable
+  `Abort`, including failures after a successful prefix. `contract` proves
+  Figure 4's consumption properties for the returned results under the
+  planning, permutation and well-formedness premises of `theorem6_consume`.
+  UX cuts failing branches. `run` uses no SMT calls or search fuel.
+* [PlanCases.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/PlanCases.lean)
+  checks the pp. 25:6–7 diagram on five valuations. `Cases.Diagram.diagram`
+  isolates the missing address 4 and the failed threshold at address 1
+  with value 6. UX retains three branches with learned values 10, 10 and 100.
+  The diagram also shows the missing-cell diagnostic in UX. This consumer
+  takes the cut alternative discussed on p. 25:7, so it cannot supply that
+  diagnostic to bi-abduction.
+
+### Case selection and folding
+
+`selectPlan` computes the first accepted batch in case order. In OX,
+`exhausted` proves that the search runs out of cases exactly when every plan
+can abort. Exhaustion encodes the prototype's fatal empty-case outcome.
+`selected` accounts for all preceding failures. In UX, `ux_first` proves
+that even a cut returning no branches commits the first case.
+`Cases.cut_or_retry` compares both modes on that input. `Cases.mixed` and
+`mixed_outcomes` check that a successful first match and a failing sibling
+reject the entire OX batch and restore the original bindings and resources.
+
+`foldCases` packs the token using the returned bindings. `fold_sound`
+derives the existing `Fold` judgment from any actual result of this search
+when each supplied plan is valid for a listed case. This direction makes
+no coverage claim for an omitted case. `Cases.fold_gap` runs the two-case
+q/p plan list in definition order, stopping at the first success.
+The q case succeeds on the path containing x = 0 and x = 1. After packing,
+the result has a model at 1 while the input has none there. The earlier
+`FoldExample.theorem3_fold_gap` treats the unrestricted natural-valued path.
+
 ### Comparison with the first-party prototype
 
 The [ECOOP artifact](https://doi.org/10.5281/zenodo.12675498), Gillian CSE.ova,
@@ -134,11 +182,19 @@ equivalence. They do not extend to Gillian-C or the later Rocq development.
   Memory/Linear/Resource.hs:76–116 produces a negative cell, even for a
   previously absent integer key when its constraints are satisfiable
   (Memory/Linear/Produce.hs:45–53). This settles neither spelling of the miss.
-* Semantics.hs:166–213 assumes disjoint fold cases. The search uses
-  tryAllMaC (SymbEx.hs:180–200) with matching in MaC.hs:146–189.
-  Left triggers backtracking, while Right [] counts as success. The Lean
-  judgment describes derivable branches. It does not certify this search
-  strategy, its solver, or that this engine executes the q/p example.
+* Semantics.hs:188–211 assumes disjoint fold cases and invokes tryAllMaC
+  (SymbEx.hs:180–200) on matching plans (MaC.hs:146–189). The prototype
+  collects results, retries on any Left and commits Right [], even though
+  this leaves no branches. `PlanSearch.collect_eq` proves that collecting
+  the Lean instruction outcomes at the end agrees with the incremental
+  batch test. This models the retry decision, projecting away error
+  payloads, global counters, IO and intermediate failed states.
+  The model starts with supplied plans and assumes executable instruction
+  functions. It uses the paper's chunk semantics. Glorious uses typed
+  expressions, Z3 and operations such as deleting the first equal predicate
+  (MaC.hs:81–107). We do not establish the order or multiplicity of Haskell
+  results or that the VM runs this q/p example. UX function calls separately
+  branch over all compatible specifications (Semantics.hs:181–186).
 * Semantics.hs:63–79 and Memory/Linear/Resource.hs:103–116 cut UX aborts
   and repair missing cells in the heap and antiheap. A fresh value for a
   positive cell has no extra equality to zero. Theorem 7's constrained

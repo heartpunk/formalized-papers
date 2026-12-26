@@ -1,5 +1,6 @@
 import Lean
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Boundaries
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.PlanCases
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.EndToEnd
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Examples
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.FoldWitness
@@ -8,6 +9,20 @@ import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness
 
 open Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning
 
+#print axioms CSE.PlanSearch.sound
+#print axioms CSE.PlanSearch.complete
+#print axioms CSE.PlanSearch.abort_iff
+#print axioms CSE.PlanSearch.contract
+#print axioms CSE.PlanSearch.selected
+#print axioms CSE.PlanSearch.exhausted
+#print axioms CSE.PlanSearch.ux_first
+#print axioms CSE.PlanSearch.fold_sound
+#print axioms CSE.PlanSearch.Cases.fold_gap
+#print axioms CSE.PlanSearch.Cases.cut_or_retry
+#print axioms CSE.PlanSearch.Cases.mixed
+#print axioms CSE.PlanSearch.collect_eq
+#print axioms CSE.PlanSearch.Cases.mixed_outcomes
+#print axioms CSE.PlanSearch.Cases.Diagram.diagram
 #print axioms Core.theorem1_appendix
 #print axioms Core.mutation_appendix
 #print axioms Core.theorem1_repaired
