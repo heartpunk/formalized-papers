@@ -32,7 +32,7 @@ jobs:
           ./elan-init -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$ELAN_TOOLCHAIN"
-      - run: python3 checks/ci.py fast
+      - run: lean --run checks/CI.lean fast
 
   paranoid:
     runs-on: ubuntu-24.04
@@ -56,4 +56,4 @@ jobs:
           }
           PROFILE
           fi
-      - run: python3 checks/ci.py paranoid
+      - run: lean --run checks/CI.lean paranoid
