@@ -85,6 +85,7 @@ in {
     check-tcs = tcs.docker;
   };
   checks = {
+    ictac-axioms = leanCheck { name = "ICTAC"; };
     ictac = ictac.check;
     tcs = tcs.check;
     comparison = leanCheck { name = "Comparison"; };

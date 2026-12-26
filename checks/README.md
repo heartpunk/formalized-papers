@@ -102,9 +102,14 @@ or the general SOS semantics.
 
 ## ICTAC 2023
 
+Run `lake build ICTAC` and `lake env lean checks/ICTAC.lean` to audit the full
+Lean namespace, including the additional paper results. The Linux flake runs
+this check separately from the original Rocq comparison.
+
+
 [Submission](https://github.com/Aqissiaq/ICTAC-DenotSymbEx/tree/4d2136d9920bfe9f0a1a11bb9dd15b3efbb05136) · [archived artifact](https://doi.org/10.5281/zenodo.8096802)
 
-The Lean files mirror the names of the nine source files. Names use lists of bytes with round trips for Rocq strings. `Compat.v` supplies the two old arithmetic lemma names used in SmallStep. The upstream files are unchanged.
+Nine Lean files mirror the names of the nine source files. Names use lists of bytes with round trips for Rocq strings. `Compat.v` supplies the two old arithmetic lemma names used in SmallStep. The upstream files are unchanged.
 The inventory contains 124 results and five example proofs. The two examples defining programs are checked by `send_example` and `send_loop_example`.
 
 - `send_denot_fun` covers termination and divergence. `all_branches` relates each function and domain pair, including empty domains, by structural induction and finite loop unfolding.
@@ -113,17 +118,17 @@ The inventory contains 124 results and five example proofs. The two examples def
 
 ### Scope relative to the ICTAC paper
 
-The [paper](https://ebjohnsen.org/publication/23-ictac/23-ictac.pdf) states a
-bijection in Theorem 2 (§4.2). In both the submission and this port,
-`small_to_big` maps feasible traces to pieces and `big_to_small` supplies a
-preimage for each nonempty piece. `big_small_correspondence` relates existence
-on the two sides. These results do not establish injectivity. Similarly, direct
-`completeness` gives existence without the uniqueness in Corollary 2 (§4.3).
-The disjointness claim in Lemma 1 is a premise of `big_step_is_partial_function`.
-The graph correspondence in Theorem 1 does not require that premise.
+The [ICTAC inventory](../ICTAC/README.md) separates the submission from
+[additional Lean proofs](../ICTAC/Paper.lean). The Rocq comparisons preserve
+the disjointness premise of `big_step_is_partial_function`, the two directions
+of trace correspondence and the existence statement of direct `completeness`.
+The additional proofs discharge the premise (Lemma 1), establish injectivity
+on feasible canonical traces (Theorem 2) and prove uniqueness of the final
+symbolic configuration for each terminating input (Corollary 2). They are
+outside the Rocq inventory. Theorem 1 already holds independently of Lemma 1.
 
-The submission uses a concrete expression language over natural numbers and
-stops at WHILE. The procedure extension in §5 is outside this port.
+The submission and the additional proofs use WHILE with arithmetic over
+natural numbers. The procedure extension in §5 remains outside this port.
 
 ## TCS 2025
 
