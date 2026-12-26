@@ -211,6 +211,8 @@ def checkStandalone (root : FilePath) : IO Unit := do
   shareDependencies root
   run "lake" #["exe", "PaperLib/cache", "get"] root
   run "lake" #["build"] root
+  -- With --no-build, runLinter silently skips custom linters missing from the cache.
+  run "lake" #["build", "PaperLib.Meta.Linters"] root
   for target in ← lintTargets root do
     run "lake" #["exe", "runLinter", "--no-build", target] root
   run "lake" #["exe", "module-system", "Papers"] root
