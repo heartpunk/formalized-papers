@@ -36,8 +36,10 @@ def paperRoots : IO (List FilePath) := do
   let manifests ← trackedFiles "*/formalization.yaml"
   return manifests.filterMap FilePath.parent
 
-def isProof (file : FilePath) : Bool :=
-  !file.toString.startsWith "checks/" && file.fileName != some "lakefile.lean"
+def isProof (papers : List FilePath) (file : FilePath) : Bool :=
+  !file.toString.startsWith "checks/" &&
+  file != "lakefile.lean" &&
+  !papers.any (fun root => file == root / "lakefile.lean")
 
 def builtModule (roots : Lean.SearchPath) (file : FilePath) : IO Name := do
   let some name ← searchModuleNameOfFileName file roots
@@ -49,7 +51,7 @@ def builtModule (roots : Lean.SearchPath) (file : FilePath) : IO Name := do
 def builtModules (papers : List FilePath) : IO (Array Name) := do
   -- Search each paper's own source root before falling back to the repository.
   let roots := papers ++ [FilePath.mk "."]
-  let sources := (← trackedFiles "*.lean").filter isProof
+  let sources := (← trackedFiles "*.lean").filter (isProof papers)
   let names ← sources.mapM (builtModule roots)
 
   if names.isEmpty then
