@@ -1,5 +1,11 @@
 import Lean
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Boundaries
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.PlanCases
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.PlannedCases
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Recorded
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.MixedExample
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.UniformExample
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.StoreFrame
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.EndToEnd
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Examples
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.FoldWitness
@@ -8,6 +14,45 @@ import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness
 
 open Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning
 
+#print axioms CSE.Uniform.synthesis_all
+#print axioms CSE.Uniform.Example.generated
+#print axioms CSE.Uniform.Example.printed_gap
+#print axioms CSE.Frame.run_small
+#print axioms CSE.StoreFrame.gap
+#print axioms CSE.StoreFrame.ox
+#print axioms CSE.StoreFrame.ux
+#print axioms CSE.Mixed.ox_iff
+#print axioms CSE.Mixed.ux_iff
+#print axioms CSE.Mixed.call_ox
+#print axioms CSE.Mixed.call_ux
+#print axioms CSE.Mixed.engine
+#print axioms CSE.Mixed.Example.gap
+#print axioms CSE.Synthesis.Recorded.trace_iff
+#print axioms CSE.Synthesis.Recorded.synthesis
+#print axioms CSE.Synthesis.Recorded.distinction
+#print axioms CSE.Synthesis.Recorded.lookup_retry
+#print axioms CSE.Planner.plans_iff
+#print axioms CSE.Planner.first_eq
+#print axioms CSE.Planner.execute_contract
+#print axioms CSE.Planner.folded
+#print axioms CSE.Planner.spec_plans
+#print axioms CSE.Planner.Demo.example4
+#print axioms CSE.Planner.Demo.duplicate
+#print axioms CSE.Planner.Demo.replay
+#print axioms CSE.PlanSearch.sound
+#print axioms CSE.PlanSearch.complete
+#print axioms CSE.PlanSearch.abort_iff
+#print axioms CSE.PlanSearch.contract
+#print axioms CSE.PlanSearch.selected
+#print axioms CSE.PlanSearch.exhausted
+#print axioms CSE.PlanSearch.ux_first
+#print axioms CSE.PlanSearch.fold_sound
+#print axioms CSE.PlanSearch.Cases.fold_gap
+#print axioms CSE.PlanSearch.Cases.cut_or_retry
+#print axioms CSE.PlanSearch.Cases.mixed
+#print axioms CSE.PlanSearch.collect_eq
+#print axioms CSE.PlanSearch.Cases.mixed_outcomes
+#print axioms CSE.PlanSearch.Cases.Diagram.diagram
 #print axioms Core.theorem1_appendix
 #print axioms Core.mutation_appendix
 #print axioms Core.theorem1_repaired

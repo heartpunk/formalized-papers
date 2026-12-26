@@ -21,7 +21,7 @@ OX is over-approximate execution for verification. UX is under-approximate execu
 | --- | --- |
 | §4, Theorem 1 | `Core.theorem1_appendix`, `Core.theorem1_repaired`, `Core.lookup_iff` |
 | §5, Theorem 3 | `CSE.Full.theorem3_ox`, `CSE.Full.theorem3_ux`, `CSE.FoldExample.printed_ux_fails`, `printed_ox_fails`, `CSE.Boundaries.mutation_ux` |
-| §6, Theorem 6 | `CSE.theorem6_consume`, `CSE.theorem6_produce` |
+| §6, Theorem 6 | `CSE.theorem6_consume`, `CSE.theorem6_produce`, `CSE.PlanSearch.contract` (finite path extension) |
 | §7, Theorem 7 | `CSE.theorem7`, `CSE.RepairExample.full_gap`, `CSE.biab_semantic` |
 | §§8.1–8.2 | `Core.testing_repaired`, `CSE.Verify.verifyOX_sound`, `CSE.Verify.extend_context` |
 | §8.3, Theorem 8 | `CSE.Synthesis.theorem8`, `CSE.Synthesis.full_synthesis`, `CSE.Synthesis.internalize`, `CSE.Verify.ReturnExample.synthesis_gap` |
@@ -67,8 +67,9 @@ The proceedings’ Theorem 3 (§5, p. 25:17) is represented by two propositions.
 every reachable abort. It allows an extending valuation. `Theorem3UX` keeps the
 same valuation and requires strict exactness at every syntactic fold, even in
 untaken branches. An abort has no ordinary result to replay. The call contracts
-in `Full.Printed.Valid` are mode-specific framed conditions. They are not proved
-equivalent to Appendix D.1's finite, mixed-mode environment with internalizations.
+in `Full.Printed.Valid` are mode-specific framed conditions. The mixed-mode
+counterexample below rules out deriving these conditions from D.1 under
+A.2's printed failure heap convention.
 
 * **UX folding is a substantive gap.** The authors of [The Next 700 Memory
   Models, v2](https://arxiv.org/abs/2508.15576v2), §5.4 footnote 7, already
@@ -118,8 +119,100 @@ of the undefined return above. Denotational chunks do not
 supply their exact syntactic free variables. Also, the generation engine can
 inspect its implementation context. A single generated specification valid
 across *all* implementations satisfying Γ (D.1, p. 25:44) does not follow
-from a pointwise proof for that engine. The undefined-return example needs only the empty
-context and exact empty support.
+from a pointwise proof for that engine. The modular result below handles
+the case in which dependencies are accessed through specifications.
+The undefined-return example needs only the empty context and exact empty support.
+
+### Constructing matching plans
+
+[Planner.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Planner.lean)
+starts from logical syntax. It computes keys and output expressions, orders
+the star conjuncts, and feeds the result to the consumer. The Glorious
+reference points are MP.hs:26–94 (knowledge, learning and search),
+96–135 (preprocessing and selection), 138–166 (specifications and cases)
+and Memory/Linear/Data.hs (linear cell inputs and outputs). The Lean code
+is an independent implementation. MP.hs uses sets where Lean uses list
+membership. The matcher uses the paper's natural numbers, with undefined
+subtraction below zero. Glorious also permits negative integers.
+
+* `plans_iff` proves that enumeration on the original occurrence list finds
+  exactly the schedules admitted by the chosen inversion rules.
+  `first_eq` verifies short-circuit selection against the full search.
+  `compiled` proves the permutation and planning invariants.
+  `execute_contract` derives the Figure 4 contract without a supplied plan.
+  `prepared` accounts for every case, in order. `folded` derives the Fold
+  judgment for each returned packed state, given the input cursor and
+  token constructor. Preparation is eager across cases. In Haskell an
+  unused erroneous case may remain unevaluated.
+* [PlannedCases.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/PlannedCases.lean)
+  handles top-level equalities of explicit lists and the parameter and
+  precondition knowledge bases for planning postconditions. `spec_plans`
+  covers arbitrary ordered lists of post matrices at the planning boundary,
+  before linking them to program stores and status maps. The fragment covers
+  literals, logical slots, negation, addition, subtraction, equality and ≤,
+  with emp, tests, live and freed cells and predicate tuples.
+* In §6.1 Example 4 the planner must learn z from y = z − 10.
+  MP.hs:31–46 has no subtraction inversion. `Demo.example4` checks that
+  this blocks the prototype rule set. A separate rule obtains both printed
+  orders plus one testing x ≤ 10 last. Its actual run at x = 1, y = 17
+  learns z = 27. `Demo.lists` checks reordering after preprocessing,
+  `Demo.postKB` checks the pre/post dependency and `Demo.replay` checks
+  OX retry and UX cuts on two matching predicate occurrences.
+* `Demo.duplicate` checks the two attempted bindings from a predicate with
+  the same unknown in two output positions. MP.hs analyzes both against
+  the original known names. MaC.hs:47–61 would reject a second insertion
+  if reached. The compiler reports this statically on the first plan,
+  without trying another schedule. The planning proof concerns the
+  implemented rules and the static invariant. It does not guarantee that
+  every semantically solvable equality can be inverted.
+
+### Executing a matching plan
+
+[PlanSearch.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/PlanSearch.lean)
+executes §6.1 plans in both modes. A cursor carries the substitution, store,
+remaining chunks and a list denoting **all** valuations of its path condition.
+This is a finite domain for execution. Passing a sample from an infinite path
+changes the input and can hide an OX abort. The original `Consume` relation
+and Theorem 6 still quantify over arbitrary path conditions.
+
+* `choices` visits the virtual unit and every spatial occurrence. `advance`
+  evaluates the ins, learns the outs and rechecks the instantiated target.
+  A successful `run` lists actual `Consume` results (`sound`). Every derivation
+  on that input has a listed representative (`complete`) when the batch
+  succeeds. Its substitution, store and path agree exactly. Only the order
+  of the remaining chunks can vary, as allowed by `Pick`.
+* `abort_iff` identifies OX batch rejection with the existing reachable
+  `Abort`, including failures after a successful prefix. `contract` proves
+  Figure 4's consumption properties for the returned results under the
+  planning, permutation and well-formedness premises of `theorem6_consume`.
+  UX cuts failing branches. `run` uses no SMT calls or search fuel.
+* [PlanCases.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/PlanCases.lean)
+  checks the pp. 25:6–7 diagram on five valuations. `Cases.Diagram.diagram`
+  isolates the missing address 4 and the failed threshold at address 1
+  with value 6. UX retains three branches with learned values 10, 10 and 100.
+  The diagram also shows the missing-cell diagnostic in UX. This consumer
+  takes the cut alternative discussed on p. 25:7, so it cannot supply that
+  diagnostic to bi-abduction.
+
+### Case selection and folding
+
+`selectPlan` computes the first accepted batch in case order. In OX,
+`exhausted` proves that the search runs out of cases exactly when every plan
+can abort. Exhaustion encodes the prototype's fatal empty-case outcome.
+`selected` accounts for all preceding failures. In UX, `ux_first` proves
+that even a cut returning no branches commits the first case.
+`Cases.cut_or_retry` compares both modes on that input. `Cases.mixed` and
+`mixed_outcomes` check that a successful first match and a failing sibling
+reject the entire OX batch and restore the original bindings and resources.
+
+`foldCases` packs the token using the returned bindings. `fold_sound`
+derives the existing `Fold` judgment from any actual result of this search
+when each supplied plan is valid for a listed case. This direction makes
+no coverage claim for an omitted case. `Cases.fold_gap` runs the two-case
+q/p plan list in definition order, stopping at the first success.
+The q case succeeds on the path containing x = 0 and x = 1. After packing,
+the result has a model at 1 while the input has none there. The earlier
+`FoldExample.theorem3_fold_gap` treats the unrestricted natural-valued path.
 
 ### Comparison with the first-party prototype
 
@@ -134,11 +227,20 @@ equivalence. They do not extend to Gillian-C or the later Rocq development.
   Memory/Linear/Resource.hs:76–116 produces a negative cell, even for a
   previously absent integer key when its constraints are satisfiable
   (Memory/Linear/Produce.hs:45–53). This settles neither spelling of the miss.
-* Semantics.hs:166–213 assumes disjoint fold cases. The search uses
-  tryAllMaC (SymbEx.hs:180–200) with matching in MaC.hs:146–189.
-  Left triggers backtracking, while Right [] counts as success. The Lean
-  judgment describes derivable branches. It does not certify this search
-  strategy, its solver, or that this engine executes the q/p example.
+* Semantics.hs:188–211 assumes disjoint fold cases and invokes tryAllMaC
+  (SymbEx.hs:180–200) on matching plans (MaC.hs:146–189). The prototype
+  collects results, retries on any Left and commits Right [], even though
+  this leaves no branches. `PlanSearch.collect_eq` proves that collecting
+  the Lean instruction outcomes at the end agrees with the incremental
+  batch test. This models the retry decision, projecting away error
+  payloads, global counters, IO and intermediate failed states.
+  The generic matcher accepts supplied plans with executable instruction
+  functions. The syntax fragment above constructs them.
+  Matching uses the paper's chunk semantics. Glorious uses typed
+  expressions, Z3 and operations such as deleting the first equal predicate
+  (MaC.hs:81–107). We do not establish the order or multiplicity of Haskell
+  results or that the VM runs this q/p example. UX function calls separately
+  branch over all compatible specifications (Semantics.hs:181–186).
 * Semantics.hs:63–79 and Memory/Linear/Resource.hs:103–116 cut UX aborts
   and repair missing cells in the heap and antiheap. A fresh value for a
   positive cell has no extra equality to zero. Theorem 7's constrained
@@ -148,6 +250,116 @@ equivalence. They do not extend to Gillian-C or the later Rocq development.
   project ret or err. These operations do not establish D.1 validity.
   Glorious uses integer addresses and concrete positive allocation sizes.
   Lean follows the paper’s natural addresses and mathematical rules.
+
+### Computing the anti-frame support
+
+[Recorded.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Recorded.lean)
+retains the syntax returned by a fix on the actual §7 derivation. For such
+fixes, `trace_iff` proves erasure onto exactly the original bi-abductive
+traces. `names_iff` characterizes the retained names by occurrences in
+the parameter equations, original precondition and all added assertions.
+`synthesis` computes these names from the recorded anti-frame and derives
+support, eliminating the caller's choice of extra names in §8.3. The usual
+repaired-engine, production and erasure hypotheses remain. Internalization
+still requires defined returns. This concerns syntactic free variables.
+An arbitrary function from valuations to pieces cannot recover the syntax
+that produced it. The separate Biab-Seq apartness test still uses `Names`.
+
+`lookup_retry` carries the syntax through the existing retry example.
+`distinction` checks why retaining just addresses and predicate inputs
+would fail. The address zero is closed, but the content depends on slot
+zero. The empty list fails even the semantic support condition.
+
+### Mixed specifications and the call frame
+
+[Mixed.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Mixed.lean)
+gives a denotational reading of extended Appendix D.1 (pp. 25:43–44).
+An internal post describes the complete private state. `Projects` requires
+defined returns and reverses both implications between OX and UX. `hide`
+existentially hides the callee store while exporting the return value or
+diagnostic on the same heap. `ox_iff` and `ux_iff` construct internal posts
+in one direction and extract the required body behavior in the other.
+`Environment` uses finite implementation support, scope and arity checks and
+a valid internalization per entry. Each mode has a list of alternatives.
+Implementation membership bounds the support of both lists of specifications.
+`InContext` quantifies over compatible implementation contexts.
+
+`enter_eq` proves agreement on parameter passing and null initialization.
+[FrameOX.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/FrameOX.lean)
+proves the heap-only OX projection of Lemma A.1, including allocation and
+recursive calls. Removing a frame can cause a miss. Internal OX validity
+excludes that outcome. Together with `Frame.run_back` in UX, this derives
+both framed premises of `Full.Valid` for the **repaired** semantics
+(`Mixed.engine`). Theorem 3's remaining readiness conditions still apply.
+This bridge uses heap frames and does not prove syntactic substitution
+equivalence for the private store. As elsewhere, the Lean
+representation uses partial functions on natural slots, the existing
+well-scoped external matrices and a logical slot for ret or err.
+
+[MixedExample.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/MixedExample.lean)
+checks one concrete environment with a specification in both modes.
+`destroy` takes no arguments, frees address zero and then reports an error.
+The post describes a freed cell and the exact diagnostic. In extended A.2,
+p. 25:31, bottom left, the premise returns h′ but the conclusion of the
+failed call uses h. B.3's Fcall-Inline-Err instead uses h′. Under A.2
+the live cell reappears and no execution returns the required freed cell.
+`Mixed.Example.gap` refutes both framed premises for this D.1 environment
+and proves both under the other convention. This tests the call bridge,
+independently of the symbolic execution rules and without any nonempty frame.
+
+### Variable stores in the frame lemma
+
+[StoreFrame.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/StoreFrame.lean)
+formalizes state composition from extended §3, p. 25:10. Stores can overlap
+where their values agree. Heaps must be disjoint. We explicitly reserve
+the implicit error slot in addition to excluding caller writes.
+
+Extended A.5, Lemma A.1 (p. 25:33), requires initial variable coverage
+for OX only. **The displayed UX implication fails.** In `StoreFrame.gap`,
+`x := y` reports an evaluation error on the empty state. A frame supplying
+only `y = null` composes with both the initial and final states. It leaves
+the destination and diagnostic slots alone, yet the assignment now succeeds.
+The refutation works with either convention for failed calls.
+
+`StoreFrame.ox` proves the OX projection, including its missing-resource
+alternative. `StoreFrame.ux` derives the input composition and replays the
+specified final state under a separate sufficient condition. Every frame
+variable mentioned by the command must already be bound in the input.
+Other variables can be absent. Both results treat arbitrary commands,
+including recursive calls and allocation, with the repaired heap convention
+used by the underlying heap lemmas. The store argument uses the actual
+command syntax and reuses each callee execution after checking its entry.
+
+### One emitted candidate across implementations
+
+[Uniform.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/Uniform.lean)
+treats the specification context Γ, predicate meanings, operations,
+repairs and target function as fixed. `modularTree` checks that dependencies
+are called through their UX specifications. Inline blocks can contain
+arbitrary control flow without opening a callee. `exec` and `ready`
+transport execution and readiness across compatible implementations.
+`recorded` transports the entire bi-abductive derivation with exactly the
+same result, including failures during setup, repair and sequencing.
+
+`synthesis_all` takes one recorded trace and proves validity of its
+candidate for the compiled program for every compatible implementation
+context. Body internalization still requires defined returns in that
+context. This is the repaired reading of §8.3 (proceedings Theorem 8,
+extended Theorem 9). It uses the existing operation and readiness
+conditions and produces a denotational candidate. It does not export
+syntax for arbitrary predicate interpretations, path conditions or
+stores, or cover inlining implementation-dependent calls.
+
+[UniformExample.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/UniformExample.lean)
+uses a wrapper around `destroy`. `generated` constructs and checks an
+actual UX specification call with the generated singleton plan, the
+production and consumption rules and an inhabited error post. The same
+candidate internalizes for every implementation satisfying the mixed
+context. `printed_gap` uses that very symbolic error result to show that
+under printed A.2 there is no concrete call preimage, even for a
+well-formed input without folds and a valid D.1 environment. The
+previous `Full.Printed.Theorem3UX` takes the stronger framed call
+premise, which this particular environment fails.
 
 ## Checks
 
