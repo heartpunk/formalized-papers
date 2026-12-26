@@ -125,7 +125,9 @@ def paperlib (roots : Array String) : IO Unit := do
   run "lake" #["exe", "axioms", "--root", "Papers"] ifm
 
 def fast : IO Unit := do
-  run "lake" #["build"]
+  -- Lean 4.36 emits deprecated declaration uses as ordinary warnings,
+  -- outside the persisted lint log. The default build is warning-free.
+  run "lake" #["build", "--wfail"]
   let roots := (← tracked "*/formalization.yaml").map fun p => (p.dropSuffix "/formalization.yaml").toString
   let mods ← inventory roots
   for file in ← tracked "checks/*.lean" do
