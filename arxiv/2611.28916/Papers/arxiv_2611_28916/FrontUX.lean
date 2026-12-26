@@ -149,9 +149,11 @@ exactly the two possible success results, without relating them explicitly. -/
   enter x := x
   leave _ _ y := y
 
+/-- The only function executes skip, preserving the Boolean cell. -/
 @[expose] def impl : Impl Unit Bool :=
   fun x => if x = "same" then some (.ghost .skip) else none
 
+/-- The caller restricts the input more tightly than the contract. -/
 @[expose] def input : Path Unit Bool := fun _ b => b = true
 
 /-- Even a contract valid in both directions cannot turn an arbitrary OX
