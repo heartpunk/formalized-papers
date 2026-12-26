@@ -79,7 +79,7 @@ theorem SubTy.widen (h : SubTy σ τ) (hv : HasType D v σ) : HasType D v τ := 
   | top => exact .dyn hv
   | list h' ih =>
     cases hv with
-    | list hw ht => exact .list (h'.wf hw) (fun x hx => ih (ht x hx))
+    | listArgs hw ht => exact .list (h'.wf hw) (fun x hx => ih (Args.replicate.mp ht x hx))
 
 /-- Natural numbers and Booleans have disjoint interpretations. -/
 theorem nat_apart_bool (D : Decl) : Apart D .nat .bool := by
@@ -243,7 +243,7 @@ theorem ill_sound (hd : Good D) (hT : Models D T θ) (hi : Ill D T e τ)
     obtain ⟨w, hw, ew⟩ := (mapM_positions ev).2 _ _ hx
     intro type
     cases type with
-    | list _ all => exact ih ew (all w (List.mem_iff_getElem?.mpr ⟨i, hw⟩))
+    | listArgs _ all => exact ih ew (Args.replicate.mp all w (List.mem_iff_getElem?.mpr ⟨i, hw⟩))
   | appMissing hx =>
     obtain ⟨_, _, _, h, _⟩ := app_success hv
     rw [hx] at h

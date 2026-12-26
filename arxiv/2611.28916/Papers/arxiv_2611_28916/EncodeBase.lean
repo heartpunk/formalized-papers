@@ -71,7 +71,8 @@ mutual
     | nat {n} : HasType D (.nat n) .nat
     | rat {q h} : HasType D (.rat q h) .rat
     | str {s} : HasType D (.str s) .str
-    | list {vs t} : Wf D t → (∀ v ∈ vs, HasType D v t) → HasType D (.list vs) (.list t)
+    | listArgs {vs t} : Wf D t → Args D vs (List.replicate vs.length t) →
+        HasType D (.list vs) (.list t)
     | ctor {d c vs ts} : D.declared d → D.ctor c = some (ts, d) → Args D vs ts →
         HasType D (.ctor d c vs) (.adt d)
     | dyn {v t} : HasType D v t → HasType D v .dyn
@@ -81,10 +82,28 @@ mutual
     | cons {v t vs ts} : HasType D v t → Args D vs ts → Args D (v :: vs) (t :: ts)
 end
 
+/-- Repeating a sort once per element is equivalent to pointwise membership. -/
+theorem Args.replicate {D : Decl} {vs : List V} {t : Ty} :
+    Args D vs (List.replicate vs.length t) ↔ ∀ v ∈ vs, HasType D v t := by
+  induction vs with
+  | nil => exact ⟨fun _ _ h => (nomatch h), fun _ => .nil⟩
+  | cons v vs ih =>
+    rw [List.length_cons, List.replicate_succ, List.forall_mem_cons]
+    constructor
+    · intro h
+      cases h with
+      | cons head tail => exact ⟨head, ih.mp tail⟩
+    · exact fun h => .cons h.1 (ih.mpr h.2)
+
+/-- The pointwise rule for lists, including the formation check on empty lists. -/
+theorem HasType.list {D : Decl} {vs : List V} {t : Ty} (wf : Wf D t)
+    (all : ∀ v ∈ vs, HasType D v t) : HasType D (.list vs) (.list t) :=
+  .listArgs wf (Args.replicate.mpr all)
+
 /-- All types inhabited by source values are well formed. -/
 theorem HasType.wf {D : Decl} {v : V} {t : Ty} (h : HasType D v t) : Wf D t := by
   cases h with
-  | list ht _ | ctor ht _ _ => exact ht
+  | listArgs ht _ | ctor ht _ _ => exact ht
   | _ => trivial
 
 /-- Validity assumptions needed from the front end. -/

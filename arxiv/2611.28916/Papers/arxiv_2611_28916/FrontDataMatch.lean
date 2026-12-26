@@ -58,7 +58,7 @@ theorem constructor_inv {v : V} {t : Ty} (hv : HasType D v t) {d c : String} {vs
     (eq : v = .ctor d c vs) :
     D.declared d ∧ ∃ ts, D.ctor c = some (ts, d) ∧ Args D vs ts := by
   induction hv using HasType.rec (motive_2 := fun _ _ _ => True) with
-  | null | bool | nat | rat | str | list => cases eq
+  | null | bool | nat | rat | str | listArgs => cases eq
   | ctor hd hc ha _ =>
     cases eq
     exact ⟨hd, _, hc, ha⟩
@@ -69,7 +69,7 @@ theorem constructor_inv {v : V} {t : Ty} (hv : HasType D v t) {d c : String} {vs
 theorem fields {vs : List V} {ts : List Ty} (ha : Args D vs ts) :
     ∃ xs : List (Val D), vs = xs.map Subtype.val := by
   induction ha using Args.rec (motive_1 := fun _ _ _ => True) with
-  | null | bool | nat | rat | str | list | ctor | dyn => trivial
+  | null | bool | nat | rat | str | listArgs | ctor | dyn => trivial
   | nil => exact ⟨[], rfl⟩
   | @cons v t vs ts hv _ _ ih =>
     obtain ⟨xs, rfl⟩ := ih
