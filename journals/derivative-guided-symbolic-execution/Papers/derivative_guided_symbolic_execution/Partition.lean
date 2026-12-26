@@ -133,9 +133,18 @@ theorem remainder (s : Inputs) (w : List Call) :
     by_cases x : k = σ.a <;> by_cases y : v = σ.b <;> simp [x, y])
   have b := except .clash (fun s e => ¬bad s e) (by
     intro σ e
-    cases e <;> simp [holds, test, letter, bad]
-    rename_i k v
-    by_cases x : k = σ.a <;> by_cases y : v = σ.b <;> simp [x, y] <;> exact fun _ h => Ne.symm h)
+    apply not_congr
+    constructor
+    · intro yes
+      cases e <;> simp [holds, test, letter] at yes
+      rename_i k v
+      by_cases x : k = σ.a
+      · by_cases y : v = σ.b <;> simp [x, y] at yes
+      by_cases y : v = σ.b
+      · exact ⟨k, x, by rw [y]⟩
+      · simp [x, y] at yes
+    · rintro ⟨k, ne, rfl⟩
+      simp [holds, test, letter, ne])
   let safe := ((SFA.any.diff (.atom Name.clash)).denote holds).star
   change safe.lang s w ∨ (safe.cat (((SFA.atom Name.detach).denote holds).cat
     RE.anyEvent.star)).lang s w ↔ _
