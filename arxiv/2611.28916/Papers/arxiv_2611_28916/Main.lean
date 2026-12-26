@@ -17,6 +17,7 @@ public import Papers.arxiv_2611_28916.Consumer
 public import Papers.arxiv_2611_28916.FrontUX
 public import Papers.arxiv_2611_28916.UXCheck
 public import Papers.arxiv_2611_28916.Replay
+public import Papers.arxiv_2611_28916.Plan
 public import Papers.arxiv_2611_28916.Paths
 public import Papers.arxiv_2611_28916.Framed
 public import Papers.arxiv_2611_28916.Recursive
