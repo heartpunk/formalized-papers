@@ -1,4 +1,5 @@
 import Lean
+import Lake.Load.Manifest
 
 /-!
 Run either job from the repository root with Lean 4.36.
@@ -220,6 +221,8 @@ def replayKernels : IO UInt32 := do
 def paranoid : IO UInt32 := do
   let start ← IO.monoMsNow
   try
+    -- Catch missing and malformed manifests before Lake starts the sandboxed build.
+    discard <| Lake.Manifest.load "lake-manifest.json"
     run "bwrap" #["--ro-bind", "/", "/", "true"]
     let status ← replayKernels
     match status with
