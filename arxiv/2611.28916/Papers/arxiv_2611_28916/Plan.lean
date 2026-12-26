@@ -81,7 +81,7 @@ theorem fits :
     | nil => simp [compile]
     | cons c cs => simp [compile, ih]
 
-private theorem equal_values {x y : Expr} (h : Holds D θ (.bin .eq x y)) :
+theorem equal_values {x y : Expr} (h : Holds D θ (.bin .eq x y)) :
     Enc.eval D θ x = Enc.eval D θ y := by
   unfold Holds at h
   rw [Enc.eval] at h
