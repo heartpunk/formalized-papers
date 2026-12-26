@@ -71,7 +71,7 @@ structure Cursor where
 def Cursor.state (c : Cursor) : Sym := ⟨c.sto, c.res, fun z => z ∈ c.worlds⟩
 
 /-- Select an occurrence, preserving order among the others. -/
-def spatial : Res → List (Chunk × Res)
+def spatial {α : Type} : List α → List (α × List α)
   | [] => []
   | x :: xs => (x, xs) :: (spatial xs).map (fun r => (r.1, x :: r.2))
 
@@ -153,7 +153,8 @@ theorem fits_iff : fits i θ x z = true ↔ ∃ v, x z = some v ∧ i.ins (θ.va
   cases x z <;> simp
 
 /-- Any enumerated spatial occurrence can be moved to the front. -/
-theorem spatial_perm (h : (x, u) ∈ spatial r) : r.Perm (x :: u) := by
+theorem spatial_perm {α : Type} {x : α} {r u : List α}
+    (h : (x, u) ∈ spatial r) : r.Perm (x :: u) := by
   induction r generalizing u with
   | nil => cases h
   | cons a l ih =>
