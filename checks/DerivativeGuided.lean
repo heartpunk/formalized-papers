@@ -121,6 +121,18 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms Linked.Remove.sound
 #print axioms Linked.Remove.examples
 #print axioms Linked.Remove.realized
+#print axioms DistToDead.zero_iff
+#print axioms DistToDead.one_iff
+#print axioms DistToDead.universal
+#print axioms Linked.RemoveAux.selected
+#print axioms Linked.RemoveAux.before_iff
+#print axioms Linked.RemoveAux.tail_iff
+#print axioms Linked.RemoveAux.outer
+#print axioms Linked.RemoveAux.minimum
+#print axioms Linked.RemoveAux.complete
+#print axioms Linked.RemoveAux.movable
+#print axioms Linked.RemoveAux.distinguishes
+#print axioms Linked.RemoveAux.example_run
 
 -- Keep path generation and minimum-length proofs independent of classical
 -- choice. The bridge into the existing program semantics uses its usual audit.
@@ -129,7 +141,9 @@ run_cmd do
   for name in [``Bounded.mem_iff, ``Linked.Bounded.search, ``Linked.Bounded.shortest,
       ``Linked.Bounded.threshold, ``Linked.Bounded.cutoff, ``Linked.Bounded.run,
       ``SFA.configs_iff, ``Program.listed, ``Program.legal, ``Linked.Harness.replay,
-      ``Linked.Remove.minimum, ``Linked.Remove.complete, ``Linked.Remove.sound] do
+      ``Linked.Remove.minimum, ``Linked.Remove.complete, ``Linked.Remove.sound,
+      ``Linked.RemoveAux.minimum, ``Linked.RemoveAux.complete, ``Linked.RemoveAux.movable,
+      ``Linked.RemoveAux.distinguishes, ``Linked.RemoveAux.example_run] do
     for ax in ← collectAxioms name do
       if ax == ``Classical.choice then
         throwError "{name} unexpectedly uses classical choice"

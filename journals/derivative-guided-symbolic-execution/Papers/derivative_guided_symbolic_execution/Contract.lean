@@ -225,4 +225,42 @@ theorem selected : SFA.split before afterCall = some tail := by
 
 end Linked.Contract
 
+namespace Linked.RemoveAux
+
+/-- The pointer predicates retain their meanings. The two new atoms test
+a different value at the head and any value write at the head. -/
+inductive Test where
+  | ptr (n : Contract.Name)
+  | otherVal
+  | headKey
+  deriving DecidableEq
+
+/-- automata_preds.ml:1–3,9–11. Neither conjunct permits a subsequent
+overwrite of the cell it tests. -/
+@[expose] def context : SFA.Spec Test :=
+  let last := fun hit key => SFA.Spec.eventually (.meet (.now hit) (.next (.alwaysNo key)))
+  .meet (last (.ptr .hit) (.ptr .key)) (last .otherVal .headKey)
+
+/-- ri.ml:1–5. -/
+@[expose] def effectSpec : SFA.Spec Test :=
+  .alt (.alwaysNo (.ptr .clash)) (.untilNo (.ptr .clash) (.now (.ptr .detach)))
+
+@[expose] def before := context.raw.simplify
+@[expose] def afterCall := (context.seq effectSpec).raw.simplify
+@[expose] def tail := effectSpec.raw.simplify
+
+/-- Independent simplification really does select the fixed boundary. -/
+theorem selected : SFA.split before afterCall = some tail := by
+  apply (SFA.split_iff ..).mpr
+  rfl
+
+/-- Both last-write tests survive simplification as separate conjuncts. -/
+theorem before_eq : before =
+    .meet (.seq (.star .any) (.seq (.atom (.ptr .hit))
+      (.star (.diff .any (.atom (.ptr .key))))))
+    (.seq (.star .any) (.seq (.atom .otherVal) (.star (.diff .any (.atom .headKey))))) := by
+  rfl
+
+end Linked.RemoveAux
+
 end Papers.derivative_guided_symbolic_execution

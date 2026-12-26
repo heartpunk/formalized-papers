@@ -26,6 +26,7 @@ public import Papers.derivative_guided_symbolic_execution.Signature
 public import Papers.derivative_guided_symbolic_execution.Scope
 public import Papers.derivative_guided_symbolic_execution.Control
 public import Papers.derivative_guided_symbolic_execution.Remove
+public import Papers.derivative_guided_symbolic_execution.RemoveAux
 
 public section
 
