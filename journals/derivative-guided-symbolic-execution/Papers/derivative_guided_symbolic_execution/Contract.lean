@@ -245,8 +245,13 @@ overwrite of the cell it tests. -/
 @[expose] def effectSpec : SFA.Spec Test :=
   .alt (.alwaysNo (.ptr .clash)) (.untilNo (.ptr .clash) (.now (.ptr .detach)))
 
+/-- Compile both initial last-write obligations as a single precondition. -/
 @[expose] def before := context.raw.simplify
+
+/-- Compile the complete concatenation without assuming the split will succeed. -/
 @[expose] def afterCall := (context.seq effectSpec).raw.simplify
+
+/-- The obligation on events emitted after entry to the loop. -/
 @[expose] def tail := effectSpec.raw.simplify
 
 /-- Independent simplification really does select the fixed boundary. -/
