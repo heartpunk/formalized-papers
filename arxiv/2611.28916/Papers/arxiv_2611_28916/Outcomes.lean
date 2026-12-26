@@ -34,6 +34,8 @@ This is consumption of positive, single-address resources in live memory.
   | [] => [([], [])]
   | a :: as => ([], a :: as) :: (cuts as).map fun (l, r) => (a :: l, r)
 
+/-- The enumerated cuts are exactly the prefix and suffix pairs that
+reconstruct the original request sequence in order. -/
 theorem cuts_iff {l r as : List Expr} : (l, r) ∈ cuts as ↔ as = l ++ r := by
   induction as generalizing l with
   | nil => simp [cuts]
