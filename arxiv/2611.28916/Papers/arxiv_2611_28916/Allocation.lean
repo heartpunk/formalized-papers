@@ -37,7 +37,7 @@ private theorem unsat (hd : Good D) {T e} (typed : Typed D T e .bool)
   · rfl
   · simp [translate, hp, oracle, bad]
 
-private theorem not_ill {T op e f t} (h : Ill D T (.bin op e f) t) : False := by
+theorem not_ill {T op e f t} (h : Ill D T (.bin op e f) t) : False := by
   generalize he : Expr.bin op e f = b at h
   induction h <;> contradiction
 
