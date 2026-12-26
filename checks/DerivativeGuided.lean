@@ -86,6 +86,13 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms SFA.step_iff
 #print axioms SFA.initialized
 #print axioms SFA.configs_iff
+#print axioms SFA.star_gap
+#print axioms SFA.aligned_union_gap
+#print axioms Linked.Contract.selected
+#print axioms Linked.Contract.quotient
+#print axioms Linked.Contract.generated
+#print axioms Linked.Contract.query_iff
+#print axioms Linked.Contract.distinguishes
 
 -- Keep path generation and minimum-length proofs independent of classical
 -- choice. The bridge into the existing program semantics uses its usual audit.
