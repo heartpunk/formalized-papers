@@ -95,8 +95,11 @@ theorem check_iff (bound : Int) (s : Inputs) (p : List Call) :
       ¬ (checkEffect conflict).lang (assign s) ((calls s).map encode) := by
   rw [history_iff s _, admits_iff, (assigned s).2, ← violates_iff]
   simp only [check, Bool.and_eq_true, decide_eq_true_eq, prefixes_iff, condition]
-  have sorted := (assigned s).1
-  grind
+  constructor
+  · rintro ⟨⟨⟨⟨ctx, hi⟩, b, c⟩, a⟩, v⟩
+    exact ⟨hi, b, (assigned s).1, c, ⟨ctx, a⟩, v⟩
+  · rintro ⟨hi, b, _, c, ⟨ctx, a⟩, v⟩
+    exact ⟨⟨⟨⟨ctx, hi⟩, b, c⟩, a⟩, v⟩
 
 /-- A single key has at most one last-written value in a field. -/
 theorem unique (f : Field) (k a b : Nat) (p : List Call)
@@ -169,10 +172,17 @@ theorem necessary {bound : Int} {s : Inputs} {p : List Call} (h : check bound s 
   have last : Call.put s.n₁ s.n₂ ∈ p := contains_write .pointer _ _ e
   apply fits
   · unfold construct
-    split <;> simp [four] <;> grind
+    split
+    · simp [four, Ne.symm key, distinct]
+    · rename_i hne
+      simp [four, Ne.symm key, distinct, Ne.symm hne]
   · intro x hx
     unfold construct at hx
-    split at hx <;> simp [four] at hx <;> rcases hx with h | h | h | h <;> grind
+    split at hx
+    · simp [four] at hx
+      rcases hx with rfl | rfl | rfl | rfl <;> assumption
+    · simp [four] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl <;> assumption
 
 /-- Canonical histories meet every last-write requirement simultaneously. -/
 theorem produces {s : Inputs} (h : Eligible s) :
@@ -231,10 +241,9 @@ theorem cutoff (bound : Int) :
     unfold construct at size
     split at size <;> simp [four] at size <;> omega
   · intro h
-    refine ⟨witness, path.take 4, ?_⟩
-    rw [check_iff]
-    exact ⟨h, by decide, (assigned _).1, (assigned _).2.mpr reachable_history.1,
-      (history_iff ..).mpr reachable_history.2.1, (violates_iff _).mp (by decide)⟩
+    have valid : Eligible witness := by simp [Eligible, witness, condition]
+    have yes := (threshold bound witness).mpr ⟨valid, h⟩
+    exact ⟨witness, (shortest bound witness).mpr ⟨yes, fun _ hp => (necessary hp).2.1⟩⟩
 
 /-- Kernel reduction of the entire search at the two sides of the cutoff. -/
 theorem run :
