@@ -26,6 +26,10 @@ open Papers.arxiv_2611_28916
 #print axioms Check.Plan.fold
 #print axioms Check.Plan.restore
 #print axioms Check.Plan.discharge
+#print axioms Check.SelectCell.choice_iff
+#print axioms Check.SelectCell.remove
+#print axioms Check.SelectCell.absent
+#print axioms Check.SelectCell.query
 #print axioms Check.Fresh.after_extra
 #print axioms Check.Fresh.fail_replay
 #print axioms Limits.new_no_coverage
