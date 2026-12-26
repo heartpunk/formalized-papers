@@ -291,8 +291,8 @@ recursive calls. Removing a frame can cause a miss. Internal OX validity
 excludes that outcome. Together with `Frame.run_back` in UX, this derives
 both framed premises of `Full.Valid` for the **repaired** semantics
 (`Mixed.engine`). Theorem 3's remaining readiness conditions still apply.
-This does not handle arbitrary variable-store frames or prove syntactic
-substitution equivalence for the private store. As elsewhere, the Lean
+This bridge uses heap frames and does not prove syntactic substitution
+equivalence for the private store. As elsewhere, the Lean
 representation uses partial functions on natural slots, the existing
 well-scoped external matrices and a logical slot for ret or err.
 
@@ -306,6 +306,29 @@ the live cell reappears and no execution returns the required freed cell.
 `Mixed.Example.gap` refutes both framed premises for this D.1 environment
 and proves both under the other convention. This tests the call bridge,
 independently of the symbolic execution rules and without any nonempty frame.
+
+### Variable stores in the frame lemma
+
+[StoreFrame.lean](Papers/compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning/StoreFrame.lean)
+formalizes state composition from extended §3, p. 25:10. Stores can overlap
+where their values agree. Heaps must be disjoint. We explicitly reserve
+the implicit error slot in addition to excluding caller writes.
+
+Extended A.5, Lemma A.1 (p. 25:33), requires initial variable coverage
+for OX only. **The displayed UX implication fails.** In `StoreFrame.gap`,
+`x := y` reports an evaluation error on the empty state. A frame supplying
+only `y = null` composes with both the initial and final states. It leaves
+the destination and diagnostic slots alone, yet the assignment now succeeds.
+The refutation works with either convention for failed calls.
+
+`StoreFrame.ox` proves the OX projection, including its missing-resource
+alternative. `StoreFrame.ux` derives the input composition and replays the
+specified final state under a separate sufficient condition. Every frame
+variable mentioned by the command must already be bound in the input.
+Other variables can be absent. Both results treat arbitrary commands,
+including recursive calls and allocation, with the repaired heap convention
+used by the underlying heap lemmas. The store argument uses the actual
+command syntax and reuses each callee execution after checking its entry.
 
 ### One emitted candidate across implementations
 
