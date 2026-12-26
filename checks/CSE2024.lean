@@ -1,6 +1,7 @@
 import Lean
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Boundaries
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.PlanCases
+import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.PlannedCases
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.EndToEnd
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.Examples
 import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.FoldWitness
@@ -9,6 +10,14 @@ import Papers.compositional_symbolic_execution_for_correctness_and_incorrectness
 
 open Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning
 
+#print axioms CSE.Planner.plans_iff
+#print axioms CSE.Planner.first_eq
+#print axioms CSE.Planner.execute_contract
+#print axioms CSE.Planner.folded
+#print axioms CSE.Planner.spec_plans
+#print axioms CSE.Planner.Demo.example4
+#print axioms CSE.Planner.Demo.duplicate
+#print axioms CSE.Planner.Demo.replay
 #print axioms CSE.PlanSearch.sound
 #print axioms CSE.PlanSearch.complete
 #print axioms CSE.PlanSearch.abort_iff
