@@ -82,6 +82,40 @@ The spatial deferral proof and Fig. 18 generator examples adapt the [PR9Check co
 
 The treatment of §6 is an independent model for the article’s mathematics. The full µSail frontend, Iris machinery, optimized solver, ISA functions beyond the displayed store example, and empirical timings and path counts are implementation or evaluation material. This package makes no equivalence claim about the entire artifact.
 
+## Coverage against the v3 artifact
+
+Counting internal function bodies excludes foreign operations and ghost lemmas.
+The six linked-list bodies and SumMaxLen have Lean verification proofs in the
+models above. This gives seven counterparts among 64 internal functions,
+60 with contracts, and 57 with proofs in v3. The last two counts differ
+because `test/Example.v` has five contracted functions but proves only
+`length` and `cmp` (lines 413–418 and 471–476). A body proof does not establish
+equivalence of the two implementations.
+
+For §6.2, Table 1, none of the 55 computational verifications has been
+reproduced by computation here. The arithmetic proof for SumMaxLen and the
+list proofs count towards body verification only. The negative result
+`defer_pending` concerns deferral. It says nothing about success with a
+different solver. The §3.7 automation is partial. In particular, `Term.app`
+can hide constructor and variable structure inside a Lean function, so the
+general solver lacks the inspectable syntax used by v3.
+
+For §6.3, none of the 48 MinimalCaps bodies has a full counterpart.
+The partial `exec_sd` model above inlines the cursor operation. A separate
+obstacle for `exec` and hence `loop` is resource reuse. In
+`case_study/MinimalCaps/Contracts.v:118–127`, `safe` is duplicable.
+Consuming it leaves it available (`theories/Syntax/Chunks.v:54–60`).
+In `Machine.v:678–691`, the PC safety fact used by `read_mem` is needed
+again by `exec_instr`. The read returns safety of the loaded word.
+Lean’s `picks` and `takeChunk` remove the selected occurrence, so that
+second use cannot rely on a single initial copy under these contracts.
+
+Finally, v3 requires a foreign step for every input. The result may be a
+failure string or a value (`theories/Syntax/FunDef.v:48–57`, `ForeignCall`
+and `ForeignProgress`). The return guarantee for Lemma 6.1 above
+does not require foreign operations to make progress. An operation with no
+possible steps satisfies the condition on its steps vacuously.
+
 ## Checks
 
 Use the pinned Lean 4.36.0 toolchain and PaperLib revision in this directory.
