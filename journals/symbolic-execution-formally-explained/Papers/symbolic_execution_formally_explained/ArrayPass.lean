@@ -16,6 +16,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 public import Papers.symbolic_execution_formally_explained.Forward
+public import Papers.symbolic_execution_formally_explained.Distribution
 public import Papers.symbolic_execution_formally_explained.FieldAllocation
 
 /-! # The explicit §4.1 field-array pass, p. 634
@@ -101,16 +102,135 @@ actual two-action output of the source creation rule. -/
     process decl t rest
   | .alloc x c :: rest => process decl (initArrays x (decl c) (bindName s x)) rest
 
-/-- Remove fresh names from the accumulated condition, failing outside the
-domain of p. 630. Neither policy silently normalizes strict conditionals. -/
-@[expose] def erase (m : Policy) (p : Term) : List Nat → Option Term
+/-- Map a continuation over a tree of conditional alternatives. Only equality
+operands use this traversal. A read stays outside its conditional receiver. -/
+@[expose] def alternatives (k : Term → Term) : Term → Term
+  | .ite b t f => .ite b (alternatives k t) (alternatives k f)
+  | t => k t
+
+private theorem alternatives_eval (s : State) (k : Term → Term)
+    (law : ∀ b t f, (k (.ite b t f)).eval s = select (b.eval s) ((k t).eval s) ((k f).eval s))
+    (a : Term) : (alternatives k a).eval s = (k a).eval s := by
+  induction a with
+  | ite b t f _ left right =>
+    rw [alternatives, Term.eval, left, right, law]
+  | _ => rfl
+
+private theorem alternatives_free {x : Nat} (k : Term → Term)
+    (law : ∀ a, x ∉ a.names → x ∉ (k a).names) (a : Term) (fresh : x ∉ a.names) :
+    x ∉ (alternatives k a).names := by
+  induction a with
+  | ite b t f _ left right =>
+    simp only [Term.names, List.mem_append, not_or] at fresh
+    simp only [alternatives, Term.names, List.mem_append, not_or]
+    exact ⟨⟨fresh.1.1, left fresh.1.2⟩, right fresh.2⟩
+  | _ => exact law _ fresh
+
+/-- The p. 630 equality rules form all pairs of branches, retaining the
+order of operands. Both operands can have multiple nested conditionals. -/
+@[expose] def pairs (a b : Term) : Term :=
+  alternatives (fun u => alternatives (Term.eq u) b) a
+
+private theorem pairs_eval (s : State) (a b : Term) :
+    (pairs a b).eval s = (Term.eq a b).eval s := by
+  have rhs (u : Term) : (alternatives (Term.eq u) b).eval s = (Term.eq u b).eval s :=
+    alternatives_eval s (.eq u) (fun g t f => eq_ite_right s g t f u) b
+  refine Eq.trans (alternatives_eval s (fun u => alternatives (Term.eq u) b) ?_ a) (rhs a)
+  intro g t f
+  rw [rhs, rhs, rhs]
+  exact eq_ite_left s g t f b
+
+/-- Normalize equalities in the entire condition, including guards and
+primitive arguments. No field access is distributed (strict_distribution). -/
+@[expose] def normalizeEq : Term → Term
+  | .read a f => .read (normalizeEq a) f
+  | .neg a => .neg (normalizeEq a)
+  | .conj a b => .conj (normalizeEq a) (normalizeEq b)
+  | .ite g a b => .ite (normalizeEq g) (normalizeEq a) (normalizeEq b)
+  | .app op args => .app op (fun i => normalizeEq (args i))
+  | .eq a b => pairs (normalizeEq a) (normalizeEq b)
+  | t => t
+
+/-- Rewriting preserves the whole partial result, including a failed operand. -/
+theorem normalizeEq_eval (s : State) (t : Term) : (normalizeEq t).eval s = t.eval s := by
+  induction t with
+  | eq a b left right =>
+    rw [normalizeEq, pairs_eval, Term.eval, left, right]
+    rfl
+  | app op args ih => exact congrArg op.apply (funext ih)
+  | _ => simp_all only [normalizeEq, Term.eval]
+
+private theorem normalizeEq_free {x : Nat} (t : Term) (fresh : x ∉ t.names) :
+    x ∉ (normalizeEq t).names := by
+  induction t with
+  | eq a b left right =>
+    simp only [Term.names, List.mem_append, not_or] at fresh
+    rw [normalizeEq, pairs]
+    refine alternatives_free _ ?_ _ (left fresh.1)
+    intro u hu
+    refine alternatives_free _ ?_ _ (right fresh.2)
+    intro v hv
+    exact fun h => Or.elim (List.mem_append.mp h) hu hv
+  | app op args ih =>
+    simp only [normalizeEq, Term.names, List.mem_flatten, List.mem_ofFn,
+      not_exists, not_and] at fresh ⊢
+    intro xs h
+    obtain ⟨i, rfl⟩ := h
+    exact ih i (fresh _ ⟨i, rfl⟩)
+  | _ => simp_all [normalizeEq, Term.names]
+
+/-- Preserve every successful raw substitution. Retry only a domain failure. -/
+@[expose] def prepare (retry : Bool) (m : Policy) (x : Nat) (p : Term) : Term :=
+  if retry && (substituteNew m x p).isNone then normalizeEq p else p
+
+/-- Choosing a preparation strategy never changes the old-state evaluation. -/
+theorem prepare_eval (retry : Bool) (m : Policy) (x : Nat) (p : Term) (s : State) :
+    (prepare retry m x p).eval s = p.eval s := by
+  unfold prepare
+  split
+  · exact normalizeEq_eval s p
+  · rfl
+
+private theorem prepare_free {y : Nat} (retry : Bool) (m : Policy) (x : Nat) (p : Term)
+    (fresh : y ∉ p.names) : y ∉ (prepare retry m x p).names := by
+  unfold prepare
+  split
+  · exact normalizeEq_free p fresh
+  · exact fresh
+
+/-- Strategy shared by raw and recovering elimination, newest allocation first. -/
+@[expose] def eraseWith (retry : Bool) (m : Policy) (p : Term) : List Nat → Option Term
   | [] => some p
-  | x :: xs => (substituteNew m x p).bind fun q => erase m q xs
+  | x :: xs =>
+    (substituteNew m x (prepare retry m x p)).bind fun q => eraseWith retry m q xs
+
+/-- Raw p. 630 substitution, without the preliminary equality rewrites. -/
+abbrev erase := eraseWith false
 
 /-- One traversal of the emitted actions, followed by residual substitution. -/
 @[expose] def run (m : Policy) (decl : Nat → List Nat) (ρ : List Action) : Option Term :=
   let s := process decl start ρ
   erase m s.pc s.temps
+
+/-- Run the same §4.1 traversal with equality recovery at each allocation. -/
+@[expose] def recover (m : Policy) (decl : Nat → List Nat) (ρ : List Action) : Option Term :=
+  let s := process decl start ρ
+  eraseWith true m s.pc s.temps
+
+/-- Every result of the original pass is returned unchanged, for either policy. -/
+theorem recover_extends {m : Policy} {decl : Nat → List Nat} {ρ : List Action} {r : Term}
+    (ok : run m decl ρ = some r) : recover m decl ρ = some r := by
+  have aux (xs : List Nat) (p : Term) (h : erase m p xs = some r) :
+      eraseWith true m p xs = some r := by
+    induction xs generalizing p with
+    | nil => exact h
+    | cons x xs ih =>
+      change (substituteNew m x p).bind _ = some r at h
+      obtain ⟨q, sub, tail⟩ := Option.bind_eq_some_iff.mp h
+      have same : prepare true m x p = p := by simp [prepare, sub]
+      rw [eraseWith, same, sub]
+      exact ih q tail
+  exact aux (process decl start ρ).temps _ ok
 
 private theorem call_chunk (decl : Nat → List Nat) (ys : List Nat) (args : List Term)
     (s : Env) (tail : List Action) :
@@ -221,21 +341,21 @@ theorem fresh_read_eq (decl : Nat → List Nat) (x c y f g : Nat) (hg : g ∈ de
       .var x := by simp [process, create, initArrays, assign, bindName]
   rw [hx]
 
-private theorem erased (m : Policy) (xs : List Nat) (p r : Term)
-    (h : erase m p xs = some r) (x : Nat) (mem : x ∈ xs ∨ x ∉ p.names) : x ∉ r.names := by
+private theorem erased (retry : Bool) (m : Policy) (xs : List Nat) (p r : Term)
+    (h : eraseWith retry m p xs = some r) (x : Nat) (mem : x ∈ xs ∨ x ∉ p.names) : x ∉ r.names := by
   induction xs generalizing p with
   | nil =>
     cases h
     exact mem.resolve_left (by simp)
   | cons y ys ih =>
-    rw [erase, Option.bind_eq_some_iff] at h
+    rw [eraseWith, Option.bind_eq_some_iff] at h
     obtain ⟨q, sub, ok⟩ := h
     apply ih q ok
     rcases mem with head | old
     · rcases List.mem_cons.mp head with same | tail
       · exact .inr (Forward.new_free (substituteNew_iff.mp sub) (.inl same))
       · exact .inl tail
-    · exact .inr (Forward.new_free (substituteNew_iff.mp sub) (.inr old))
+    · exact .inr (Forward.new_free (substituteNew_iff.mp sub) (.inr (prepare_free retry m y p old)))
 
 private theorem temps_assign (s : Env) (h : Location) (e : Term) :
     (assign s h e).temps = s.temps := by cases h <;> rfl
@@ -253,7 +373,13 @@ private theorem tracks (decl : Nat → List Nat) (s : Env) (ρ : List Action) (x
 of intervening writes. Failed eliminations remain explicit. -/
 theorem eliminated (m : Policy) (decl : Nat → List Nat) (ρ : List Action) (r : Term)
     (h : run m decl ρ = some r) (x c : Nat) (mem : Action.alloc x c ∈ ρ) : x ∉ r.names :=
-  erased m (process decl start ρ).temps _ r h x
+  erased false m (process decl start ρ).temps _ r h x
+    (.inl ((tracks decl start ρ x).mpr (.inr ⟨c, mem⟩)))
+
+/-- Equality recovery cannot reintroduce any eliminated variable. -/
+theorem recover_eliminated (m : Policy) (decl : Nat → List Nat) (ρ : List Action) (r : Term)
+    (h : recover m decl ρ = some r) (x c : Nat) (mem : Action.alloc x c ∈ ρ) : x ∉ r.names :=
+  erased true m (process decl start ρ).temps _ r h x
     (.inl ((tracks decl start ρ x).mpr (.inr ⟨c, mem⟩)))
 
 /-- A class with field 0 holds a reference to a new object of class 1 with
@@ -286,7 +412,7 @@ theorem separation (m : Policy) :
     refine ⟨.conj g (.neg (m.different .nil)), ?_, ?_⟩
     · change ((substituteNew m 4 (.conj g (.neg (.eq (.var 4) .nil)))).bind
         fun q => erase m q []) = _
-      rw [substituteNew_iff.mpr proof, Option.bind_some, erase]
+      rw [substituteNew_iff.mpr proof, Option.bind_some, erase, eraseWith]
     · cases m <;> simp [g, Policy.different, Holds, Term.eval, FieldAllocation.start,
         Value.asBool]
   · rw [Forward.exact_path, calculate_none]
@@ -319,7 +445,7 @@ theorem printed_fault :
     have sub : NewSub m 4 a b := .ite (.left v) .nil (.read 0 v)
     change ((substituteNew m 4 (.conj g (.neg (.eq (.var 4) a)))).bind
       fun q => erase m q []) = _
-    rw [substituteNew_iff.mpr (.conj old (.neg (.left sub))), Option.bind_some, erase]
+    rw [substituteNew_iff.mpr (.conj old (.neg (.left sub))), Option.bind_some, erase, eraseWith]
   exact ⟨empty_consistent, OneClass.fault_typed, fault_blocked,
     ⟨result .printed, computes _, rfl⟩, ⟨result .checked, computes _, rfl⟩⟩
 

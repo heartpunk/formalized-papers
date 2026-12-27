@@ -16,6 +16,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 public import Papers.symbolic_execution_formally_explained.ArrayPass
+public import Papers.symbolic_execution_formally_explained.ReceiverCheck
 
 /-! # Execution of the explicit field-array algorithm (§4.1, p. 634)
 
@@ -188,15 +189,16 @@ private theorem copied (ct : Consistent t) (unused : o ∉ t.live) (fr : x ∉ h
     simp [cell, State.setField, State.alloc, ne]
 
 private def Bases (s b : State) (xs : List Nat) : Prop :=
-  Consistent b ∧ ∀ p r, erase .checked p xs = some r → r.eval s = p.eval b
+  Consistent b ∧ ∀ retry p r, eraseWith retry .checked p xs = some r → r.eval s = p.eval b
 
 private theorem Bases.alloc {s : State} {xs : List Nat} (base : Bases s b xs)
     (ho : o ∉ b.live) : Bases s (b.alloc x o) (x :: xs) := by
   refine ⟨alloc_consistent base.1 _ _, ?_⟩
-  intro p r er
-  rw [erase, Option.bind_eq_some_iff] at er
+  intro retry p r er
+  rw [eraseWith, Option.bind_eq_some_iff] at er
   obtain ⟨q, sub, ok⟩ := er
-  exact (base.2 q r ok).trans (eval_new base.1 ho (substituteNew_iff.mp sub) (.inr rfl))
+  exact (base.2 retry q r ok).trans
+    ((eval_new base.1 ho (substituteNew_iff.mp sub) (.inr rfl)).trans (prepare_eval ..))
 
 private def Compatible (b t : State) (ρ : List Action) (e : Env) : Prop :=
   ∀ B, Agrees b B (ρ.flatMap Action.names) → Holds B e.pc ∧ Models b B t e
@@ -218,7 +220,7 @@ variable {s : State} {ρ : List Action}
 
 private theorem initial (hs : Consistent s) : Sim s [] start := by
   intro tail d sort run
-  refine ⟨s, ⟨hs, fun _ _ eq => by cases eq; rfl⟩, .inr ⟨s, ?_, trivial, sort, run, id⟩⟩
+  refine ⟨s, ⟨hs, fun _ _ _ eq => by cases eq; rfl⟩, .inr ⟨s, ?_, trivial, sort, run, id⟩⟩
   intro B ok
   refine ⟨rfl, hs, rfl, fun _ h => congrArg some h, ?_⟩
   intro f j
@@ -421,12 +423,12 @@ private theorem simulation {D : Nat → Option Method} {code : Code} {q : Code �
       rw [resume pre, process, process]
       exact ih.test _
 
-/-- For any reachable program prefix and any field declaration lists, a returned
-checked condition characterizes concrete execution, including potential faults.
-Receiver sorting justifies the use of the definedness test on each assignment. -/
-theorem checked {D : Nat → Option Method} {code rest : Code} {decl : Nat → List Nat}
+private theorem checkedWith (retry : Bool) {D : Nat → Option Method} {code rest : Code}
+    {decl : Nat → List Nat}
     {p : Term} (gen : Star (Generate D) (code, []) (rest, ρ)) (hs : Consistent s)
-    (sort : Sorted s ρ) (ok : run .checked decl ρ = some p) :
+    (sort : Sorted s ρ)
+    (ok : eraseWith retry .checked (process decl start ρ).pc
+      (process decl start ρ).temps = some p) :
     (∃ u, Star Step (s, ρ) (u, [])) ↔ Holds s p := by
   have sim : Sim s ρ (process decl start ρ) := simulation hs gen decl
   rw [← finishes_iff]
@@ -435,15 +437,31 @@ theorem checked {D : Nat → Option Method} {code rest : Code} {decl : Nat → L
     obtain ⟨b, base, dead | ⟨t, good, _⟩⟩ := sim [] true (by simpa) (by simpa)
     · cases dead.1
     · unfold Holds
-      rw [base.2 _ _ ok]
+      rw [base.2 retry _ _ ok]
       exact (good b ⟨fun _ _ => rfl, fun _ _ _ => rfl⟩).1
   · intro hold
     obtain ⟨b, base, result⟩ := sim [] false (by simpa) nofun
     unfold Holds at hold
-    rw [base.2 _ _ ok] at hold
+    rw [base.2 retry _ _ ok] at hold
     rcases result with dead | ⟨t, _, _, _, _, back⟩
     · exact (dead.2 b ⟨fun _ _ => rfl, fun _ _ _ => rfl⟩ hold).elim
     · simpa using back (.done _)
+
+/-- For any reachable program prefix and any field declaration lists, a returned
+checked condition characterizes concrete execution, including potential faults.
+Receiver sorting justifies the use of the definedness test on each assignment. -/
+theorem checked {D : Nat → Option Method} {code rest : Code} {decl : Nat → List Nat}
+    {p : Term} (gen : Star (Generate D) (code, []) (rest, ρ)) (hs : Consistent s)
+    (sort : Sorted s ρ) (ok : run .checked decl ρ = some p) :
+    (∃ u, Star Step (s, ρ) (u, [])) ↔ Holds s p :=
+  checkedWith false gen hs sort ok
+
+/-- The recovered checked condition is exact under the same hypotheses as the raw one. -/
+theorem recover_checked {D : Nat → Option Method} {code rest : Code} {decl : Nat → List Nat}
+    {p : Term} (gen : Star (Generate D) (code, []) (rest, ρ)) (hs : Consistent s)
+    (sort : Sorted s ρ) (ok : recover .checked decl ρ = some p) :
+    (∃ u, Star Step (s, ρ) (u, [])) ↔ Holds s p :=
+  checkedWith true gen hs sort ok
 
 /-- Two distinct variables denote the same receiver. The array pass retains the
 new name in the true branch of an equality conditional when reading via the alias.
@@ -479,5 +497,84 @@ theorem alias_failure (m : Policy) :
     | some q =>
       have normal := (substituteNew_iff.mp h).normal
       simp [p, r, a, Normal] at normal
+
+/-- Supply the receiver check of §4 when a caller has static reference marks. -/
+theorem recover_typed {D : Nat → Option Method} {code rest : Code} {decl : Nat → List Nat}
+    {p : Term} (vars refs : Nat → Bool)
+    (gen : Star (Generate D) (code, []) (rest, ρ)) (hs : Consistent s)
+    (fit : ReceiverCheck.Fits vars refs s) (typed : ρ.all (ReceiverCheck.accepts vars refs) = true)
+    (ok : recover .checked decl ρ = some p) :
+    (∃ u, Star Step (s, ρ) (u, [])) ↔ Holds s p :=
+  recover_checked gen hs (ReceiverCheck.sorted vars refs hs fit typed) ok
+
+private theorem noSub {p : Term} (m : Policy) (h : ¬ Normal 4 p) :
+    substituteNew m 4 p = none := by
+  cases e : substituteNew m 4 p with
+  | none => rfl
+  | some r => exact (h (substituteNew_iff.mp e).normal).elim
+
+private theorem single (m : Policy) (p : Term) (bad : ¬ Normal 4 p)
+    (ok : Normal 4 (normalizeEq p)) (holds : Holds (FieldAllocation.start.alloc 4 (0, 1)) p) :
+    ∃ r, eraseWith true m p [4] = some r ∧ Holds FieldAllocation.start r := by
+  obtain ⟨r, sub⟩ := (normal_iff m 4 _).mp ok
+  refine ⟨r, ?_, ?_⟩
+  · rw [eraseWith, prepare, noSub m bad]
+    change (substituteNew m 4 (normalizeEq p)).bind _ = some r
+    rw [substituteNew_iff.mpr sub]
+    rfl
+  · have valid := (normalizeEq_eval (FieldAllocation.start.alloc 4 (0, 1)) p).trans holds
+    exact (eval_new FieldAllocation.consistent (o := (0, 1)) (by decide) sub
+      (.inl (by rw [valid]; simp))).trans valid
+
+/-- Recovery strictly extends the domain of the full array pass. Use both
+orientations of the alias test, with the same store as alias_failure. -/
+theorem recovered_alias (m : Policy) :
+    let a := Term.read (.var 2) 0
+    let test := fun b => FieldAllocation.trace (.neg b)
+    run m fields (test (.eq a .nil)) = none ∧
+      (∃ r, recover m fields (test (.eq a .nil)) = some r ∧ Holds FieldAllocation.start r) ∧
+      (∃ r, recover m fields (test (.eq .nil a)) = some r ∧ Holds FieldAllocation.start r) := by
+  refine ⟨(alias_failure m).2.2.2.2.2, ?_, ?_⟩
+  all_goals
+    apply single m (process fields start _).pc
+    · simp [Normal, process, create, bindName, assign, translate, initArrays,
+        Location.term, Term.delta, read, same, FieldAllocation.trace]
+    · simp [Normal, process, create, bindName, assign, translate, initArrays,
+        Location.term, Term.delta, read, same, FieldAllocation.trace,
+        normalizeEq, pairs, alternatives]
+    · simp [Holds, process, create, bindName, assign, translate, initArrays,
+        Location.term, Term.delta, read, same, FieldAllocation.trace, FieldAllocation.start,
+        Term.eval, State.alloc, State.read, select, Value.asBool]
+
+/-- Follow the alias once more. Even when field 0 is declared and initialized
+on the fresh object, equality recovery cannot move a read through a conditional.
+The source branch is generated, sorted and executable. -/
+theorem receiver_gap (m : Policy) :
+    let b := Term.eq (.read (.read (.var 2) 0) 0) .nil
+    let ρ := FieldAllocation.trace b
+    let code := Code.create (.field (.var 3) 0) 0 (.branch b .done .done .done)
+    Star (Generate (fun _ => none)) (code, []) (.done, ρ) ∧
+      Sorted FieldAllocation.start ρ ∧ Finishes FieldAllocation.start ρ ∧
+      recover m fields ρ = none := by
+  intro b ρ code
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · refine .tail (.tail (.refl _) (.create (x := 4) ?_)) .yes
+    simp [reserved, Code.names, Location.term, b, Term.names]
+  · exact OneClass.sorted FieldAllocation.consistent
+      ⟨fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h)⟩
+      (FieldAllocation.typed (.eq (.read (.read (.var _))) .nil))
+  · refine .cons (.alloc 4 0 1 (by decide))
+      (.cons (.assign (.field (o := (0, 0)) rfl rfl)) (.cons (.test ?_) (.done _)))
+    simp [Holds, b, Term.eval, State.alloc, State.setField, State.read, FieldAllocation.start]
+  · let p := (process fields start ρ).pc
+    change eraseWith true m p [4] = none
+    have bad : ¬ Normal 4 p ∧ ¬ Normal 4 (normalizeEq p) := by
+      simp [p, b, ρ, Normal, process, create, bindName, assign, translate, initArrays,
+        Location.term, Term.delta, read, same, FieldAllocation.trace,
+        normalizeEq, pairs, alternatives]
+    rw [eraseWith, prepare, noSub m bad.1]
+    change (substituteNew m 4 (normalizeEq p)).bind _ = none
+    rw [noSub m bad.2]
+    rfl
 
 end Papers.symbolic_execution_formally_explained.Heap.ArrayPass

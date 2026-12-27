@@ -16,6 +16,13 @@ open Papers.symbolic_execution_formally_explained
 #print axioms Heap.Forward.call_order
 #print axioms Heap.Forward.generated_prefix
 #print axioms Heap.ArrayPass.checked
+#print axioms Heap.ArrayPass.normalizeEq_eval
+#print axioms Heap.ArrayPass.recover_extends
+#print axioms Heap.ArrayPass.recover_eliminated
+#print axioms Heap.ArrayPass.recover_checked
+#print axioms Heap.ArrayPass.recover_typed
+#print axioms Heap.ArrayPass.recovered_alias
+#print axioms Heap.ArrayPass.receiver_gap
 #print axioms Heap.ArrayPass.alias_failure
 #print axioms Heap.ArrayPass.resume
 #print axioms Heap.ArrayPass.create_read
