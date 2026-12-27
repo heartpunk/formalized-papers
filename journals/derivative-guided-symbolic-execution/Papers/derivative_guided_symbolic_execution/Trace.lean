@@ -225,6 +225,46 @@ theorem universal (σ : W) :
 
 end DistToDead
 
+/-- A separate reading of the p. 23 minimum. Require a concrete realization
+both for the witness and for every competing path. The residual must still
+be empty for every realization, as in Definition 5.5. -/
+@[expose] def ReachableDistToDead (r : RE W E) (n : Nat) : Prop :=
+  (∃ p, Reachable (fun _ => True) p ∧ Derivative p r .zero ∧ p.length = n) ∧
+    ∀ q, Reachable (fun _ => True) q → Derivative q r .zero → n ≤ q.length
+
+namespace ReachableDistToDead
+
+/-- For a universal language the restricted minimum does not exist. -/
+theorem universal (n : Nat) : ¬ ReachableDistToDead (RE.zero.neg : RE W E) n := by
+  rintro ⟨⟨p, ⟨σ, w, _, h⟩, d, _⟩, _⟩
+  exact (DistToDead.universal σ).2 p ⟨σ, w, trivial, h⟩ d
+
+/-- A language accepting precisely one event can be completed after zero
+or one events. Two events kill it. This exceeds the printed upper bound. -/
+theorem two (σ : W) (e : E) : ReachableDistToDead (RE.anyEvent : RE W E) 2 := by
+  let p : Path W E := [fun _ _ => True, fun _ _ => True]
+  refine ⟨⟨p, ⟨σ, [e, e], trivial, trivial, trivial, rfl⟩, ?_, rfl⟩, ?_⟩
+  · intro τ w h u
+    cases w with
+    | nil => cases h
+    | cons x xs =>
+      cases xs with
+      | nil => exact h.2.elim
+      | cons =>
+        refine ⟨False.elim, ?_⟩
+        rintro ⟨_, eq, _⟩
+        cases eq
+  · rintro q ⟨τ, w, _, h⟩ d
+    rw [h.length]
+    cases w with
+    | nil => exact False.elim ((d τ [] h [e]).mpr ⟨e, rfl, trivial⟩)
+    | cons x xs =>
+      cases xs with
+      | nil => exact False.elim ((d τ [x] h []).mpr ⟨x, rfl, trivial⟩)
+      | cons => exact Nat.succ_le_succ (Nat.succ_le_succ (Nat.zero_le _))
+
+end ReachableDistToDead
+
 /-- Corollary 5.8 as printed fails for the legal event ⊥. Both inclusions hold. -/
 theorem empty_prefix :
     ∃ (p : Path Unit Unit) (r t : RE Unit Unit),

@@ -265,9 +265,10 @@ theorem detect_iff (bound : Int) (fuel a b hd target : Nat) (p : List Call) :
       exact fault
 
 /-- A valuation computed solely from the two ghosts and the target.
-When a is null the second node cannot be a. -/
+Reserve a fresh head above both ghosts. For a null predecessor,
+reserve a separate non-null middle node above the successor. -/
 @[expose] def choose (a b target : Nat) : Inputs :=
-  ⟨a, b, a + 1, if a = 0 then 2 else a, b, target, target + 1, target⟩
+  ⟨a, b, a + b + 2, if a = 0 then b + 1 else a, b, target, target + 1, target⟩
 
 /-- Synthesize a head and concrete input history, then execute the actual
 recursive call to validate the counterexample before returning it. -/
@@ -282,17 +283,8 @@ private theorem chosen {bound : Int} {a b : Nat} (target : Nat) (ne : b ≠ 0)
     Eligible s ∧ Bounded.search bound s = some (construct s) := by
   let s := choose a b target
   have valid : Eligible s := by
-    refine ⟨ne, ⟨Nat.succ_ne_zero _, Nat.succ_ne_self _, ?_, rfl⟩,
-      Nat.succ_ne_self _, rfl, ?_⟩
-    · change (if a = 0 then 2 else a) ≠ 0
-      split
-      · decide
-      · assumption
-    · change a + 1 ≠ if a = 0 then 2 else a
-      split
-      · subst a
-        decide
-      · exact Nat.succ_ne_self _
+    refine ⟨ne, ⟨?_, Nat.succ_ne_self _, ?_, rfl⟩, ?_, rfl, ?_⟩
+    all_goals simp only [s, choose] <;> (try split) <;> omega
   have len : (if s.n₁ = s.a then (4 : Int) else 5) ≤ bound := by
     by_cases h : a = 0 <;> simpa [s, choose, h] using hi
   exact ⟨valid, (threshold bound s).mpr ⟨valid, len⟩⟩
@@ -358,6 +350,38 @@ theorem sound {bound : Int} {fuel a b target hd : Nat} {p : List Call}
     assumption
   · cases h
 
+/-- The ghost link is present even for inputs the solver did not construct.
+With equal ghosts this is a self-link. With a null predecessor it is a
+write at address zero. Neither case can simply be excluded by the checker. -/
+theorem required_link {a b hd target : Nat} {p : List Call}
+    (h : pre.lang (args a b hd target) p) : lookup .pointer a p = some b :=
+  (lookup_iff ..).mpr ((seen_iff .pointer Inputs.a Inputs.b (args a b hd target) p).mpr h)
+
+/-- Inspect the actual pointer cells of every successful solver result.
+For distinct ghosts the segment has three distinct non-null nodes and
+there is no further pointer write at the last node. Missing is not null. -/
+theorem fresh_segment {bound : Int} {fuel a b target hd : Nat} {p : List Call}
+    (different : a ≠ b) (h : solve bound fuel a b target = some (hd, p)) :
+    ∃ mid, hd ≠ 0 ∧ mid ≠ 0 ∧ b ≠ 0 ∧ hd ≠ mid ∧ hd ≠ b ∧ mid ≠ b ∧
+      lookup .pointer hd p = some mid ∧ lookup .pointer mid p = some b ∧
+      lookup .pointer b p = none := by
+  have nz := ((detect_iff ..).mp (sound h)).1
+  dsimp only [solve] at h
+  split at h
+  · cases h
+    refine ⟨(choose a b target).n₁, ?_⟩
+    have high : a + b + 2 ≠ b :=
+      Nat.ne_of_gt (Nat.lt_succ_of_le (Nat.le_succ_of_le (Nat.le_add_left b a)))
+    by_cases ha : a = 0
+    · subst a
+      have top : b + 2 ≠ b := Nat.ne_of_gt (Nat.lt_succ_of_le (Nat.le_succ _))
+      simp [construct, choose, four, lookup, update, nz, Ne.symm nz, top,
+        -Nat.add_eq_left, -Nat.right_eq_add]
+    · have other : a + b + 2 ≠ a :=
+        Nat.ne_of_gt (Nat.lt_succ_of_le (Nat.le_succ_of_le (Nat.le_add_right a b)))
+      simp [construct, choose, four, lookup, update, ha, nz, different, other, high]
+  · cases h
+
 /-- Every reported violation has a direct witness on the same prehistory
 and with the same ghosts and target. The initial head may change. -/
 theorem direct {bound : Int} {fuel a b hd target : Nat} {p : List Call}
@@ -371,9 +395,9 @@ theorem direct {bound : Int} {fuel a b hd target : Nat} {p : List Call}
 restriction and a recursive call that must traverse two links. -/
 theorem examples :
     solve 3 1 1 2 4 = none ∧
-    solve 4 1 1 2 4 = some (2, [.put 1 2, .store 2 5, .put 2 1, .store 1 4]) ∧
+    solve 4 1 1 2 4 = some (5, [.put 1 2, .store 5 5, .put 5 1, .store 1 4]) ∧
     solve 4 1 0 2 4 = none ∧
-    solve 5 1 0 2 4 = some (1, [.put 0 2, .store 1 5, .put 1 2, .store 2 4, .put 2 2]) ∧
+    solve 5 1 0 2 4 = some (4, [.put 0 2, .store 4 5, .put 4 3, .store 3 4, .put 3 2]) ∧
     let p : List Call := [.put 1 2, .store 3 5, .put 3 4, .store 4 5, .put 4 1, .store 1 4]
     execute p 3 4 1 = .exhausted ∧ detect 6 2 1 2 3 4 p = true ∧
     execute p 7 4 2 = .missing ∧ execute p 0 4 0 = .done 0 [] ∧

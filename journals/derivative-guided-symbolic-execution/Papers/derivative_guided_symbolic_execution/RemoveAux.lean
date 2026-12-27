@@ -305,10 +305,10 @@ theorem distinguishes {bound : Int} {fuel a b hd target : Nat} {p : List Call}
 
 /-- Replay the short history on the method that the experiment actually calls. -/
 theorem example_run :
-    let p : List Call := [.put 1 2, .store 2 5, .put 2 1, .store 1 4]
-    let w : List Call := [.next 2 1, .read 1 4, .next 1 2, .put 2 2]
-    run p 2 4 1 = .done () w ∧ detect 4 1 1 2 2 4 p = true ∧
-    SFA.accepts holds (args 1 2 2 4) afterCall (p ++ w) = true := by
+    let p : List Call := [.put 1 2, .store 5 5, .put 5 1, .store 1 4]
+    let w : List Call := [.next 5 1, .read 1 4, .next 1 2, .put 5 2]
+    run p 5 4 1 = .done () w ∧ detect 4 1 1 2 5 4 p = true ∧
+    SFA.accepts holds (args 1 2 5 4) afterCall (p ++ w) = true := by
   dsimp only
   refine ⟨rfl, (outer ..).mpr ?_, movable _ _ _ 1 ?_ rfl⟩
   · exact Remove.sound Remove.examples.2.1

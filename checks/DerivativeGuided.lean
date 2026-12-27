@@ -124,6 +124,10 @@ open Papers.derivative_guided_symbolic_execution
 #print axioms DistToDead.zero_iff
 #print axioms DistToDead.one_iff
 #print axioms DistToDead.universal
+#print axioms ReachableDistToDead.universal
+#print axioms ReachableDistToDead.two
+#print axioms Linked.Remove.required_link
+#print axioms Linked.Remove.fresh_segment
 #print axioms Linked.RemoveAux.selected
 #print axioms Linked.RemoveAux.before_iff
 #print axioms Linked.RemoveAux.tail_iff
@@ -141,6 +145,8 @@ run_cmd do
   for name in [``Bounded.mem_iff, ``Linked.Bounded.search, ``Linked.Bounded.shortest,
       ``Linked.Bounded.threshold, ``Linked.Bounded.cutoff, ``Linked.Bounded.run,
       ``SFA.configs_iff, ``Program.listed, ``Program.legal, ``Linked.Harness.replay,
+      ``ReachableDistToDead.universal, ``ReachableDistToDead.two,
+      ``Linked.Remove.required_link, ``Linked.Remove.fresh_segment,
       ``Linked.Remove.minimum, ``Linked.Remove.complete, ``Linked.Remove.sound,
       ``Linked.RemoveAux.minimum, ``Linked.RemoveAux.complete, ``Linked.RemoveAux.movable,
       ``Linked.RemoveAux.distinguishes, ``Linked.RemoveAux.example_run] do
