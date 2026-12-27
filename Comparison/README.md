@@ -57,6 +57,16 @@ port, and the original `absProgram` by `abs_enabled` and `abs_lower`.
 The old syntactic non-image results still hold. The translation preserves
 observations and need not reconstruct the source syntax or raw branches.
 
+Each entry in [Observed](Paths.lean) records a post-store, even when the
+step leaves it unchanged. This preserves step counts but forgets actions.
+For example, two consecutive skips and a true test with a skip in each arm
+both record the initial store twice and halt. Their lowered code differs.
+Conversely, Skip and the literal assignment `x₀ := x₀` share one lowering.
+
+An endpoint counts as running only if it can step. A stuck nonterminal
+has neither status, so no observation ends there. The separate FAC heap
+fault example lies outside the shared language.
+
 ### Proof map
 
 1. `evalI`, `evalF`, `guardI` and `guardF` prove preservation for the two
