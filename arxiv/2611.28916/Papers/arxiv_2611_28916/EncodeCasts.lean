@@ -81,7 +81,8 @@ theorem project_list {D : Decl} {t : Ty} {vs : List V} {v : V} :
   · rintro ⟨hv, h⟩
     cases hv
     cases h with
-    | listArgs ht hv => exact ⟨rfl, ht, fun _ _ => project_ok (Args.replicate.mp hv _ (List.getElem_mem _))⟩
+    | listArgs ht hv =>
+      exact ⟨rfl, ht, fun _ _ => project_ok (Args.replicate.mp hv _ (List.getElem_mem _))⟩
   · rintro ⟨rfl, ht, hv⟩
     refine ⟨rfl, .list ht ?_⟩
     intro w hw
