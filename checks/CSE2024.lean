@@ -21,6 +21,8 @@ open Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_r
 #print axioms CSE.StoreFrame.gap
 #print axioms CSE.StoreFrame.ox
 #print axioms CSE.StoreFrame.ux
+#print axioms CSE.StoreFrame.Covered.safe
+#print axioms CSE.StoreFrame.ux_of_covered
 #print axioms CSE.Mixed.ox_iff
 #print axioms CSE.Mixed.ux_iff
 #print axioms CSE.Mixed.call_ox
@@ -38,6 +40,10 @@ open Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_r
 #print axioms CSE.Planner.spec_plans
 #print axioms CSE.Planner.Demo.example4
 #print axioms CSE.Planner.Demo.duplicate
+#print axioms CSE.Planner.firstFresh_valid
+#print axioms CSE.Planner.firstFresh_of_compile
+#print axioms CSE.Planner.firstFresh_none
+#print axioms CSE.Planner.Demo.retry_cell
 #print axioms CSE.Planner.Demo.replay
 #print axioms CSE.PlanSearch.sound
 #print axioms CSE.PlanSearch.complete

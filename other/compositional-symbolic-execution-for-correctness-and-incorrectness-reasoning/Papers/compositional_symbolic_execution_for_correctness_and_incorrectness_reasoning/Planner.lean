@@ -360,6 +360,46 @@ theorem compiled (h : compile r kb xs = .ok p) :
     have sch : Schedule r kb xs q := plans_iff.mp (eq ▸ List.mem_cons_self)
     exact ⟨⟨qs, rfl⟩, sch.valid f, sch.order⟩
 
+/-- An optional extension to Glorious. Preserve occurrence order among the
+schedules that meet the static conditions on output variables. -/
+def firstFresh (r : Rules) (kb : List Nat) (xs : List Atom) : Option (List Instr) :=
+  List.find? (fresh kb) (plans r kb xs)
+
+/-- Planning already entails the two output tests on every instruction. -/
+private theorem outputsFresh (h : planned kb p) : fresh kb p := by
+  induction p generalizing kb with
+  | nil => rfl
+  | cons i rest ih =>
+    obtain ⟨names, unique, _, tail⟩ := h
+    simp only [fresh, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
+    exact ⟨⟨names, unique⟩, ih tail⟩
+
+/-- The selected instructions follow the inversion rules, satisfy the static
+invariant and cover every input occurrence, including repetitions. -/
+theorem firstFresh_valid (h : firstFresh r kb xs = some p) :
+    Schedule r kb xs p ∧ planned kb p ∧ (xs.map Atom.simple).Perm (targets p) := by
+  unfold firstFresh at h
+  have s := plans_iff.mp (List.mem_of_find?_eq_some h)
+  exact ⟨s, s.valid (List.find?_some h), s.order⟩
+
+/-- Successful prototype selections are unchanged, down to the binding expressions. -/
+theorem firstFresh_of_compile (ok : compile r kb xs = .ok p) :
+    firstFresh r kb xs = some p := by
+  obtain ⟨⟨rest, eq⟩, valid, _⟩ := compiled ok
+  rw [firstFresh, eq]
+  exact List.find?_cons_of_pos (outputsFresh valid)
+
+/-- Failure excludes exactly the statically valid schedules under these rules. -/
+theorem firstFresh_none :
+    firstFresh r kb xs = none ↔ ¬ ∃ q, Schedule r kb xs q ∧ planned kb q := by
+  rw [firstFresh, List.find?_eq_none]
+  constructor
+  · rintro all ⟨q, s, good⟩
+    exact all q (plans_iff.mpr s) (outputsFresh good)
+  · intro no q member ok
+    have s := plans_iff.mp member
+    exact no ⟨q, s, s.valid ok⟩
+
 /-- Consume starting directly from syntax. -/
 def execute (r : Rules) (m : Mode) (c : Cursor) (xs : List Atom) :
     Except Error (Option (List Cursor)) :=
