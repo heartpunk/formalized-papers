@@ -41,6 +41,11 @@ open Papers.arxiv_2611_28916
 #print axioms Check.Search.explain
 #print axioms Check.Search.retain
 #print axioms Check.Search.total
+#print axioms Check.Search.authorized_value
+#print axioms Check.Search.undefined_input
+#print axioms Check.Search.absent_value
+#print axioms Check.Search.value_miss
+#print axioms Check.Search.guarded_total
 #print axioms Check.Search.report
 #print axioms Check.Search.Example.repeated
 #print axioms Check.Search.Example.diagnostic
