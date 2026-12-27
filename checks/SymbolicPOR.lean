@@ -17,6 +17,10 @@ open Papers.compositional_symbolic_por
 #print axioms Artifact.eval_ignore
 #print axioms Artifact.rejects_all
 #print axioms Artifact.generic_runs
+#print axioms Exchange.criterion
+#print axioms Exchange.strict
+#print axioms Exchange.runs
+#print axioms Exchange.orientation
 #print axioms Artifact.predicate_matters
 #print axioms Artifact.disjoint
 #print axioms Artifact.applyTrace_id
