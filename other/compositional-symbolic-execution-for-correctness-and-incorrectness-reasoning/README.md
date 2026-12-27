@@ -162,9 +162,21 @@ subtraction below zero. Glorious also permits negative integers.
   the same unknown in two output positions. MP.hs analyzes both against
   the original known names. MaC.hs:47–61 would reject a second insertion
   if reached. The compiler reports this statically on the first plan,
-  without trying another schedule. The planning proof concerns the
+  without trying another schedule. Thus `conflictingOutputs` describes
+  that choice alone. The planning proof concerns the
   implemented rules and the static invariant. It does not guarantee that
   every semantically solvable equality can be inverted.
+
+* `firstFresh` is an optional extension. It searches the enumerated
+  schedules in order for the first that passes the output checks.
+  `firstFresh_of_compile` preserves every success of `compile` exactly.
+  `firstFresh_valid` proves the static invariant and the permutation of
+  source occurrences. By `firstFresh_none`, failure rules out every
+  statically valid schedule under the chosen inversion rules.
+  In `Demo.retry_cell`, matching the cell first binds the repeated
+  output before processing the predicate. With the predicate alone,
+  no fresh schedule exists. This search can enumerate many more plans.
+  The prototype path through `compile` and `execute` stays unchanged.
 
 ### Executing a matching plan
 
@@ -325,7 +337,11 @@ The refutation works with either convention for failed calls.
 alternative. `StoreFrame.ux` derives the input composition and replays the
 specified final state under a separate sufficient condition. Every frame
 variable mentioned by the command must already be bound in the input.
-Other variables can be absent. Both results treat arbitrary commands,
+Other variables can be absent. A simpler sufficient repair is to repeat
+the OX premise in UX. `StoreFrame.Covered.safe` shows that initial coverage
+of all program variables implies the weaker condition for every frame.
+`StoreFrame.ux_of_covered` proves this version of the UX implication.
+Both framing directions treat arbitrary commands,
 including recursive calls and allocation, with the repaired heap convention
 used by the underlying heap lemmas. The store argument uses the actual
 command syntax and reuses each callee execution after checking its entry.

@@ -408,5 +408,15 @@ theorem ux (run : Run .repaired γ c s o t) (done : o ≠ .miss)
     rw [fixed x ne] at ha
     exact .inr ⟨by simpa [changeStore, patch, h] using eq, by simpa [h] using ha⟩
 
+/-- Coverage from the printed OX rule suffices for every possible store frame. -/
+theorem Covered.safe (h : Covered a c) (frame : Store) : Safe a frame c :=
+  fun x occurs _ => h x occurs
+
+/-- A.5, Lemma A.1 with the same variable coverage premise on both sides. -/
+theorem ux_of_covered (run : Run .repaired γ c s o t) (done : o ≠ .miss)
+    (cover : Covered s.sto c) (free : Unmodified v.sto c) (j : Compose t v u) :
+    ∃ z, Compose s v z ∧ Run .repaired γ c z o u :=
+  ux run done free j (cover.safe v.sto)
+
 end StoreFrame
 end Papers.compositional_symbolic_execution_for_correctness_and_incorrectness_reasoning.CSE

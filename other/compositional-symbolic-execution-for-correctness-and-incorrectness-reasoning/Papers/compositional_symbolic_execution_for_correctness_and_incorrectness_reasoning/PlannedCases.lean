@@ -122,6 +122,18 @@ theorem duplicate :
     compile .glorious [] req = .error .conflictingOutputs :=
   ⟨rfl, rfl⟩
 
+/-- A cell can bind the repeated output before a predicate is matched.
+With no such cell, the only schedule fails. The empty input succeeds. -/
+theorem retry_cell :
+    let pair := Atom.pred "pair" [] [.var 0, .var 0]
+    let load := Atom.cell (.lit (.nat 8)) (.var 0)
+    compile .glorious [] [pair, load] = .error .conflictingOutputs ∧
+    firstFresh .glorious [] [pair, load] =
+      some [instruction .glorious [] load, instruction .glorious [0] pair] ∧
+    firstFresh .glorious [] [pair] = none ∧
+    firstFresh .glorious [] [] = some [] :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
 /-- Both cases are built from syntax. The initial guard cannot be inverted,
 so the planner must learn the numeric output before testing it. -/
 def alternatives : List (List Atom) :=
