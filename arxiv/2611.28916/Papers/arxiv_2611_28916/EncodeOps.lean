@@ -65,7 +65,8 @@ theorem binary_types {op : Binary} (hv : HasType D v .dyn) (hw : HasType D w .dy
     have hh := native_type hw
     cases hh with
     | listArgs wt hs =>
-      exact ⟨hv, native_type hw, .list wt (by rw [List.forall_mem_cons]; exact ⟨hv, Args.replicate.mp hs⟩)⟩
+      exact ⟨hv, native_type hw, .list wt (by
+        rw [List.forall_mem_cons]; exact ⟨hv, Args.replicate.mp hs⟩)⟩
   | mem =>
     cases w <;> simp [Binary.eval] at h
     subst z
