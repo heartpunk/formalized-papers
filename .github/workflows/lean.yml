@@ -21,8 +21,34 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+      # Keep both required jobs reporting even when there's nothing to build.
+      - &changes
+        name: Check for a Markdown-only PR
+        id: changes
+        if: github.event_name == 'pull_request'
+        env:
+          LC_ALL: C # Read Git paths bytewise, including non-UTF-8 names.
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Compare the entire PR. Count both paths of a rename, even into Markdown.
+          paths="$RUNNER_TEMP/changed-paths"
+          if ! git diff --merge-base --no-renames --name-only -z "$BASE_SHA" "$HEAD_SHA" -- > "$paths"; then
+            echo "::warning::Could not compare PR commits. Running Lean."
+            exit 0
+          fi
+          shopt -s nocasematch
+          while IFS= read -r -d '' path; do
+            [[ $path == *.md || $path == *.markdown ]] || exit 0
+          done < "$paths"
+          if [[ -s "$paths" ]]; then
+            echo "Only Markdown changed. Skipping Lean."
+            echo "markdown_only=true" >> "$GITHUB_OUTPUT"
+          fi
       - &lean
         name: Install Lean 4.36.0
+        if: &build steps.changes.outputs.markdown_only != 'true'
         run: |
           test "$(cat lean-toolchain)" = "$ELAN_TOOLCHAIN"
           cd "$RUNNER_TEMP"
@@ -32,15 +58,18 @@ jobs:
           ./elan-init -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$ELAN_TOOLCHAIN"
-      - run: lean --run checks/CI.lean fast
+      - if: *build
+        run: lean --run checks/CI.lean fast
 
   paranoid:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - *checkout
+      - *changes
       - *lean
       - name: Prepare Bubblewrap
+        if: *build
         run: |
           if ! command -v bwrap; then
             sudo apt-get update
@@ -56,4 +85,5 @@ jobs:
           }
           PROFILE
           fi
-      - run: lean --run checks/CI.lean paranoid
+      - if: *build
+        run: lean --run checks/CI.lean paranoid
