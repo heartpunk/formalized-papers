@@ -1,0 +1,38 @@
+version: "v0.4"
+project:
+  name: "tracerx-fase-2020"
+  description: "Independent Lean formalization of the bounded example of TracerX FASE 2020."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+sources:
+  - title: "TracerX: Dynamic Symbolic Execution with Interpolation (Competition Contribution)"
+    authors:
+      - "Joxan Jaffar"
+      - "Rasool Maghareh"
+      - "Sangharatna Godboley"
+      - "Xuan-Linh Ha"
+    id: "tracerx-fase-2020"
+    type: "other"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2020
+    url: "https://doi.org/10.1007/978-3-030-45234-6_28"
+    source_category: "other"
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI"
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+review:
+  status: "self-assessed"
+  notes: "Derived claims from the bounded worked example; no independent author review."

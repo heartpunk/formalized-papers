@@ -39,6 +39,7 @@ The corresponding flake checks build their own prerequisites.
 | DerivativeGuided | [DerivativeGuided](DerivativeGuided.lean) | [Trace semantics, symbolic derivatives and falsification](../journals/derivative-guided-symbolic-execution/README.md) |
 | CSEtoSMT | [CSEtoSMT](CSEtoSMT.lean) | [Recursive contracts, logical functions and SMT queries](../arxiv/2611.28916/README.md) |
 | SymbolicPOR | [SymbolicPOR](SymbolicPOR.lean) | [Symbolic partial order reduction and trace equivalence](../other/compositional-symbolic-por/README.md) |
+| TracerX2020 | [TracerX2020](TracerX2020.lean) | Bounded worked example and local pruning principle |
 
 ## What runs
 

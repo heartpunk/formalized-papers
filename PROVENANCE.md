@@ -135,3 +135,14 @@ The chapter is © The Authors 2024, [CC BY 4.0](https://creativecommons.org/lice
 See the [package source record](other/tracerx-fase-2024/README.md#source--attribution)
 for the publisher PDF digest, adapted examples, choices and scope. No tool
 code or third-party formalization is incorporated.
+
+## TracerX FASE 2020 worked-example adaptation
+
+See the [package source and attribution record](other/tracerx-fase-2020/README.md).
+The CC BY 4.0 publisher PDF, printed rights statement, and CC BY legal terms
+are archived in snapshot `tracerx-fase-2020-2026-12-30T042506Z`.
+The SHA-256 of its SHA256SUMS is
+`30143397768b44ff90b0ca6cb2c3747a1f98fd0ec4f60bce5f1271726b83f08f`.
+All four files were retrieved from the shared archive and verified against
+that manifest. The package contains independently authored Lean definitions
+and proofs of the bounded example, not a transcription of the paper or tool.
