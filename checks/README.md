@@ -220,9 +220,14 @@ The paranoid path exports Bazel-built proof roots and replays them through all
 six original IFRL kernels. The upstream workflow comparison can check receipts
 against the independent Lake path.
 
-The hosted `paranoid` gate retains the original immutable pin and patched
-Nanoda workflow. The hosted `fast` gate uses the reviewed worker-compiler
-extension [`50223bff`](https://github.com/heartpunk/lean-bazel-paranoid/tree/50223bffcc6e42f67b626f56212e912d0e889ab4).
+Both hosted gates use the immutable worker/checker extension
+[`5499441b`](https://github.com/heartpunk/lean-bazel-paranoid/tree/5499441b01f4f8c80575ab42de0919bf67d5f5ad).
+The `paranoid` gate preserves the patched Nanoda source and independent Lake
+comparison. It sends the seven separate checker targets that depend on one
+portable export to BuildBuddy on trusted repository builds; the patched
+portable Nanoda is a declared action input. An explicit uncached validation
+input temporarily requires actual remote execution of each checker and
+native patched Nanoda parity on the exact same downloaded export.
 For trusted repository builds it requires the `BUILDBUDDY_API_KEY` secret and
 the pinned public IFRL image. Its uncached smoke compilation checks the
 actual Bazel execution log for a remote action and refuses local fallback.

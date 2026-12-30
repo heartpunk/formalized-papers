@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: heartpunk/lean-bazel-paranoid
-          ref: 50223bffcc6e42f67b626f56212e912d0e889ab4
+          ref: 5499441b01f4f8c80575ab42de0919bf67d5f5ad
           path: infra
           persist-credentials: false
       - name: Install Lean 4.36.0
@@ -77,7 +77,14 @@ jobs:
         run: checks/bazel.sh fast
 
   paranoid-replay:
-    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@79d415281d75b23f3744103353645ed342299032
+    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@5499441b01f4f8c80575ab42de0919bf67d5f5ad
+    with:
+      remote-replay: true
+      # One-time validation of every actual remote checker and native
+      # parity on the exact same export. Remove only after evidence.
+      require-uncached-remote-replay: true
+    secrets:
+      BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
 
   # Preserve the previous required-check name. A skipped or failed replay
   # cannot produce a successful aggregate.
