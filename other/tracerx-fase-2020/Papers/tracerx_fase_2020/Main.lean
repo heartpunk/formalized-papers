@@ -22,8 +22,11 @@ theorem subsumed_safe {S : Type} {context interpolant safe : S → Prop}
 
 /-- The two conditionals of Fig. 2. -/
 def first (x : Int) (b₁ : Bool) : Int := if b₁ then x + 12 else x
+/-- The second conditional in Fig. 2: add 15 when the second Boolean is true, otherwise leave the store value unchanged. -/
 def second (x : Int) (b₂ : Bool) : Int := if b₂ then x + 15 else x
+/-- Evaluate the two conditionals of Fig. 2 from its initialized value zero, returning the final integer. -/
 def run (b₁ b₂ : Bool) : Int := second (first 0 b₁) b₂
+/-- The assertion of Fig. 2 succeeds precisely when the final value is not 28. -/
 def safe (x : Int) : Prop := x ≠ 28
 
 /-- Guarded weakest precondition at nodes 4a and 4b, for fixed b₂. -/
@@ -74,6 +77,7 @@ theorem root_interpolant_exact (x : Int) :
 /-! The left subtree is explored first. Its sibling reaches the same
 continuation at x = 0 and is pruned using the conjunctive interpolant. -/
 
+/-- All four Boolean branch-choice pairs, enumerated in the left-first traversal order of Fig. 3. -/
 def allPaths : List (Bool × Bool) :=
   [(true, true), (true, false), (false, true), (false, false)]
 
@@ -85,6 +89,7 @@ theorem interpolant_check_iff (x : Int) :
     interpolantCheck x = true ↔ interpolant x := by
   simp [interpolantCheck, interpolant]
 
+/-- The branch-choice pairs explored in the worked example: retain only the first subtree if the sibling incoming store satisfies the interpolant, otherwise retain all four. -/
 def exploredPaths : List (Bool × Bool) :=
   if interpolantCheck (first 0 false) then
     [(true, true), (true, false)]
