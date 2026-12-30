@@ -220,8 +220,16 @@ The paranoid path exports Bazel-built proof roots and replays them through all
 six original IFRL kernels. The upstream workflow comparison can check receipts
 against the independent Lake path.
 
-The proposed hosted `fast` and `paranoid` checks use that same immutable
-pin. Hosted validation, including actual BuildBuddy execution and the complete
-standalone PaperLib check, remains pending. The existing Nix Rocq comparison
+The hosted `paranoid` gate retains the original immutable pin and patched
+Nanoda workflow. The hosted `fast` gate uses the reviewed worker-compiler
+extension [`50223bff`](https://github.com/heartpunk/lean-bazel-paranoid/tree/50223bffcc6e42f67b626f56212e912d0e889ab4).
+For trusted repository builds it requires the `BUILDBUDDY_API_KEY` secret and
+the pinned public IFRL image. Its uncached smoke compilation checks the
+actual Bazel execution log for a remote action and refuses local fallback.
+The root and standalone compilation actions then use BuildBuddy; local
+audit tests and PaperLib tools consume the resulting artifacts with the same
+Lean release. Fork pull requests use the explicitly local fast path without
+credentials. Actual hosted validation, including the complete standalone
+PaperLib check, remains pending. The existing Nix Rocq comparison
 and other Nix source-check paths still build via Lake, and are not claimed as
 Bazelized. They remain unchanged pending an equivalent Bazel artifact handoff.

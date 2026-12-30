@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: heartpunk/lean-bazel-paranoid
-          ref: 79d415281d75b23f3744103353645ed342299032
+          ref: 50223bffcc6e42f67b626f56212e912d0e889ab4
           path: infra
           persist-credentials: false
       - name: Install Lean 4.36.0
@@ -48,7 +48,28 @@ jobs:
           echo "7668a95db1250f12c40407251e4e203b4ec8bf39bc495d2f485b2d8c99048694  $RUNNER_TEMP/bazel" | sha256sum -c
           chmod +x "$RUNNER_TEMP/bazel"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Build every proof and check; run audits and standalone validators
+      - name: Verify the pinned BuildBuddy worker and build every proof and check
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+          LEAN_BAZEL_MODE: worker
+          LEAN_BAZEL_PARANOID_ROOT: ${{ github.workspace }}/infra
+          IFRL_BUILDBUDDY_IMAGE: ghcr.io/heartpunk/ifrl-buildbuddy-worker@sha256:5e8c35447874a7736ac3d60631fd9ec8a207df471e734f90d7035112f7c76176
+          LEAN_WORKER_PREFIX: /nix/store/k1ldwi04jfaj1sn0p580lj0yhhdwngwx-lean
+          BAZEL_JOBS: 2
+        run: |
+          test -n "$BUILDBUDDY_API_KEY"
+          umask 077
+          auth_rc=$(mktemp "$RUNNER_TEMP/buildbuddy.XXXXXXXX")
+          trap 'rm -f "$auth_rc"' EXIT
+          printf 'build:buildbuddy --remote_header=x-buildbuddy-api-key=%s\nbuild:buildbuddy --bes_header=x-buildbuddy-api-key=%s\n' \
+            "$BUILDBUDDY_API_KEY" "$BUILDBUDDY_API_KEY" > "$auth_rc"
+          unset BUILDBUDDY_API_KEY
+          export BUILDBUDDY_RC="$auth_rc"
+          checks/bazel.sh worker-smoke
+          checks/bazel.sh fast
+      - name: Build and validate an untrusted fork locally (no BuildBuddy key)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         env:
           LEAN_BAZEL_MODE: direct
           LEAN_BAZEL_PARANOID_ROOT: ${{ github.workspace }}/infra
