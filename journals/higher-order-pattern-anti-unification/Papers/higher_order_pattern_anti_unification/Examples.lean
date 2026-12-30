@@ -12,23 +12,37 @@ namespace Papers.higher_order_pattern_anti_unification
 
 namespace Examples
 
+/-- The base type used in the paper's first example and collision counterexample. -/
 def ι : Ty := .base "ι"
+/-- The type of a function from the example base type to itself. -/
 def unary : Ty := .arr ι ι
+/-- The curried type of a binary operation on the example base type. -/
 def binary : Ty := .arr ι unary
+/-- The opened binder x of the examples. -/
 def x : Symbol := ⟨"x", ι⟩
+/-- The opened binder y of the examples. -/
 def y : Symbol := ⟨"y", ι⟩
+/-- The binary rigid head f used in the example result and collision inputs. -/
 def f : Symbol := ⟨"f", binary⟩
+/-- The unary rigid head g used in the first example's disagreements. -/
 def g : Symbol := ⟨"g", unary⟩
+/-- The binary rigid head h on the right side of the example disagreements. -/
 def h : Symbol := ⟨"h", binary⟩
+/-- The free binary symbol U from the paper's input. -/
 def U : Symbol := ⟨"U", binary⟩
+/-- The free binary generalization variable Y₁ in the example result. -/
 def Y : Symbol := ⟨"Y₁", binary⟩
 
+/-- The first left-side disagreement, U(g(x), y). -/
 def firstDisagreement : Term :=
   (Term.free U).apps [.app (.const g) (.free x), .free y]
+/-- The second left-side disagreement, U(g(y), x). -/
 def secondDisagreement : Term :=
   (Term.free U).apps [.app (.const g) (.free y), .free x]
+/-- The first right-side disagreement, h(y, g(x)). -/
 def firstRight : Term :=
   (Term.const h).apps [.free y, .app (.const g) (.free x)]
+/-- The second right-side disagreement, h(x, g(y)). -/
 def secondRight : Term :=
   (Term.const h).apps [.free x, .app (.const g) (.free y)]
 
@@ -108,11 +122,15 @@ def abstractFree (v : Symbol) (k : Nat) : Term → Term
   | .lam a b => .lam a (abstractFree v (k + 1) b)
   | .app t u => .app (abstractFree v k t) (abstractFree v k u)
 
+/-- Abstract and bind the selected free symbols in the specified order. -/
 def close (vs : List Symbol) (t : Term) : Term :=
   vs.foldr (fun v b => .lam v.ty (abstractFree v 0 b)) t
 
+/-- The counterexample's source f(y, x), with y rigid and x selected. -/
 def collisionLeft : Term := (Term.const f).apps [.free y, .free x]
+/-- The counterexample's target f(y, y), with y selected. -/
 def collisionRight : Term := (Term.const f).apps [.free y, .free y]
+/-- The singleton simultaneous matching problem exhibiting the range-symbol collision. -/
 def collisionProblem : Problem := [(collisionLeft, collisionRight)]
 
 /-- Under the literal hypotheses of Definition 2 and Lemma 4, a range

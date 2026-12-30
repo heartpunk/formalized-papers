@@ -49,14 +49,18 @@ theorem renameFree_agrees (f g : Symbol → Symbol) (t : Term)
 /-- Parallel terms are retained as pairs, not matched independently. -/
 abbrev Problem := List (Term × Term)
 
+/-- The source column, preserving the ordering of the term pairs. -/
 @[expose] def Problem.left (p : Problem) : List Term := p.map Prod.fst
+/-- The target column, preserving the ordering of the term pairs. -/
 @[expose] def Problem.right (p : Problem) : List Term := p.map Prod.snd
 
+/-- Concatenate free-symbol occurrences in term-list order, retaining repetitions. -/
 @[expose] def occurrences (ts : List Term) : List Symbol := ts.flatMap Term.freeOccurrences
 
 /-- A finite map: symbols outside the finite domain retain their identities. -/
 abbrev Permutation := List (Symbol × Symbol)
 
+/-- Look up the first binding for a symbol, returning the symbol unchanged if absent. -/
 @[expose] def Permutation.apply (π : Permutation) (x : Symbol) : Symbol :=
   (π.find? fun q => decide (q.1 = x)).map Prod.snd |>.getD x
 
@@ -118,6 +122,7 @@ instance (D R : List Symbol) (P : Problem) (π : Permutation) : Decidable (valid
     (∀ q ∈ π, q.1 ∈ D) ∧
     P.left.map (Term.renameFree π.apply) = P.right))
 
+/-- Construct a candidate from aligned occurrences and return it only if all simultaneous matching checks pass. -/
 @[expose] def matcher (D R : List Symbol) (P : Problem) : Option Permutation :=
   let π := candidate D P
   if valid D R P π then some π else none

@@ -19,7 +19,9 @@ inductive Ty where
 
 /-- Typed symbols. Variable and constant namespaces are separate constructors. -/
 structure Symbol where
+  /-- The symbol's textual identity, within its type and constructor namespace. -/
   name : String
+  /-- The simple type assigned to the symbol. -/
   ty : Ty
   deriving @[expose] DecidableEq, Repr
 
@@ -32,6 +34,7 @@ inductive Term where
   | app : Term → Term → Term
   deriving @[expose] DecidableEq, Repr
 
+/-- Types of enclosing binders, ordered from nearest to farthest. -/
 abbrev Context := List Ty
 
 /-- The type of a well-scoped term; de Bruijn zero denotes the nearest binder. -/
@@ -55,12 +58,14 @@ abbrev Context := List Ty
 /- A neutral spine may have functional type while it is being applied.
 A long normal term of functional type must instead begin with a lambda. -/
 mutual
+  /-- Well-typed η-long β-normal terms: abstractions at arrow types and neutral spines at base types. -/
   inductive LongNormal : Context → Term → Ty → Prop where
     | base {Γ : Context} {t : Term} {b : String} :
         Neutral Γ t (.base b) → LongNormal Γ t (.base b)
     | lam {Γ : Context} {a b : Ty} {t : Term} :
         LongNormal (a :: Γ) t b → LongNormal Γ (.lam a t) (.arr a b)
 
+  /-- Typed variable- or constant-headed application spines with long-normal arguments. -/
   inductive Neutral : Context → Term → Ty → Prop where
     | bound {Γ : Context} {i : Nat} {a : Ty} :
         Γ[i]? = some a → Neutral Γ (.bound i) a
@@ -79,6 +84,7 @@ inductive EtaExpand : Ty → Term → Term → Prop where
       EtaExpand b (.app (t.shift 0) arg) body →
       EtaExpand (.arr a b) t (.lam a body)
 
+/-- Left-associatively apply a head to the arguments in their list order. -/
 @[expose] def Term.apps (head : Term) (args : List Term) : Term :=
   args.foldl Term.app head
 
