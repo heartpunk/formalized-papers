@@ -4,7 +4,7 @@ module
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 -/
 
-public import Papers.higher_order_pattern_anti_unification.Matcher
+public import Papers.higher_order_pattern_anti_unification.Closure
 
 public section
 
@@ -112,19 +112,6 @@ permutation cannot satisfy both. -/
 theorem incompatible_pairs_rejected :
     matcher [x, y] [x, y]
       [(firstDisagreement, secondDisagreement), (firstRight, firstRight)] = none := by decide +kernel
-
-/-- Convert a free variable into a binder at depth k. Existing bound
-indices that cross the inserted binder are raised. -/
-def abstractFree (v : Symbol) (k : Nat) : Term → Term
-  | .bound i => .bound (if i < k then i else i + 1)
-  | .free w => if v = w then .bound k else .free w
-  | .const c => .const c
-  | .lam a b => .lam a (abstractFree v (k + 1) b)
-  | .app t u => .app (abstractFree v k t) (abstractFree v k u)
-
-/-- Abstract and bind the selected free symbols in the specified order. -/
-def close (vs : List Symbol) (t : Term) : Term :=
-  vs.foldr (fun v b => .lam v.ty (abstractFree v 0 b)) t
 
 /-- The counterexample's source f(y, x), with y rigid and x selected. -/
 def collisionLeft : Term := (Term.const f).apps [.free y, .free x]
