@@ -4,6 +4,12 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      validate_uncached_remote:
+        description: Revalidate actual uncached remote execution and native/portable patched Nanoda parity
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,7 +35,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: heartpunk/lean-bazel-paranoid
-          ref: 5499441b01f4f8c80575ab42de0919bf67d5f5ad
+          ref: 2948fa0ebdaafc888aaa224321368eec335fab20
           path: infra
           persist-credentials: false
       - name: Install Lean 4.36.0
@@ -49,7 +55,7 @@ jobs:
           chmod +x "$RUNNER_TEMP/bazel"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Verify the pinned BuildBuddy worker and build every proof and check
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
           LEAN_BAZEL_MODE: worker
@@ -57,6 +63,7 @@ jobs:
           IFRL_BUILDBUDDY_IMAGE: ghcr.io/heartpunk/ifrl-buildbuddy-worker@sha256:5e8c35447874a7736ac3d60631fd9ec8a207df471e734f90d7035112f7c76176
           LEAN_WORKER_PREFIX: /nix/store/k1ldwi04jfaj1sn0p580lj0yhhdwngwx-lean
           BAZEL_JOBS: 2
+          VALIDATE_UNCACHED_REMOTE: ${{ github.event_name == 'workflow_dispatch' && inputs.validate_uncached_remote }}
         run: |
           test -n "$BUILDBUDDY_API_KEY"
           umask 077
@@ -66,7 +73,9 @@ jobs:
             "$BUILDBUDDY_API_KEY" "$BUILDBUDDY_API_KEY" > "$auth_rc"
           unset BUILDBUDDY_API_KEY
           export BUILDBUDDY_RC="$auth_rc"
-          checks/bazel.sh worker-smoke
+          if [[ "$VALIDATE_UNCACHED_REMOTE" == true ]]; then
+            checks/bazel.sh worker-smoke
+          fi
           checks/bazel.sh fast
       - name: Build and validate an untrusted fork locally (no BuildBuddy key)
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
@@ -77,12 +86,12 @@ jobs:
         run: checks/bazel.sh fast
 
   paranoid-replay:
-    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@5499441b01f4f8c80575ab42de0919bf67d5f5ad
+    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@2948fa0ebdaafc888aaa224321368eec335fab20
     with:
       remote-replay: true
-      # One-time validation of every actual remote checker and native
-      # parity on the exact same export. Remove only after evidence.
-      require-uncached-remote-replay: true
+      # Ordinary CI accepts legitimate remote cache hits. Uncached execution
+      # and native parity on the same export remain an explicit manual check.
+      require-uncached-remote-replay: ${{ github.event_name == 'workflow_dispatch' && inputs.validate_uncached_remote }}
     secrets:
       BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
 

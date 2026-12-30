@@ -198,7 +198,7 @@ See the [TCS scope and inventory](../TCS/README.md) for the precise claims.
 
 The extracted IFRL Lean/Bazel replay package is required at an explicit
 checkout path, pinned in the hosted workflow to
-[`79d41528`](https://github.com/heartpunk/lean-bazel-paranoid/tree/79d415281d75b23f3744103353645ed342299032).
+[`2948fa0e`](https://github.com/heartpunk/lean-bazel-paranoid/tree/2948fa0ebdaafc888aaa224321368eec335fab20).
 From a clean checkout, using Lean 4.36.0 and Bazel 9.2:
 
 ```sh
@@ -221,21 +221,25 @@ six original IFRL kernels. The upstream workflow comparison can check receipts
 against the independent Lake path.
 
 Both hosted gates use the immutable worker/checker extension
-[`5499441b`](https://github.com/heartpunk/lean-bazel-paranoid/tree/5499441b01f4f8c80575ab42de0919bf67d5f5ad).
+[`2948fa0e`](https://github.com/heartpunk/lean-bazel-paranoid/tree/2948fa0ebdaafc888aaa224321368eec335fab20).
 The `paranoid` gate preserves the patched Nanoda source and independent Lake
 comparison. It sends the seven separate checker targets that depend on one
 portable export to BuildBuddy on trusted repository builds; the patched
-portable Nanoda is a declared action input. An explicit uncached validation
-input temporarily requires actual remote execution of each checker and
-native patched Nanoda parity on the exact same downloaded export.
-For trusted repository builds it requires the `BUILDBUDDY_API_KEY` secret and
-the pinned public IFRL image. Its uncached smoke compilation checks the
-actual Bazel execution log for a remote action and refuses local fallback.
+portable Nanoda is a declared action input. Ordinary CI accepts legitimate
+remote action-cache hits, verifies each expected runner and input digest,
+and still requires independent Lake replay agreement. Use the Lean workflow's
+manual `validate_uncached_remote` input to require actual uncached remote
+execution of each checker, native patched Nanoda parity on the exact same
+downloaded export, and the fast worker's uncached smoke. This validation
+already passed on [run 107](https://github.com/heartpunk/formalized-papers/actions/runs/52685717802).
+For trusted repository builds the worker requires the `BUILDBUDDY_API_KEY`
+secret and the pinned public IFRL image, with no local fallback.
 The root and standalone compilation actions then use BuildBuddy; local
 audit tests and PaperLib tools consume the resulting artifacts with the same
 Lean release. Fork pull requests use the explicitly local fast path without
-credentials. Actual hosted validation, including the complete standalone
-PaperLib check, remains pending. The existing Nix Rocq comparison
+credentials. Hosted validation of these gates, including the complete
+standalone PaperLib check and independent replay agreement, passed in
+run 107. The existing Nix Rocq comparison
 and other Nix source-check paths still build via Lake, and are not claimed as
 Bazelized. They remain unchanged pending an equivalent Bazel artifact handoff.
 
