@@ -16,44 +16,23 @@ jobs:
   fast:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: project
     steps:
-      - &checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
-      # Keep both required jobs reporting even when there's nothing to build.
-      - &changes
-        name: Check for Lean-relevant changes
-        id: changes
-        if: github.event_name == 'pull_request'
-        env:
-          LC_ALL: C # Read Git paths bytewise, including non-UTF-8 names.
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # Compare the entire PR. Count both paths of a rename.
-          paths="$RUNNER_TEMP/changed-paths"
-          if ! git diff --merge-base --no-renames --name-only -z "$BASE_SHA" "$HEAD_SHA" -- > "$paths"; then
-            echo "::warning::Could not compare PR commits. Running Lean."
-            exit 0
-          fi
-          shopt -s nocasematch
-          while IFS= read -r -d '' path; do
-            if [[ $path == *.lean ||
-                  ${path##*/} == lean-toolchain ||
-                  ${path##*/} == lakefile.toml ||
-                  ${path##*/} == lake-manifest.json ]]; then
-              exit 0
-            fi
-          done < "$paths"
-          if [[ -s "$paths" ]]; then
-            echo "No Lean-relevant files changed. Skipping Lean."
-            echo "skip_lean=true" >> "$GITHUB_OUTPUT"
-          fi
-      - &lean
-        name: Install Lean 4.36.0
-        if: &build steps.changes.outputs.skip_lean != 'true'
+          path: project
+      - name: Check out pinned Lean Bazel infrastructure
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: heartpunk/lean-bazel-paranoid
+          ref: 79d415281d75b23f3744103353645ed342299032
+          path: infra
+          persist-credentials: false
+      - name: Install Lean 4.36.0
         run: |
           test "$(cat lean-toolchain)" = "$ELAN_TOOLCHAIN"
           cd "$RUNNER_TEMP"
@@ -63,32 +42,34 @@ jobs:
           ./elan-init -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$ELAN_TOOLCHAIN"
-      - if: *build
-        run: lean --run checks/CI.lean fast
-
-  paranoid:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - *checkout
-      - *changes
-      - *lean
-      - name: Prepare Bubblewrap
-        if: *build
+      - name: Install pinned Bazel 9.2
         run: |
-          if ! command -v bwrap; then
-            sudo apt-get update
-            sudo apt-get install -y bubblewrap
-          fi
-          if ! bwrap --ro-bind / / true; then
-            # Permit user namespaces for Bubblewrap alone on AppArmor runners.
-            sudo apparmor_parser -r <<'PROFILE'
-          abi <abi/4.0>,
-          include <tunables/global>
-          profile bwrap /usr/bin/bwrap flags=(unconfined) {
-            userns,
-          }
-          PROFILE
-          fi
-      - if: *build
-        run: lean --run checks/CI.lean paranoid
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bazel" https://releases.bazel.build/9.2.0/release/bazel-9.2.0-linux-x86_64
+          echo "7668a95db1250f12c40407251e4e203b4ec8bf39bc495d2f485b2d8c99048694  $RUNNER_TEMP/bazel" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/bazel"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Build every proof and check; run audits and standalone validators
+        env:
+          LEAN_BAZEL_MODE: direct
+          LEAN_BAZEL_PARANOID_ROOT: ${{ github.workspace }}/infra
+          BAZEL_JOBS: 2
+        run: checks/bazel.sh fast
+
+  paranoid-replay:
+    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@79d415281d75b23f3744103353645ed342299032
+
+  # Preserve the previous required-check name. A skipped or failed replay
+  # cannot produce a successful aggregate.
+  paranoid:
+    needs: paranoid-replay
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require independent Bazel and Lake replay agreement
+        env:
+          REPLAY_RESULT: ${{ needs.paranoid-replay.result }}
+          VERIFIED: ${{ needs.paranoid-replay.outputs.verified }}
+        run: |
+          test "$REPLAY_RESULT" = success
+          test "$VERIFIED" = true

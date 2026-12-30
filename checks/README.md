@@ -194,14 +194,17 @@ changing the conditional declarations compared with Rocq. These proofs adapt
 
 See the [TCS scope and inventory](../TCS/README.md) for the precise claims.
 
-## Bazel migration (local review)
+## Bazel migration
 
 The extracted IFRL Lean/Bazel replay package is required at an explicit
-checkout path. From a clean checkout, using Lean 4.36.0 and Bazel 9.2:
+checkout path, pinned in the hosted workflow to
+[`79d41528`](https://github.com/heartpunk/lean-bazel-paranoid/tree/79d415281d75b23f3744103353645ed342299032).
+From a clean checkout, using Lean 4.36.0 and Bazel 9.2:
 
 ```sh
 export LEAN_BAZEL_PARANOID_ROOT=/absolute/path/to/lean-bazel-paranoid
-checks/bazel.sh fast
+LEAN_BAZEL_MODE=direct checks/bazel.sh fast
+# Ubuntu with Bubblewrap and the workflow-pinned Nanoda patch installed:
 checks/bazel.sh paranoid
 ```
 
@@ -217,8 +220,8 @@ The paranoid path exports Bazel-built proof roots and replays them through all
 six original IFRL kernels. The upstream workflow comparison can check receipts
 against the independent Lake path.
 
-Migration is not complete: current required workflows have not yet switched
-to the new immutable reusable repo pin; actual BuildBuddy execution and the
-complete standalone PaperLib check are pending. The existing Nix Rocq comparison
+The proposed hosted `fast` and `paranoid` checks use that same immutable
+pin. Hosted validation, including actual BuildBuddy execution and the complete
+standalone PaperLib check, remains pending. The existing Nix Rocq comparison
 and other Nix source-check paths still build via Lake, and are not claimed as
 Bazelized. They remain unchanged pending an equivalent Bazel artifact handoff.
