@@ -7,8 +7,8 @@ Alexander Baumgartner, Temur Kutsia, Jordi Levy and Mateu Villaret,
 
 This is an independent, AI-assisted Lean adaptation of part of the article,
 not a port of its Java artifact and not an author-endorsed formalization.
-The relational proofs were extended with OpenAI ChatGPT (Mote),
-including the fresh-closure correction and Theorems 1–4.
+The relational and executable reference proofs were developed with OpenAI
+ChatGPT (Mote), including the fresh-closure correction and Theorems 1–4.
 The paper is © The Author(s) 2016, CC BY 4.0; the paper and any adapted
 source material retain [those terms](https://creativecommons.org/licenses/by/4.0/).
 Original Lean implementation work is offered under MIT OR Apache-2.0
@@ -26,6 +26,9 @@ The package metadata selects the Apache-2.0 option for Formal Papers validation.
 | Theorem 3 groundwork, actual global decomposition tree and its bound-coordinate normal output | [BoundCalls.lean](Papers/higher_order_pattern_anti_unification/BoundCalls.lean), [DecompositionTrees.lean](Papers/higher_order_pattern_anti_unification/DecompositionTrees.lean), [BoundSupport.lean](Papers/higher_order_pattern_anti_unification/BoundSupport.lean) |
 | Theorem 3, canonical support covariance, coherent free-head specialization, and leastness against arbitrary competitors | [CoordinateChange.lean](Papers/higher_order_pattern_anti_unification/CoordinateChange.lean), [BoundTrees.lean](Papers/higher_order_pattern_anti_unification/BoundTrees.lean), [TreeCovariance.lean](Papers/higher_order_pattern_anti_unification/TreeCovariance.lean), [Specialization.lean](Papers/higher_order_pattern_anti_unification/Specialization.lean), [Leastness.lean](Papers/higher_order_pattern_anti_unification/Leastness.lean) |
 | Theorem 4 and Corollary 1, arbitrary-interleaving leastness and mutual generality of terminal images | [Interleaving.lean](Papers/higher_order_pattern_anti_unification/Interleaving.lean) |
+| Lemma 1 exact three-phase strategy and phase input-size bounds; Lemma 2 structural amortization potential; Lemma 3 trimmed-vector bound and functional rank reconstruction | [ThreePhases.lean](Papers/higher_order_pattern_anti_unification/ThreePhases.lean), [ExtendedSize.lean](Papers/higher_order_pattern_anti_unification/ExtendedSize.lean), [TrimmedArguments.lean](Papers/higher_order_pattern_anti_unification/TrimmedArguments.lean) |
+| Lemmas 5–6 executable trie grouping, bit-node visit bound, exact finite key serialization, grouped Mer execution and weight accounting | [BitTrie.lean](Papers/higher_order_pattern_anti_unification/BitTrie.lean), [KeySerialization.lean](Papers/higher_order_pattern_anti_unification/KeySerialization.lean), [BatchedMerge.lean](Papers/higher_order_pattern_anti_unification/BatchedMerge.lean) |
+| Executable reference anti-unifier, actual rule sequence and total least normal result for well-formed fresh singleton input | [ExecutablePhases.lean](Papers/higher_order_pattern_anti_unification/ExecutablePhases.lean) |
 | Definition 1, Dec/Abs/Sol/Mer relational transition system and Theorem 1 termination | [Rules.lean](Papers/higher_order_pattern_anti_unification/Rules.lean) |
 | Definition 1, constructive progress, terminal-state characterization, existence of a saturated derivation and two-phase schedule | [Terminal.lean](Papers/higher_order_pattern_anti_unification/Terminal.lean), [Phases.lean](Papers/higher_order_pattern_anti_unification/Phases.lean) |
 | Definition 1, preservation of represented state invariants and opened-binder scope | [Invariants.lean](Papers/higher_order_pattern_anti_unification/Invariants.lean), [Scope.lean](Papers/higher_order_pattern_anti_unification/Scope.lean) |
@@ -34,7 +37,7 @@ The package metadata selects the Apache-2.0 option for Formal Papers validation.
 | Theorem 2 groundwork: shared finite state witnesses and closure instantiation | [Instantiation.lean](Papers/higher_order_pattern_anti_unification/Instantiation.lean) |
 | Concrete single Sol derivation | [RuleExamples.lean](Papers/higher_order_pattern_anti_unification/RuleExamples.lean) |
 | Definition 2, simultaneous permuting matcher and uniqueness under the occurrence premise | [Matcher.lean](Papers/higher_order_pattern_anti_unification/Matcher.lean) |
-| Example 1, first bullet, final merging matcher and resulting pattern's shape | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
+| Example 1, full first-bullet executable input and leastness; final merge shape and one representative regression | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
 | Lemma 4, functional equivalence for same-typed long-normal inputs with explicit range freshness; joint pair classification | [Closure.lean](Papers/higher_order_pattern_anti_unification/Closure.lean) |
 | Lemma 4, counterexample to literal unrestricted statement | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
 
@@ -187,8 +190,11 @@ representations remain to be formalized.
 - The first bullet of Example 1 gives two disagreements sharing a
   metavariable through a simultaneous swap of arguments. The Lean
   example reconstructs this matcher without supplying the swap to
-  the algorithm. The full transformation sequence and instance
-  substitutions are future work.
+  the algorithm. The full first-bullet input now has a certified reference execution
+  yielding a least normal result; an executable regression checks the
+  printed shared-head shape and one retained store representative. This
+  regression is an evaluated test, not a kernel theorem of the exact
+  selected fresh name.
 - In the second bullet of Example 1, the inputs have rigid head `g` but
   the printed result has rigid head `f`. The rule Dec preserves the
   head; this appears to be a typographical error.
@@ -211,29 +217,80 @@ representations remain to be formalized.
   taking the mutual-instance quotient; Theorem 4 expresses mutual
   generality. The relation is formalized with finite well-typed substitutions and typed βη conversion; reflexivity and transitivity are checked. Uniqueness of long-normal representatives is checked separately.
 
-## Remaining paper scope
+## Checked executable and cost-model scope
 
-The executable linear-time algorithm and complexity claims in Section 6
-remain outside this milestone. Its Lemma 1 requires a further separation
-of Dec/Abs from Sol, on top of the proven decomposition-and-merge
-phase division; output equivalence now follows from Theorem 4. Lemma 2
-requires indexed shared argument vectors and subterm pointers, occurrence
-links for Abs, constant-time substitution-index lookup, and an amortized
-extended-size bound. Lemma 3 requires constructing trimmed argument
-vectors by traversing input occurrences rather than scanning every
-original binder list. Lemma 4's functional statement has been established
-with the necessary freshness condition, but the actual linear-time
-decision procedure and cost proof have not. Lemma 5 requires a trie or
-other justified grouping of serialized paired canonical closure keys,
-with explicit representation and label costs. Lemma 6 requires batching
-Mer by these keys and proving each removed disagreement is processed
-within its own input-size bound. Theorem 5 combines these phase costs.
-The paper counts pointer, symbol and de Bruijn index operations as
-constant-time words; it explicitly distinguishes bit-level logarithmic
-factors. The present list and tree representation does not meet those
-algorithmic cost assumptions. The
-functional reduction of Lemma 4 under the proper freshness premise is
-proved under the stated freshness condition; its linear-time cost remains open.
+The reference function `antiUnifyReference` accepts a fresh well-formed
+singleton AUP and returns a least normal Miller pattern. Its correctness
+theorem derives an actual terminal sequence through three executable
+phases and typed normalization of the resulting substitution image.
+It is an independent reference implementation, not the paper's Java
+artifact or an implementation meeting its time bound.
+
+- Lemma 1: actual Dec/Abs, Sol, then Mer strategy, output-equivalent to
+  every terminal interleaving.
+- Lemma 2: extended size ≤ three times paper node size; exact structural
+  charges of Dec (twice arity plus two) and Abs (two abstractions plus their
+  bound occurrences) telescope across the actual first phase. Its
+  residual input size is at most the original pair.
+- Lemma 3: Sol preserves total input weight; each trimmed argument vector
+  and their combined store length are bounded by input occurrences.
+  The occurrence/rank-based reference reconstruction is exactly the
+  original-order subsequence, but uses list membership and comparison
+  sorting rather than the desired indexed linear implementation.
+- Lemma 4: corrected functional equivalence and common simultaneous
+  canonical paired key, injective accumulator preorder serialization,
+  with at most five typed tokens per unit of pair input size. The
+  reference closure construction and interning do not yet have linear
+  operation bounds.
+- Lemma 5 kernel: executable binary trie produces the exact equal-key
+  classes. It visits at most three times the sum of bit-key lengths plus
+  one terminal position per item, plus one. Finite-alphabet binary rank
+  words have explicit width `log2(alphabet.length)+1`; injectivity is
+  proved on the actual finite vocabulary, not postulated over an infinite
+  token type. Label lists store references, not serialized label bits;
+  bit-level label cost remains separate.
+- Lemma 6 functional part: actual grouped Mer executor succeeds, discards
+  exactly all but one representative per canonical key class, and
+  produces a saturated actual terminal derivation. Each removed AUP's
+  input weight is counted once, with total ≤ original store size. The
+  trie visit bound counts grouping after key construction only.
+
+## Remaining paper scope: the actual linear-time algorithm
+
+Theorem 5 and the concrete execution-cost portions of Lemmas 2–6 remain
+open. The paper explicitly counts pointer, symbol and de Bruijn index
+operations as constant-time words, distinguishing bit-level logarithmic
+factors. The reference implementation cannot justify these assumptions:
+it scans pending lists and free-occurrence/argument lists, constructs
+canonical closures repeatedly, performs linear rank lookups and
+comparison sorting, and composes ordinary tree substitutions.
+Its fresh allocator chooses one longer name than the largest forbidden
+name, avoiding the sum-based existence witness's exponential name
+growth, but still scans and constructs strings. Typed normalization
+also materializes a tree rather than the paper's shared output graph.
+
+A separate indexed implementation must represent interned symbols and
+types by bounded IDs with a finite-alphabet correspondence to the
+reference semantics, and prove fresh integer allocation without
+constructing fresh strings in the hot path. Shared term/binder-vector
+nodes and indexed links from each opened binder to occurrences, plus a
+pending worklist and unique generalizer occurrence index, must simulate
+actual Dec/Abs while accounting for initialization and each operation.
+For Sol, collect relevant binder ranks from actual occurrences and
+deduplicate and restore original vector order without scanning its full
+unused prefix; globally grouping (AUP ID, binder rank) in a bounded
+integer range by radix/counting passes is a plausible strategy, not
+proved here. For Mer, implement canonical first-occurrence renaming
+and serialization in one traversal with indexed tables, group by exact
+interned word keys, and update the unique affected substitution links
+without rescanning or duplicating the existing DAG. Prove all these
+representation operations and output-sharing costs in a stated
+word-RAM model, then combine them with the already checked structural
+charge and size bounds. An expanded syntax tree can cost more than a
+shared result; the output representation must be explicit.
+
+No theorem claims the existing reference executor is linear, or that
+the outstanding data-structure costs are free.
 
 ## Validation
 

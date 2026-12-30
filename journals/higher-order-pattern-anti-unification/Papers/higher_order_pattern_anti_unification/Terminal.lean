@@ -281,12 +281,22 @@ instance (q : AUP) : Decidable (clash q) := by
         contradiction
   · exact isTrue (Or.inl h)
 
-/-- Every selected well-formed pending AUP admits an actual rule step.
-At function type use Abs; at base type use Sol on a clash and otherwise
-decompose the equal rigid heads. -/
-theorem State.pending_progress_decompose (st : State) (hw : st.wellFormed)
+/-- Exactly those pending AUPs whose next rule is Sol. -/
+@[expose] def AUP.solReady (q : AUP) : Prop :=
+  match q.result with
+  | .base _ => clash q
+  | .arr _ _ => False
+
+instance (q : AUP) : Decidable q.solReady := by
+  unfold AUP.solReady
+  split <;> infer_instance
+
+theorem State.pending_progress_three_phases (st : State) (hw : st.wellFormed)
     (q : AUP) (hq : q ∈ st.pending) :
-    ∃ next, Step st next ∧ weight next.pending < weight st.pending := by
+    ∃ next, Step st next ∧ weight next.pending < weight st.pending ∧
+      (q.solReady → next.store.length = st.store.length + 1 ∧
+        ∀ p ∈ next.pending, p ∈ st.pending) ∧
+      (¬ q.solReady → next.store = st.store) := by
   have hq' : q ∈ st.problems := List.mem_append_left _ hq
   have qw := hw.1 q hq'
   obtain ⟨rest,perm⟩ := select_pending st.pending q hq
@@ -309,11 +319,13 @@ theorem State.pending_progress_decompose (st : State) (hw : st.wellFormed)
         · have eq : u = X := List.mem_singleton.mp hu
           subst u
           exact fun hm => freshSymbol_fresh (v :: st.symbols) _ (List.mem_cons_of_mem _ hm)
-    refine ⟨_,.abs st q rest a b _ _ v X hw perm e et es rfl fr rfl,?_⟩
-    have eq := weight_perm perm
-    have lt := abs_weight q a b v X t s et es
-    simp only [weight_cons] at eq ⊢
-    omega
+    refine ⟨_,.abs st q rest a b _ _ v X hw perm e et es rfl fr rfl,?_,?_,?_⟩
+    · have eq := weight_perm perm
+      have lt := abs_weight q a b v X t s et es
+      simp only [weight_cons] at eq ⊢
+      omega
+    · intro hs; simp [AUP.solReady,e] at hs
+    · intro; rfl
   | base b =>
     by_cases cl : clash q
     · let Y := freshSymbol st.symbols (solChild q q.generalizer).metaType
@@ -321,12 +333,18 @@ theorem State.pending_progress_decompose (st : State) (hw : st.wellFormed)
         have e : v = Y := List.mem_singleton.mp hv
         subst v
         exact freshSymbol_fresh _ _⟩
-      refine ⟨_,.sol st q rest Y b hw perm e cl fr rfl,?_⟩
-      have eq := weight_perm perm
-      have pos := q.weight_pos
-      change weight rest < weight st.pending
-      simp only [weight_cons] at eq
-      omega
+      refine ⟨_,.sol st q rest Y b hw perm e cl fr rfl,?_,?_,?_⟩
+      · have eq := weight_perm perm
+        have pos := q.weight_pos
+        change weight rest < weight st.pending
+        simp only [weight_cons] at eq
+        omega
+      · intro
+        refine ⟨rfl,?_⟩
+        intro p hp
+        exact perm.mem_iff.mpr (List.mem_cons_of_mem _ hp)
+      · intro no
+        exact False.elim (no (by simp [AUP.solReady,e,cl]))
     · rw [e] at hl hr
       have nl := hl.base_inv
       have nr := hr.base_inv
@@ -347,11 +365,24 @@ theorem State.pending_progress_decompose (st : State) (hw : st.wellFormed)
               by rw [er,Term.head_apps]; rfl,hm⟩))
       have types := foldr_arr_base_inj _ _ b (Option.some.inj (ha.typeOf.symm.trans ha'.typeOf))
       obtain ⟨cs,hcs,nd,fr⟩ := decChildren_exists st.symbols q ls rs types hls hrs qw.2.1
-      refine ⟨_,.dec st q rest cs h _ _ b hw perm e rig el er hcs ⟨nd,fr⟩,?_⟩
-      have eq := weight_perm perm
-      have lt := dec_weight q cs h _ _ el er hcs
-      simp only [weight_cons,weight_append] at eq ⊢
-      omega
+      refine ⟨_,.dec st q rest cs h _ _ b hw perm e rig el er hcs ⟨nd,fr⟩,?_,?_,?_⟩
+      · have eq := weight_perm perm
+        have lt := dec_weight q cs h _ _ el er hcs
+        simp only [weight_cons,weight_append] at eq ⊢
+        omega
+      · intro ready
+        exact False.elim (cl (by simpa [AUP.solReady,e] using ready))
+      · intro; rfl
+
+
+
+/-- Every selected well-formed pending AUP admits an actual step
+strictly reducing pending weight. -/
+theorem State.pending_progress_decompose (st : State) (hw : st.wellFormed)
+    (q : AUP) (hq : q ∈ st.pending) :
+    ∃ next, Step st next ∧ weight next.pending < weight st.pending := by
+  obtain ⟨next,step,lt,_⟩ := st.pending_progress_three_phases hw q hq
+  exact ⟨next,step,lt⟩
 
 theorem State.pending_progress (st : State) (hw : st.wellFormed)
     (q : AUP) (hq : q ∈ st.pending) : ∃ next, Step st next := by

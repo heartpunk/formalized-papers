@@ -21,6 +21,13 @@ import Papers.higher_order_pattern_anti_unification.TreeCovariance
 import Papers.higher_order_pattern_anti_unification.Specialization
 import Papers.higher_order_pattern_anti_unification.Leastness
 import Papers.higher_order_pattern_anti_unification.Interleaving
+import Papers.higher_order_pattern_anti_unification.ThreePhases
+import Papers.higher_order_pattern_anti_unification.ExtendedSize
+import Papers.higher_order_pattern_anti_unification.TrimmedArguments
+import Papers.higher_order_pattern_anti_unification.BitTrie
+import Papers.higher_order_pattern_anti_unification.KeySerialization
+import Papers.higher_order_pattern_anti_unification.BatchedMerge
+import Papers.higher_order_pattern_anti_unification.ExecutablePhases
 import Lean
 
 open Papers.higher_order_pattern_anti_unification
@@ -114,3 +121,14 @@ run_cmd do
         count := count + 1
   if count == 0 then throwError "No anti-unification declarations found"
   logInfo m!"Checked axioms of {count} declarations."
+
+-- Executable regression: not a kernel theorem about this concrete value.
+-- The general executable leastness theorem above certifies every well-formed input.
+#eval do
+  let expected := Examples.exampleOneResult.renameFree
+    (fun v => if v = Examples.Y then ⟨"xxxxxxxxxxx",Examples.binary⟩ else v)
+  unless antiUnifyReference Examples.exampleOneProblem == some expected do
+    throw (IO.userError "Example 1 reference result differs from expected shared-head shape")
+  unless (antiUnifyReferenceState Examples.exampleOneProblem).map (fun (s : State) => s.store.length) == some 1 do
+    throw (IO.userError "Example 1 reference run did not retain exactly one disagreement")
+  IO.println "Reference Example 1 passed: actual Abs/Dec/Sol/Mer output and one retained store representative."

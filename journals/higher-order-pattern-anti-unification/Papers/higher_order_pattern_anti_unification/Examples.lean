@@ -4,7 +4,7 @@ module
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 -/
 
-public import Papers.higher_order_pattern_anti_unification.Closure
+public import Papers.higher_order_pattern_anti_unification.ExecutablePhases
 
 public section
 
@@ -60,8 +60,7 @@ theorem example_one_disagreement_typed :
     firstDisagreement.typeOf [] = some ι ∧ secondDisagreement.typeOf [] = some ι ∧
     firstRight.typeOf [] = some ι ∧ secondRight.typeOf [] = some ι := by decide +kernel
 
-/-- The result printed in Example 1 (first bullet); the complete transition
-sequence and its two instance witnesses are not yet formalized. -/
+/-- The result printed in Example 1 (first bullet). -/
 def exampleOneResult : Term :=
   .lam ι (.lam ι ((Term.const f).apps
     [(Term.free Y).apps [.bound 1, .bound 0],
@@ -142,6 +141,55 @@ globally fresh binder case used by rule Mer. -/
 theorem collision_closures_distinct :
     close (selectedOrder [x] [collisionLeft]) collisionLeft ≠
       close (selectedOrder [y] [collisionRight]) collisionRight := by decide +kernel
+
+/-- The full closed input pair in the first bullet of Example 1,
+including both outer binders and their common rigid head. -/
+def exampleOneProblem : AUP :=
+  ⟨⟨"Root",binary⟩,[],
+    close [x,y] ((Term.const f).apps [firstDisagreement,secondDisagreement]),
+    close [x,y] ((Term.const f).apps [firstRight,secondRight]),binary⟩
+
+/-- Both full example inputs are typed η-long normal terms. -/
+theorem example_one_initial_wellFormed : exampleOneProblem.wellFormed := by
+  have a : LongNormal [] firstDisagreement ι := .base (.app
+    (.app (.free [] U) (.base (.app (.const [] g) (.base (.free [] x)))))
+    (.base (.free [] y)))
+  have b : LongNormal [] secondDisagreement ι := .base (.app
+    (.app (.free [] U) (.base (.app (.const [] g) (.base (.free [] y)))))
+    (.base (.free [] x)))
+  have c : LongNormal [] firstRight ι := .base (.app
+    (.app (.const [] h) (.base (.free [] y)))
+    (.base (.app (.const [] g) (.base (.free [] x)))))
+  have d : LongNormal [] secondRight ι := .base (.app
+    (.app (.const [] h) (.base (.free [] x)))
+    (.base (.app (.const [] g) (.base (.free [] y)))))
+  have l : LongNormal [] ((Term.const f).apps [firstDisagreement,secondDisagreement]) ι :=
+    .base (.app (.app (.const [] f) a) b)
+  have r : LongNormal [] ((Term.const f).apps [firstRight,secondRight]) ι :=
+    .base (.app (.app (.const [] f) c) d)
+  refine ⟨rfl,List.nodup_nil,?_,?_⟩
+  · change LongNormal [] (close [x,y] _) binary
+    rw [close_bindLams]
+    exact LongNormal.bindLams (a := ι) [x,y] (by simpa using l.abstractAll [x,y])
+  · change LongNormal [] (close [x,y] _) binary
+    rw [close_bindLams]
+    exact LongNormal.bindLams (a := ι) [x,y] (by simpa using r.abstractAll [x,y])
+
+theorem example_one_initial_fresh : exampleOneProblem.generalizer ∉ exampleOneProblem.variables := by
+  decide +kernel
+
+/-- The full executable reference run is certified least by the
+general correctness theorem, using the actual paper example inputs. -/
+theorem example_one_reference_least :
+    ∃ p, antiUnifyReference exampleOneProblem = some p ∧
+      Pattern [] p exampleOneProblem.metaType ∧
+      Generalizes exampleOneProblem.metaType p exampleOneProblem.left ∧
+      Generalizes exampleOneProblem.metaType p exampleOneProblem.right ∧
+      ∀ u, Pattern [] u exampleOneProblem.metaType →
+        Generalizes exampleOneProblem.metaType u exampleOneProblem.left →
+        Generalizes exampleOneProblem.metaType u exampleOneProblem.right →
+        Generalizes exampleOneProblem.metaType u p := by
+  exact antiUnifyReference_correct exampleOneProblem example_one_initial_wellFormed example_one_initial_fresh
 
 end Examples
 
