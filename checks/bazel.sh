@@ -9,7 +9,7 @@ worker_prefix=""
 if [[ "$mode" == worker ]]; then
   # Worker image and compiler prefix must be pinned together; audits use the
   # verified host toolchain. The worker has not been patched for paranoid replay.
-  [[ "${1:-}" == fast || "${1:-}" == worker-smoke ]] || exit 2
+  [[ "${1:-}" == fast || "${1:-}" == worker-smoke || "${1:-}" == rocq ]] || exit 2
   worker_prefix=${LEAN_WORKER_PREFIX:?Set the immutable worker image Lean prefix}
 fi
 prefix=${LEAN_PREFIX:-$(lean --print-prefix)}
@@ -110,7 +110,7 @@ CHECK
 
 case "${1:-}" in
   fast)
-    run_bazel build //:proofs //:checks
+    run_bazel build //:proofs //:checks //:reports
     run_bazel test --test_strategy=standalone --strategy=TestRunner=local --test_output=errors --local_test_jobs="${BAZEL_JOBS:-2}" //:audit
     # Standalone package configuration and linter settings are different from
     # the root package. Build each first-party paper in its own Bazel graph,
@@ -127,8 +127,68 @@ case "${1:-}" in
       )
       python3 -I "$infra/ci/lean-paranoid/artifacts.py" "$ws" "$scratch/standalone-artifacts/$paper"
     done < <(git -C "$root" ls-files -z -- '*/formalization.yaml')
-    cd "$root"
-    lean --run checks/CI.lean paperlib-bazel "$scratch/standalone-artifacts"
+    # Run the first-party helper through its Bazel-built executable launcher.
+    # PaperLib provisions its third-party tools from the pinned dependency.
+    run_bazel run //:paperlib -- paperlib-bazel "$root" "$scratch/standalone-artifacts"
+    ;;
+  rocq)
+    # Nix provisions only the pinned third-party checker, utilities and
+    # sources. The selected Lean export and all Rocq compilation below
+    # are actual Bazel actions with declared inputs and outputs.
+    tools=$(nix build --no-write-lock-file --no-link --print-out-paths "$root#rocq-tools")
+    exporter=$(nix build --no-write-lock-file --no-link --print-out-paths "$root#lean-exporter-source")
+    ictac=$(nix build --no-write-lock-file --no-link --print-out-paths "$root#ictac-upstream-source")
+    tcs=$(nix build --no-write-lock-file --no-link --print-out-paths "$root#tcs-upstream-source")
+    for dependency in "$tools" "$exporter" "$ictac" "$tcs"; do
+      [[ "$dependency" =~ ^/nix/store/[a-z0-9]{32}-[^/]+$ ]]
+      test -d "$dependency"
+    done
+    # Fail closed if a comparison source was added without a matching
+    # compilation plan in verify.sh/compile.sh.
+    diff -u <(printf '%s\n' checks/ICTAC/{Auxiliary,Compare,Compat,Port}.v checks/TCS/{Auxiliary,Compare,Port}.v) \
+      <(git -C "$root" ls-files '*.v')
+    mkdir -p checks/rocq-exporter checks/ICTAC checks/TCS upstream/ICTAC upstream/TCS
+    cp "$exporter/"{Main,Export}.lean checks/rocq-exporter/
+    cp "$ictac/"*.v upstream/ICTAC/
+    cp "$tcs/"*.v upstream/TCS/
+    for paper in ICTAC TCS; do
+      cp "$root/checks/$paper/"{*.v,export,compile.sh,inventory.sh} "checks/$paper/"
+    done
+    cp "$root/checks/"{rocq.bzl,rocq-action.sh,verify.sh} checks/
+    {
+      printf '%s\n' 'load("//bazel/lean:lean_checks.bzl", "lean_selected_export")' \
+        'load("//:checks/rocq.bzl", "rocq_comparison")'
+      cat BUILD.bazel
+    } > BUILD.rocq
+    mv BUILD.rocq BUILD.bazel
+    for paper in ICTAC TCS; do
+      cat >> BUILD.bazel <<TARGETS
+lean_selected_export(
+    name = "${paper}_selected_export",
+    module = "$paper",
+    main = "checks/rocq-exporter/Main.lean",
+    support = "checks/rocq-exporter/Export.lean",
+    declarations = "checks/$paper/export",
+    deps = [":$paper"],
+    local_lean = "$prefix/bin/lean",
+)
+rocq_comparison(
+    name = "${paper}_comparison",
+    paper = "$paper",
+    export = ":${paper}_selected_export",
+    sources = glob(["checks/$paper/*.v", "checks/$paper/*.sh", "checks/$paper/export"]),
+    upstream = glob(["upstream/$paper/*.v"]),
+    verify = "checks/verify.sh",
+    script = "checks/rocq-action.sh",
+    tools = "$tools",
+    lean = "$prefix/bin/lean",
+)
+TARGETS
+    done
+    printf '%s\n' 'filegroup(name="rocq", srcs=[":ICTAC_comparison", ":TCS_comparison"])' >> BUILD.bazel
+    run_bazel build --strategy=Genrule=local --strategy=RocqComparison=local \
+      --action_env=PATH="$tools/bin" //:rocq
+    printf 'Rocq receipts: %s\n' "$scratch/ws/bazel-bin/"{ICTAC,TCS}_comparison.receipt
     ;;
   worker-smoke)
     [[ "$mode" == worker ]] || exit 2
@@ -141,5 +201,5 @@ case "${1:-}" in
     GITHUB_SHA="${GITHUB_SHA:-$(git -C "$root" rev-parse HEAD)}" TARGET="${TARGET:-.}" \
       python3 -I "$infra/ci/lean-paranoid/verdict.py" bazel bazel-bin
     ;;
-  *) echo "Usage: $0 fast|paranoid|worker-smoke" >&2; exit 2 ;;
+  *) echo "Usage: $0 fast|paranoid|worker-smoke|rocq" >&2; exit 2 ;;
 esac

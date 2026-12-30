@@ -53,6 +53,7 @@ let
         sha256sum Lean4.out Port.out > SHA256SUMS
       '';
     in {
+      inherit upstream;
       check = pkgs.runCommand "${name}-comparison" {
         nativeBuildInputs = [ checker ];
       } ''
@@ -81,6 +82,14 @@ let
 in {
   packages = {
     checker-image = image;
+    # Dependency-only outputs for actual Bazel compilation and comparison.
+    rocq-tools = pkgs.symlinkJoin {
+      name = "formalized-papers-rocq-tools";
+      paths = [ checker pkgs.bash pkgs.coreutils pkgs.gnugrep pkgs.gawk pkgs.diffutils pkgs.gnused ];
+    };
+    lean-exporter-source = exporter;
+    ictac-upstream-source = ictac.upstream;
+    tcs-upstream-source = tcs.upstream;
     check-ictac = ictac.docker;
     check-tcs = tcs.docker;
   };

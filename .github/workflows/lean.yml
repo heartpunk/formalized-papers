@@ -19,26 +19,31 @@ env:
   LEAN_NUM_THREADS: 2
 
 jobs:
-  fast:
+  fast-lean:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      BAZEL_TASK: fast
     defaults:
       run:
         shell: bash
         working-directory: project
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
           path: project
-      - name: Check out pinned Lean Bazel infrastructure
+      - &infra
+        name: Check out pinned Lean Bazel infrastructure
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: heartpunk/lean-bazel-paranoid
-          ref: 2948fa0ebdaafc888aaa224321368eec335fab20
+          ref: 78cd3d4c52440aad1ee1a5ed58525fb3cb748325
           path: infra
           persist-credentials: false
-      - name: Install Lean 4.36.0
+      - &lean
+        name: Install Lean 4.36.0
         run: |
           test "$(cat lean-toolchain)" = "$ELAN_TOOLCHAIN"
           cd "$RUNNER_TEMP"
@@ -48,13 +53,15 @@ jobs:
           ./elan-init -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$ELAN_TOOLCHAIN"
-      - name: Install pinned Bazel 9.2
+      - &bazel
+        name: Install pinned Bazel 9.2
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/bazel" https://releases.bazel.build/9.2.0/release/bazel-9.2.0-linux-x86_64
           echo "7668a95db1250f12c40407251e4e203b4ec8bf39bc495d2f485b2d8c99048694  $RUNNER_TEMP/bazel" | sha256sum -c
           chmod +x "$RUNNER_TEMP/bazel"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Verify the pinned BuildBuddy worker and build every proof and check
+      - &trusted
+        name: Build and validate with the pinned BuildBuddy worker
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
@@ -73,20 +80,58 @@ jobs:
             "$BUILDBUDDY_API_KEY" "$BUILDBUDDY_API_KEY" > "$auth_rc"
           unset BUILDBUDDY_API_KEY
           export BUILDBUDDY_RC="$auth_rc"
-          if [[ "$VALIDATE_UNCACHED_REMOTE" == true ]]; then
+          if [[ "$BAZEL_TASK" == fast && "$VALIDATE_UNCACHED_REMOTE" == true ]]; then
             checks/bazel.sh worker-smoke
           fi
-          checks/bazel.sh fast
-      - name: Build and validate an untrusted fork locally (no BuildBuddy key)
+          checks/bazel.sh "$BAZEL_TASK"
+      - &fork
+        name: Build and validate an untrusted fork locally (no BuildBuddy key)
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         env:
           LEAN_BAZEL_MODE: direct
           LEAN_BAZEL_PARANOID_ROOT: ${{ github.workspace }}/infra
           BAZEL_JOBS: 2
-        run: checks/bazel.sh fast
+        run: checks/bazel.sh "$BAZEL_TASK"
+
+  rocq:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BAZEL_TASK: rocq
+    defaults:
+      run:
+        shell: bash
+        working-directory: project
+    steps:
+      - *checkout
+      - *infra
+      - *lean
+      - *bazel
+      # Nix supplies the pinned third-party exporter, upstream sources,
+      # Rocq importer and compiler. First-party compilation is in Bazel.
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+        with:
+          github_access_token: ${{ github.token }}
+      - *trusted
+      - *fork
+
+  # Keep the existing required fast check name; neither component may skip.
+  fast:
+    needs: [fast-lean, rocq]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require complete Lean and Rocq validation
+        env:
+          LEAN_RESULT: ${{ needs.fast-lean.result }}
+          ROCQ_RESULT: ${{ needs.rocq.result }}
+        run: |
+          test "$LEAN_RESULT" = success
+          test "$ROCQ_RESULT" = success
 
   paranoid-replay:
-    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@2948fa0ebdaafc888aaa224321368eec335fab20
+    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@78cd3d4c52440aad1ee1a5ed58525fb3cb748325
     with:
       remote-replay: true
       # Ordinary CI accepts legitimate remote cache hits. Uncached execution

@@ -291,6 +291,10 @@ def main (args : List String) : IO UInt32 := do
   | "bazel-axioms" :: modules =>
     CI.bazelAxioms (modules.toArray.map String.toName)
     return 0
+  | ["paperlib-bazel", projectRoot, artifactRoot] =>
+    IO.Process.setCurrentDir (FilePath.mk projectRoot)
+    CI.PaperLib.checkPapers (← CI.paperRoots) (some <| FilePath.mk artifactRoot)
+    return 0
   | ["paperlib-bazel", artifactRoot] =>
     CI.PaperLib.checkPapers (← CI.paperRoots) (some <| FilePath.mk artifactRoot)
     return 0
@@ -298,5 +302,5 @@ def main (args : List String) : IO UInt32 := do
     CI.PaperLib.checkPapers (← CI.paperRoots)
     return 0
   | _ =>
-    IO.eprintln "Usage: lean --run checks/CI.lean fast|paranoid|bazel-lint MODULE...|bazel-axioms MODULE...|paperlib|paperlib-bazel ARTIFACT_ROOT"
+    IO.eprintln "Usage: lean --run checks/CI.lean fast|paranoid|bazel-lint MODULE...|bazel-axioms MODULE...|paperlib|paperlib-bazel [PROJECT_ROOT] ARTIFACT_ROOT"
     return 2

@@ -198,7 +198,7 @@ See the [TCS scope and inventory](../TCS/README.md) for the precise claims.
 
 The extracted IFRL Lean/Bazel replay package is required at an explicit
 checkout path, pinned in the hosted workflow to
-[`2948fa0e`](https://github.com/heartpunk/lean-bazel-paranoid/tree/2948fa0ebdaafc888aaa224321368eec335fab20).
+[`78cd3d4c`](https://github.com/heartpunk/lean-bazel-paranoid/tree/78cd3d4c52440aad1ee1a5ed58525fb3cb748325).
 From a clean checkout, using Lean 4.36.0 and Bazel 9.2:
 
 ```sh
@@ -208,20 +208,22 @@ LEAN_BAZEL_MODE=direct checks/bazel.sh fast
 checks/bazel.sh paranoid
 ```
 
-The fast path builds the complete root proof and check inventory, runs the
-existing lint and allowed-axiom checks as bounded Bazel tests, and builds each
-standalone paper in its own Bazel workspace with that package's own compiler
-options. The pinned upstream PaperLib validators operate on the artifacts from
-that Bazel build. Lake is still used to provision upstream PaperLib dependencies
-and run its tools; it no longer builds the standalone first-party paper in
-this path. The existing Lake commands remain independently useful.
+The fast Lean path builds the complete root proof and check inventory, runs
+the existing lint and allowed-axiom checks as bounded Bazel tests, and captures
+the 13 elaboration-time reports as declared `//:reports` artifacts. Each
+standalone paper builds in its own Bazel workspace with that package's own
+compiler options. The first-party PaperLib validation helper is a Bazel
+executable (`//:paperlib`) operating on those artifacts. Lake still provisions
+upstream PaperLib dependencies and runs the pinned upstream tools; it no
+longer builds the standalone first-party paper in this path. The existing
+Lake commands remain independently useful.
 
 The paranoid path exports Bazel-built proof roots and replays them through all
 six original IFRL kernels. The upstream workflow comparison can check receipts
 against the independent Lake path.
 
 Both hosted gates use the immutable worker/checker extension
-[`2948fa0e`](https://github.com/heartpunk/lean-bazel-paranoid/tree/2948fa0ebdaafc888aaa224321368eec335fab20).
+[`78cd3d4c`](https://github.com/heartpunk/lean-bazel-paranoid/tree/78cd3d4c52440aad1ee1a5ed58525fb3cb748325).
 The `paranoid` gate preserves the patched Nanoda source and independent Lake
 comparison. It sends the seven separate checker targets that depend on one
 portable export to BuildBuddy on trusted repository builds; the patched
@@ -239,9 +241,35 @@ audit tests and PaperLib tools consume the resulting artifacts with the same
 Lean release. Fork pull requests use the explicitly local fast path without
 credentials. Hosted validation of these gates, including the complete
 standalone PaperLib check and independent replay agreement, passed in
-run 107. The existing Nix Rocq comparison
-and other Nix source-check paths still build via Lake, and are not claimed as
-Bazelized. They remain unchanged pending an equivalent Bazel artifact handoff.
+run 107. The separate hosted Rocq job also builds its Lean prerequisites in Bazel.
+The old Nix derivations remain available as independent reference checks
+while the Bazel migration is validated. They are not the new CI build path.
+
+### Bazel Rocq checks
+
+On Linux with Nix available (for dependencies only):
+
+```sh
+LEAN_BAZEL_MODE=direct checks/bazel.sh rocq
+```
+
+The pinned Nix outputs supply Lean's exporter sources, upstream ICTAC/TCS
+sources, and the Rocq 9.1.1 compiler/importer plus utilities. The two selected
+exports consume actual Bazel-built Lean artifacts. `//:ICTAC_comparison` and
+`//:TCS_comparison` run the existing source inventory, primitive normalization,
+SHA-256 checks, proof-term import, first-party Rocq compilation, and comparison
+assumption audits as declared Bazel actions. `//:rocq` aggregates their receipt
+directories; each contains the .vo proof artifacts and the generated Audit.vo
+in addition to the original receipts. These local Rocq actions use the pinned
+Nix compiler closure, not a path assumed to exist on the remote Lean worker.
+With worker mode, the Lean prerequisite compilation is remote and cached.
+
+Targeted local validation compiled both comparison proof sets, verified
+197 ICTAC and 245 TCS requested imports, and matched all 129 ICTAC and 164 TCS
+comparison names. The raw Lean exports and normalized importer inputs match
+existing independent Nix receipts byte-for-byte. The legacy
+`nix run .#check-ictac`, `nix run .#check-tcs` and `nix flake check` routes
+remain independent reference validation, not substitutes for the Bazel targets.
 
 ### BuildBuddy diagnostics
 
