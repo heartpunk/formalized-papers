@@ -165,12 +165,70 @@ theorem Reorder.snoc (h : Reorder I t u) (e : α) : Reorder I (t.snoc e) (u.snoc
   | symm _ ih => exact ih.symm
   | trans _ _ ih jh => exact ih.trans jh
 
+/-- Traces.v, sim_subst. Only pairs of writes have to commute, at any store. -/
+@[expose] def WriteCommutes (J : Event → Event → Prop) : Prop :=
+  ∀ ⦃a b : Write⦄, J (.write a) (.write b) → ∀ σ : Sub,
+    setVar (setVar σ a.x (a.e.sub σ)) b.x (b.e.sub (setVar σ a.x (a.e.sub σ))) =
+    setVar (setVar σ b.x (b.e.sub σ)) a.x (a.e.sub (setVar σ b.x (b.e.sub σ)))
+
+/-- Traces.v, subst_bapply. A permitted exchange preserves the substituted guard. -/
+@[expose] def TestStable (J : Event → Event → Prop) : Prop :=
+  ∀ ⦃a : Write⦄ ⦃b : Guard⦄, J (.write a) (.test b) → ∀ σ : Sub,
+    b.sub (setVar σ a.x (a.e.sub σ)) = b.sub σ
+
+/-- Traces.v, sim_subst__C, on a pair of writes at an arbitrary valuation. -/
+@[expose] def EvalCommutes (J : Write → Write → Prop) : Prop :=
+  ∀ ⦃a b : Write⦄, J a b → ∀ v : Val,
+    setVar (setVar v a.x (a.e.eval v)) b.x (b.e.eval (setVar v a.x (a.e.eval v))) =
+    setVar (setVar v b.x (b.e.eval v)) a.x (a.e.eval (setVar v b.x (b.e.eval v)))
+
+/-- Traces.v, equiv_acc_subst_generic. No symmetry or test law is needed here. -/
+theorem Reorder.acc_subst {J : Event → Event → Prop} (comm : WriteCommutes J)
+    {s r : Sym} (h : Reorder J s r) (σ : Sub) : finalSub σ s = finalSub σ r := by
+  induction h with
+  | refl => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih jh => exact ih.trans jh
+  | @swap p z a b hab =>
+    induction z with
+    | empty =>
+      cases a <;> cases b <;> first | rfl | exact comm hab (finalSub σ p)
+    | snoc _ e ih => cases e <;> simp only [Trace.cat, finalSub, ih]
+
+/-- Traces.v, equiv_pc_generic, together with the permutation and store facts. -/
+theorem Reorder.symbolic {J : Event → Event → Prop}
+    (sym : ∀ ⦃a b⦄, J a b → J b a) (comm : WriteCommutes J) (stable : TestStable J)
+    {s r : Sym} (h : Reorder J s r) : SEq s r := by
+  refine h.least symbolic_equivalence ?_
+  intro p z a b hab
+  refine SEq.cat ?_ z
+  refine ⟨perm_swap _ _ _, Reorder.acc_subst comm (.swap p .empty hab), ?_⟩
+  intro v
+  cases a with
+  | write w =>
+    cases b with
+    | write => exact .rfl
+    | test => simp only [Feasible, pc, subst, finalSub, stable hab]
+  | test =>
+    cases b with
+    | write => simp only [Feasible, pc, subst, finalSub, stable (sym hab)]
+    | test =>
+      simp only [Feasible, pc, subst, finalSub, Guard.eval, Bool.and_eq_true]
+      exact ⟨fun k => ⟨⟨k.1.1, k.2⟩, k.1.2⟩, fun k => ⟨⟨k.1.1, k.2⟩, k.1.2⟩⟩
+
+/-- Traces.v, equiv_acc_val_generic, with the permutation recorded as well. -/
+theorem Reorder.concrete {J : Write → Write → Prop} (comm : EvalCommutes J)
+    {s r : Con} (h : Reorder J s r) : CEq s r :=
+  h.least concrete_equivalence fun p z _ _ hab =>
+    CEq.cat ⟨perm_swap _ _ _, fun v => comm hab (finalVal v p)⟩ z
+
 /-- Theorem 3.8, symbolic traces. -/
 theorem reorder_sym {s t : Sym} (h : Reorder Free s t) : SEq s t :=
-  h.least symbolic_equivalence (fun p z _ _ free => (swap_free p free).cat z)
+  h.symbolic (fun _ _ e => e.symm) (fun _ _ e => (swap_writes .empty e).store)
+    (fun _ _ e σ => Guard.ignore (e.2.1 _ rfl) σ _)
 
 /-- Theorem 3.8, concrete traces. -/
 theorem reorder_con {s t : Con} (h : Reorder FreeWrites s t) : CEq s t :=
-  h.least concrete_equivalence (fun p z _ _ free => (swap_concrete p free).cat z)
+  h.concrete fun _ _ e => (swap_concrete .empty e).store
 
 end Papers.compositional_symbolic_por

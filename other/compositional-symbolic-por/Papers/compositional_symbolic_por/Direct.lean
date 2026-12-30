@@ -43,6 +43,70 @@ variable {α β : Type}
 inductive Under (R : Rel α) : Rel α where
   | ctx (c : Context) {s t r u} (step : R s t r u) : Under R (c.plug s) t (c.plug r) u
 
+/-- TraceSemantics.v:26–29, curried as in Rel. Neither the state nor the
+statement type is fixed. The same admitted function surrounds both endpoints. -/
+inductive ContextRed.{u,v} {X : Type u} {Y : Type v} (allowed : (Y → Y) → Prop)
+    (head : Y → X → Y → X → Prop) : Y → X → Y → X → Prop where
+  | lift {f : Y → Y} (ok : allowed f) {s t r w} (step : head s t r w) :
+      ContextRed allowed head (f s) t (f r) w
+
+/-- Parallel.v: the grammar as a predicate on functions. -/
+inductive IsContext : (Stmt → Stmt) → Prop where
+  | hole : IsContext (fun s => s)
+  | seq {f} (h : IsContext f) (b : Stmt) : IsContext (fun s => .seq (f s) b)
+  | left {f} (h : IsContext f) (b : Stmt) : IsContext (fun s => .par (f s) b)
+  | right (a : Stmt) {f} (h : IsContext f) : IsContext (fun s => .par a (f s))
+
+/-- Every syntactic context gives an admitted function. -/
+theorem Context.admitted (c : Context) : IsContext c.plug := by
+  induction c with
+  | hole => exact .hole
+  | seq _ b ih => exact .seq ih b
+  | left _ b ih => exact .left ih b
+  | right a _ ih => exact .right a ih
+
+/-- The function grammar adds no new contexts. -/
+theorem IsContext.represented {f} (h : IsContext f) : ∃ c : Context, f = c.plug := by
+  induction h with
+  | hole => exact ⟨.hole, rfl⟩
+  | seq _ b ih => obtain ⟨c, rfl⟩ := ih; exact ⟨.seq c b, rfl⟩
+  | left _ b ih => obtain ⟨c, rfl⟩ := ih; exact ⟨.left c b, rfl⟩
+  | right a _ ih => obtain ⟨c, rfl⟩ := ih; exact ⟨.right a c, rfl⟩
+
+/-- Parallel.v, context_comp. -/
+theorem IsContext.comp {f g} (hf : IsContext f) (hg : IsContext g) :
+    IsContext (fun s => f (g s)) := by
+  induction hf with
+  | hole => exact hg
+  | seq _ b ih => exact .seq ih b
+  | left _ b ih => exact .left ih b
+  | right a _ ih => exact .right a ih
+
+/-- TraceSemantics.v, context_injective. -/
+theorem IsContext.injective {f} (h : IsContext f) {s r} (eq : f s = f r) : s = r := by
+  induction h with
+  | hole => exact eq
+  | seq _ _ ih => exact ih (Stmt.seq.inj eq).1
+  | left _ _ ih => exact ih (Stmt.par.inj eq).1
+  | right _ _ ih => exact ih (Stmt.par.inj eq).2
+
+/-- TraceSemantics.v, under_C. Only the grammar instance needs composition. -/
+theorem ContextRed.under {R : Rel α} {s t r w f}
+    (d : ContextRed IsContext R s t r w) (hf : IsContext f) :
+    ContextRed IsContext R (f s) t (f r) w := by
+  cases d with
+  | lift hg step => exact .lift (hf.comp hg) step
+
+/-- The specialization is exact for every head relation, including POR heads. -/
+theorem under_iff {R : Rel α} {s t r w} :
+    Under R s t r w ↔ ContextRed IsContext R s t r w := by
+  constructor
+  · rintro ⟨c, e⟩
+    exact .lift c.admitted e
+  · rintro ⟨h, e⟩
+    obtain ⟨c, rfl⟩ := h.represented
+    exact .ctx c e
+
 /-- Figure 3, left column. The two symbolic branch choices have no premises. -/
 inductive SHead : Rel Sym where
   | assign {t x e} :
@@ -89,13 +153,20 @@ inductive Run (R : Rel α) : Rel α where
 
 variable {R : Rel α} {S : Rel β} {A : α → β → Prop} {P : α → Prop}
 
-/-- A simulation of heads lifts through the same context on either side. -/
-theorem Matches.context (h : Matches R S A P) : Matches (Under R) (Under S) A P := by
+/-- Head simulation lifts for any shared predicate, even without injectivity. -/
+theorem Matches.liftContext (h : Matches R S A P) (allowed : (Stmt → Stmt) → Prop) :
+    Matches (ContextRed allowed R) (ContextRed allowed S) A P := by
   intro s r t u t' a step ok
   cases step with
-  | ctx c e =>
+  | lift hf e =>
     obtain ⟨u', d, b⟩ := h a e ok
-    exact ⟨u', .ctx c d, b⟩
+    exact ⟨u', .lift hf d, b⟩
+
+/-- Figure 3 specializes the general lifting to the function grammar. -/
+theorem Matches.context (h : Matches R S A P) : Matches (Under R) (Under S) A P := by
+  intro s r t u t' a step ok
+  obtain ⟨u', d, b⟩ := h.liftContext IsContext a (under_iff.mp step) ok
+  exact ⟨u', under_iff.mpr d, b⟩
 
 /-- Induction on the last step, preserving the statement at every matched endpoint. -/
 theorem Matches.run (h : Matches R S A P) (mono : PrefixClosed R P) :

@@ -15,6 +15,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 public import Papers.compositional_symbolic_por.ArtifactExamples
+public import Papers.compositional_symbolic_por.ArtifactSupport
+public import Papers.compositional_symbolic_por.Exchange
 public import Papers.compositional_symbolic_por.Continuation
 public import Papers.compositional_symbolic_por.PrintedExamples
 public import Papers.compositional_symbolic_por.Representatives
