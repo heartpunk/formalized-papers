@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "higher-order-pattern-anti-unification"
+  description: "Partial Lean 4 formalization of Higher-Order Pattern Anti-Unification in Linear Time: syntax and permuting matching."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Higher-Order Pattern Anti-Unification in Linear Time"
+    authors:
+      - "Alexander Baumgartner"
+      - "Temur Kutsia"
+      - "Jordi Levy"
+      - "Mateu Villaret"
+    id: "higher-order-pattern-anti-unification"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2017
+    url: "https://doi.org/10.1007/s10817-016-9383-3"
+    source_category: "journals"
+    note: "Section 2 syntax, Definition 2 and the matching portion of Example 1. The literal Lemma 4 needs a freshness qualification; no linear-time result is claimed."
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+    note: "PaperLib supplies package validation. The proof modules use only Lean."
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  axioms:
+    - propext
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "unchecked"
