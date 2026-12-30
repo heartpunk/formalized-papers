@@ -193,3 +193,32 @@ changing the conditional declarations compared with Rocq. These proofs adapt
   in the port’s syntax. `while_T'` reaches the left-associated residual instead.
 
 See the [TCS scope and inventory](../TCS/README.md) for the precise claims.
+
+## Bazel migration (local review)
+
+The extracted IFRL Lean/Bazel replay package is required at an explicit
+checkout path. From a clean checkout, using Lean 4.36.0 and Bazel 9.2:
+
+```sh
+export LEAN_BAZEL_PARANOID_ROOT=/absolute/path/to/lean-bazel-paranoid
+checks/bazel.sh fast
+checks/bazel.sh paranoid
+```
+
+The fast path builds the complete root proof and check inventory, runs the
+existing lint and allowed-axiom checks as bounded Bazel tests, and builds each
+standalone paper in its own Bazel workspace with that package's own compiler
+options. The pinned upstream PaperLib validators operate on the artifacts from
+that Bazel build. Lake is still used to provision upstream PaperLib dependencies
+and run its tools; it no longer builds the standalone first-party paper in
+this path. The existing Lake commands remain independently useful.
+
+The paranoid path exports Bazel-built proof roots and replays them through all
+six original IFRL kernels. The upstream workflow comparison can check receipts
+against the independent Lake path.
+
+Migration is not complete: current required workflows have not yet switched
+to the new immutable reusable repo pin; actual BuildBuddy execution and the
+complete standalone PaperLib check are pending. The existing Nix Rocq comparison
+and other Nix source-check paths still build via Lake, and are not claimed as
+Bazelized. They remain unchanged pending an equivalent Bazel artifact handoff.

@@ -1,5 +1,6 @@
 import Lean
 import Lake.Load.Manifest
+import Lake.CLI.BuiltinLint
 
 /-!
 Run either job from the repository root with Lean 4.36.
@@ -106,8 +107,8 @@ def checkModuleAxioms (name : Name) : CoreM Unit := do
         throwError "{name}: {decl} uses unexpected axiom {axiomName}"
   IO.println s!"Audited {name}: {declarations.size} declarations"
 
-def loadProofs (modules : Array Name) : IO Environment := do
-  initSearchPath (← findSysroot) [buildDir]
+def loadProofs (modules : Array Name) (roots : Lean.SearchPath := [buildDir]) : IO Environment := do
+  initSearchPath (← findSysroot) roots
   -- The axiom audit needs persistent environment extensions.
   unsafe enableInitializersExecution
   let imports := modules.map fun name => ({ module := name } : Import)
@@ -166,10 +167,27 @@ def lintTargets (root : FilePath) : IO (List String) := do
     throw <| IO.userError s!"No paper modules in {root}"
   return slugs.eraseDups.map fun slug => s!"Papers.{slug}"
 
-def checkStandalone (root : FilePath) : IO Unit := do
+def checkStandalone (root : FilePath) (artifacts : Option FilePath := none) : IO Unit := do
   shareDependencies root
   run "lake" #["exe", "PaperLib/cache", "get"] root
-  run "lake" #["build", "--wfail"] root
+  match artifacts with
+  | none => run "lake" #["build", "--wfail"] root
+  | some artifacts =>
+    -- The same package-specific Lean options were used by Bazel. Reject
+    -- stale Lake outputs instead of allowing them to mask missing modules.
+    let destination := root / ".lake/build/lib/lean"
+    let files ← trackedFiles (root / "Papers/*.lean").toString
+    if files.isEmpty then throw <| IO.userError s!"No proof sources under {root}"
+    let sourceRoots : Lean.SearchPath := [root]
+    for file in files do
+      let some name ← searchModuleNameOfFileName file sourceRoots
+        | throw <| IO.userError s!"Cannot determine module for {file}"
+      unless ← (modToFilePath artifacts name "olean").pathExists do
+        throw <| IO.userError s!"Standalone Bazel build missed {file}"
+    if ← destination.pathExists then
+      throw <| IO.userError s!"Unexpected pre-existing standalone Lake outputs at {destination}"
+    IO.FS.createDirAll (root / ".lake/build/lib")
+    run "ln" #["-s", (← IO.FS.realPath artifacts).toString, destination.toString]
   -- With --no-build, runLinter silently skips custom linters missing from the cache.
   run "lake" #["build", "--wfail", "PaperLib.Meta.Linters"] root
   for target in ← lintTargets root do
@@ -177,13 +195,14 @@ def checkStandalone (root : FilePath) : IO Unit := do
   run "lake" #["exe", "module-system", "Papers"] root
   run "lake" #["exe", "axioms", "--root", "Papers"] root
 
-def checkPapers (papers : List FilePath) : IO Unit := do
+def checkPapers (papers : List FilePath) (artifactRoot : Option FilePath := none) : IO Unit := do
   if papers.isEmpty then
     throw <| IO.userError "No tracked formalization.yaml files"
   papers.forM checkPin
   let scripts ← scriptsDir
   papers.forM (validate scripts)
-  papers.forM checkStandalone
+  for root in papers do
+    checkStandalone root (artifactRoot.map (· / root))
 
 end PaperLib
 
@@ -218,6 +237,28 @@ def replayKernels : IO UInt32 := do
   if status != 0 && diagnostics.contains "bwrap:" then return 2
   return status
 
+-- Bazel supplies the complete module inventory, compiled artifacts, and source
+-- search paths. Use the same builtin lint machinery as Lake, without rebuilding.
+def bazelLint (modules : Array Name) : IO Unit := do
+  if modules.isEmpty then throw <| IO.userError "Empty Bazel proof inventory"
+  let lintArgs : Lake.BuiltinLint.Args := {
+    lintOnly := true
+    linterOverrides := #[
+      (`linter.unusedVariables, true),
+      (`linter.unusedSimpArgs, true),
+      (`linter.deprecated, true),
+      (`linter.extra.unreachableTactic, true)]
+    mods := modules
+  }
+  initSearchPath (← findSysroot)
+  let status ← Lake.BuiltinLint.run lintArgs
+  unless status == 0 do throw <| IO.userError s!"Builtin lint failed: {status}"
+
+def bazelAxioms (modules : Array Name) : IO Unit := do
+  if modules.isEmpty then throw <| IO.userError "Empty Bazel proof inventory"
+  let env ← loadProofs modules []
+  checkAxioms env modules
+
 def paranoid : IO UInt32 := do
   let start ← IO.monoMsNow
   try
@@ -244,6 +285,18 @@ def main (args : List String) : IO UInt32 := do
     CI.fast
     return 0
   | ["paranoid"] => CI.paranoid
+  | "bazel-lint" :: modules =>
+    CI.bazelLint (modules.toArray.map String.toName)
+    return 0
+  | "bazel-axioms" :: modules =>
+    CI.bazelAxioms (modules.toArray.map String.toName)
+    return 0
+  | ["paperlib-bazel", artifactRoot] =>
+    CI.PaperLib.checkPapers (← CI.paperRoots) (some <| FilePath.mk artifactRoot)
+    return 0
+  | ["paperlib"] =>
+    CI.PaperLib.checkPapers (← CI.paperRoots)
+    return 0
   | _ =>
-    IO.eprintln "Usage: lean --run checks/CI.lean fast|paranoid"
+    IO.eprintln "Usage: lean --run checks/CI.lean fast|paranoid|bazel-lint MODULE...|bazel-axioms MODULE...|paperlib|paperlib-bazel ARTIFACT_ROOT"
     return 2
