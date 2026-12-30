@@ -43,9 +43,7 @@ jobs:
             if [[ $path == *.lean ||
                   ${path##*/} == lean-toolchain ||
                   ${path##*/} == lakefile.toml ||
-                  ${path##*/} == lake-manifest.json ||
-                  ${path##*/} == formalization.yaml ||
-                  $path == .github/workflows/lean.yml ]]; then
+                  ${path##*/} == lake-manifest.json ]]; then
               exit 0
             fi
           done < "$paths"
