@@ -233,3 +233,22 @@ credentials. Actual hosted validation, including the complete standalone
 PaperLib check, remains pending. The existing Nix Rocq comparison
 and other Nix source-check paths still build via Lake, and are not claimed as
 Bazelized. They remain unchanged pending an equivalent Bazel artifact handoff.
+
+### BuildBuddy diagnostics
+
+Remote builds enable zstd cache compression, negotiated FastCDC chunking,
+and detailed timing profiles with target labels and primary outputs. Local
+audit tests use Bazel's standalone test strategy; compiler actions remain
+remote. Each invocation uses a private unique diagnostics directory outside
+the checkout. Raw gRPC logs are not uploaded. The uncached smoke uses a
+JSON execution log for its explicit remote execution verdict; other worker
+invocations use compressed compact execution logs, automatically published
+by Bazel 9.2 to the private BuildBuddy organization's BES. No raw logs are
+uploaded as public GitHub artifacts. CI removes the local copies on exit.
+
+To keep compact execution logs exclusively local, set
+`LEAN_BAZEL_PRIVATE_LOGS=true` on a developer invocation. This disables BES
+for those diagnostic invocations, but not remote execution or caching.
+Local private logs are retained for seven days in the user's cache directory
+and pruned on the next invocation. JSON and compact execution logs cannot
+be enabled together.
