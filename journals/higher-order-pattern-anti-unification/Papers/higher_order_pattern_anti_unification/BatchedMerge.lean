@@ -241,10 +241,141 @@ theorem representative_keys_nodup (groups : List (List AUP)) (nd : groups.flatte
         (List.mem_append_left _ List.mem_cons_self) e.symm
       exact disjoint q List.mem_cons_self q (List.mem_flatten.mpr ⟨g,hg,qg⟩) rfl
 
+/-- One probe compares one typed token, regardless of payload size.
+Return the first rank (length on absence) and actual probes together. -/
+@[expose] def rankScan (t : KeyToken) : List KeyToken → Nat × Nat
+  | [] => (0, 0)
+  | x :: xs =>
+    if x = t then (0, 1) else
+      let r := rankScan t xs
+      (r.1 + 1, r.2 + 1)
+
+theorem rankScan_spec (t : KeyToken) (xs : List KeyToken) :
+    (rankScan t xs).1 = xs.findIdx (fun x => decide (x = t)) ∧
+    (rankScan t xs).2 ≤ xs.length := by
+  induction xs with
+  | nil => exact ⟨rfl, Nat.le_refl _⟩
+  | cons x xs ih =>
+    by_cases h : x = t
+    · simp [rankScan, List.findIdx_cons, h]
+    · simp [rankScan, List.findIdx_cons, h, ih.1, ih.2]
+
+/-- The cost of a successful search includes the matching cell itself. -/
+theorem rankScan_hit (t : KeyToken) (xs : List KeyToken) (h : t ∈ xs) :
+    (rankScan t xs).2 = (rankScan t xs).1 + 1 := by
+  induction xs with
+  | nil => cases h
+  | cons x xs ih =>
+    by_cases e : x = t
+    · simp [rankScan, e]
+    · have m := (List.mem_cons.mp h).resolve_left (Ne.symm e)
+      simp [rankScan, e, ih m]
+
+/-- Emit a whole word from one lookup, sharing the rank across bit positions. -/
+@[expose] def rankedWords (a : List KeyToken) (w : Nat) :
+    List KeyToken → List Bool × Nat
+  | [] => ([], 0)
+  | x :: xs =>
+    let r := rankScan x a
+    let v := BitVec.ofNat w r.1
+    let rest := rankedWords a w xs
+    (List.ofFn (fun i : Fin w => v.getLsbD i) ++ rest.1, r.2 + rest.2)
+
+theorem rankedWords_spec (a ts : List KeyToken) :
+    let out := rankedWords a (a.length.log2 + 1) ts
+    out.1 = (WordEncoding.ofAlphabet a).words ts ∧ out.2 ≤ ts.length * a.length := by
+  induction ts with
+  | nil => exact ⟨rfl, Nat.zero_le _⟩
+  | cons x xs ih =>
+    obtain ⟨eq, le⟩ := ih
+    constructor
+    · simp only [rankedWords, eq, (rankScan_spec x a).1, WordEncoding.words,
+        List.flatMap_cons, WordEncoding.ofAlphabet]
+    · simp only [rankedWords, List.length_cons, Nat.succ_mul]
+      have h := (rankScan_spec x a).2
+      omega
+
+/-- A new leading token adds exactly one comparison to every miss past it. -/
+theorem rankedWords_skip (x : KeyToken) (a ts : List KeyToken) (w : Nat) (h : x ∉ ts) :
+    (rankedWords (x :: a) w ts).2 = (rankedWords a w ts).2 + ts.length := by
+  induction ts with
+  | nil => rfl
+  | cons y ys ih =>
+    have ne : x ≠ y := fun e => h (List.mem_cons.mpr (.inl e))
+    have rest := ih (fun m => h (List.mem_cons.mpr (.inr m)))
+    simp only [rankedWords, rankScan, ite_eq_right ne, List.length_cons] at *
+    omega
+
+/-- Exact triangular comparison count for encoding a duplicate-free vocabulary
+against itself. This diagnoses the reference ranker on token streams, without
+asserting that all such streams arise from reachable stores. -/
+theorem rankedWords_distinct (a : List KeyToken) (w : Nat) (h : a.Nodup) :
+    2 * (rankedWords a w a).2 = a.length * (a.length + 1) := by
+  induction a with
+  | nil => rfl
+  | cons x xs ih =>
+    obtain ⟨hx, nd⟩ := List.nodup_cons.mp h
+    have prev := ih nd
+    have one : (rankScan x (x :: xs)).2 = 1 := by simp [rankScan]
+    simp only [rankedWords, one]
+    change 2 * (1 + (rankedWords (x :: xs) w xs).2) =
+      (xs.length + 1) * (xs.length + 1 + 1)
+    rw [rankedWords_skip x xs xs w hx, Nat.succ_mul xs.length,
+      Nat.mul_succ xs.length (xs.length + 1)]
+    omega
+
+/-- Compute the canonical token sequence once per equation for reuse in
+both the alphabet and the encoding pass. -/
+@[expose] def rows (qs : List AUP) : List (List KeyToken × AUP) :=
+  qs.map fun q => (mergeTokens q.mergeKey, q)
+
+/-- Encode cached rows, accumulating token comparisons separately from trie visits. -/
+@[expose] def rankRows (a : List KeyToken) (w : Nat) :
+    List (List KeyToken × AUP) → List (List Bool × AUP) × Nat
+  | [] => ([], 0)
+  | (ts, q) :: rest =>
+    let bits := rankedWords a w ts
+    let tail := rankRows a w rest
+    ((bits.1, q) :: tail.1, bits.2 + tail.2)
+
+theorem rankRows_spec (a : List KeyToken) (qs : List AUP) :
+    let out := rankRows a (a.length.log2 + 1) (rows qs)
+    out.1 = qs.map (fun q => (q.mergeBits (.ofAlphabet a), q)) ∧
+    out.2 ≤ ((rows qs).flatMap Prod.fst).length * a.length := by
+  induction qs with
+  | nil => exact ⟨rfl, Nat.zero_le _⟩
+  | cons q qs ih =>
+    obtain ⟨eq, le⟩ := ih
+    obtain ⟨same, cost⟩ := rankedWords_spec a (mergeTokens q.mergeKey)
+    simp only [rows, List.map_cons, rankRows, List.flatMap_cons, List.length_append,
+      Nat.add_mul] at *
+    refine ⟨?_, Nat.add_le_add cost le⟩
+    rw [same, eq]
+    rfl
+
+/-- The actual Mer classification, instrumented with rank probes. -/
+@[expose] def State.rankGroups (st : State) : (List (List AUP) × Nat) × Nat :=
+  let rs := rows st.store
+  let a := rs.flatMap Prod.fst
+  let r := rankRows a (a.length.log2 + 1) rs
+  (bitGroups r.1, r.2)
+
+theorem State.rankGroups_spec (st : State) :
+    st.rankGroups.1 = st.groupedStoreConcrete ∧
+    st.rankGroups.2 ≤ (5 * weight st.store) * (5 * weight st.store) := by
+  have a : (rows st.store).flatMap Prod.fst = st.keyAlphabet := by
+    simp [rows, List.flatMap_map, State.keyAlphabet]
+  unfold State.rankGroups
+  simp only [a]
+  obtain ⟨eq, le⟩ := rankRows_spec st.keyAlphabet st.store
+  rw [a] at le
+  exact ⟨congrArg bitGroups eq, Nat.le_trans le (Nat.mul_le_mul st.keyAlphabet_length_le
+    st.keyAlphabet_length_le)⟩
+
 /-- Batch the concrete, finite-vocabulary trie classification and
 execute each group's removals. -/
 @[expose] def State.mergeBatched (st : State) : Option State :=
-  mergeGroups [] st st.groupedStoreConcrete.1
+  mergeGroups [] st st.rankGroups.1.1
 
 /-- Functional part of Lemma 6: executable grouping and batch removal
 yield an actual saturated Mer derivation, with one representative
@@ -281,6 +412,8 @@ theorem State.mergeBatched_correct (st : State) (hw : st.wellFormed) (hs : st.sc
     have nn := (p.map AUP.mergeKey).nodup_iff.mp fn
     simp only [List.map_cons] at nn
     exact (List.nodup_cons.mp nn).1 (List.mem_cons.mpr (Or.inl eq))
+  unfold State.mergeBatched
+  rw [st.rankGroups_spec.1]
   exact ⟨final,run,steps,final.terminal_of_pending_empty ef sat,rep⟩
 
 /-- AUPs discarded by the batch plan, with one tail per group. -/

@@ -182,7 +182,7 @@ and clash premises, reduction sequence, resulting substitution and store.
 
 The implementation is not a claim about the paper's complexity. In
 particular, list search and equality checks need not be linear-time. The
-paper's word-cost assumption, phase decomposition and indexed shared
+paper's word-cost assumption, operation costs and indexed shared
 representations remain to be formalized.
 
 ## Source observations
@@ -201,8 +201,7 @@ representations remain to be formalized.
 - Theorem 3's abstraction step writes the binder substitution in the
   opposite direction to rule Abs. Its proof also assumes without loss
   of generality that the compared pattern is already an lgg; the
-  eventual formal proof must establish that existence or avoid the
-  premise.
+  Lean proof in `theorem_three` avoids this premise.
 - Lemma 4 states its hypotheses for arbitrary selected variable sets.
   With `t = f(y,x)`, `s = f(y,y)`, `D = {x}`, `R = {y}`,
   a valid matcher sends `x` to `y`. The prescribed closures are
@@ -255,6 +254,23 @@ artifact or an implementation meeting its time bound.
   input weight is counted once, with total ≤ original store size. The
   trie visit bound counts grouping after key construction only.
 
+### Executed rank costs in the third phase
+
+For the Complexity section, Lemmas 5–6, `State.mergeBatched` now consumes
+`State.rankGroups`. It caches each equation’s token sequence, constructs
+the store alphabet from those rows, then looks up each token once and
+shares the resulting rank across the output bits. `State.rankGroups_spec`
+proves equality to the original groups **and** trie visit count, including
+representative order. The second counter records calls to typed token
+equality during the scans. Its upper bound is (5 × store weight)².
+
+`rankedWords_distinct` gives exactly n(n+1)/2 comparisons for n distinct
+tokens encoded against their own sequence. This is a property of the
+encoder’s input domain. It does not establish a lower bound on reachable
+stores. A comparison of structural types or names can itself take many
+operations. Neither this counter nor trie visits include that work,
+closure construction, bit generation, matching or substitution updates.
+
 ## Remaining paper scope: the actual linear-time algorithm
 
 Theorem 5 and the concrete execution-cost portions of Lemmas 2–6 remain
@@ -262,7 +278,7 @@ open. The paper explicitly counts pointer, symbol and de Bruijn index
 operations as constant-time words, distinguishing bit-level logarithmic
 factors. The reference implementation cannot justify these assumptions:
 it scans pending lists and free-occurrence/argument lists, constructs
-canonical closures repeatedly, performs linear rank lookups and
+canonical closures with list operations, performs linear rank lookups and
 comparison sorting, and composes ordinary tree substitutions.
 Its fresh allocator chooses one longer name than the largest forbidden
 name, avoiding the sum-based existence witness's exponential name

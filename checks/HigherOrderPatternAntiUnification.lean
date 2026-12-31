@@ -32,6 +32,9 @@ import Lean
 
 open Papers.higher_order_pattern_anti_unification
 
+#print axioms rankedWords_distinct
+#print axioms rankScan_hit
+#print axioms State.rankGroups_spec
 #print axioms LongNormal.hasType
 #print axioms matcher_unique
 #print axioms matcher_sound
