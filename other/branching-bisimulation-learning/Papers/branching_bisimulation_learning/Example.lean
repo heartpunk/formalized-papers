@@ -50,7 +50,6 @@ def rank (s t : State) : Nat := s.2.toNat + t.2.toNat
 theorem a_iff (s : State) : cls s = 0 ↔ s.1 ≤ 0 := by
   rw [classify]
   by_cases hs : s.1 ≤ 0 <;> by_cases h₁ : 2 * s.1 ≤ s.2 <;> simp [hs, h₁]
-  all_goals first | contradiction | omega
 
 theorem b_iff (s : State) : cls s = 1 ↔ 0 < s.1 ∧ 2 * s.1 ≤ s.2 := by
   rw [classify]
