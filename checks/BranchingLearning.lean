@@ -1,0 +1,30 @@
+import Papers.branching_bisimulation_learning.Example
+open Papers.branching_bisimulation_learning
+#print axioms block
+#print axioms selected
+#print axioms corollaryOne
+#print axioms covered
+#print axioms flatten
+#print axioms assemble
+#print axioms selectFinite
+#print axioms witness
+#print axioms Example.figureFour
+#print axioms extraction
+#print axioms Example.labels
+#print axioms Example.classify
+#print axioms Example.a_iff
+#print axioms Example.b_iff
+#print axioms Example.c_iff
+#print axioms Example.stopped
+#print axioms Example.diverging
+#print axioms Example.halt
+#print axioms Example.descend
+#print axioms Example.valid
+#print axioms sound
+#print axioms theoremTwo
+#print axioms theoremThree
+#print axioms Example.learned
+#print axioms Example.quotient
+#print axioms Example.replay
+#print axioms piecewise
+#print axioms Example.both_behaviors

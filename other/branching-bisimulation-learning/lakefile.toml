@@ -1,0 +1,21 @@
+name = "branching-bisimulation-learning"
+defaultTargets = ["Papers_branching_bisimulation_learning"]
+platformIndependent = true
+enableArtifactCache = true
+restoreAllArtifacts = true
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+warningAsError = true
+warn.sorry = true
+
+[[require]]
+name = "PaperLib"
+git = "https://github.com/google-deepmind/formal-papers"
+rev = "6fbdced1be1cb1154052f19f5ca64052e32dc819"
+
+[[lean_lib]]
+name = "Papers_branching_bisimulation_learning"
+roots = []
+globs = ["Papers.branching_bisimulation_learning.+"]
