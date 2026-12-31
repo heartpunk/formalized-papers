@@ -114,5 +114,6 @@ in {
     certified-antiunification = leanCheck { name = "CertifiedAntiunification"; };
     branchingLearning = leanCheck { name = "BranchingLearning"; };
     applicativeMatching = leanCheck { name = "ApplicativeMatching"; };
+    schematicProofs = leanCheck { name = "SchematicProofs"; };
   };
 }
