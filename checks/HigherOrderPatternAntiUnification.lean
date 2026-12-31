@@ -1,3 +1,5 @@
+import Papers.higher_order_pattern_anti_unification.WordLabels
+import Papers.higher_order_pattern_anti_unification.Projected
 import Papers.higher_order_pattern_anti_unification.WordSolve
 import Papers.higher_order_pattern_anti_unification.WordRows
 import Papers.higher_order_pattern_anti_unification.WordKey
@@ -279,3 +281,31 @@ run_cmd do
     let n := t.nodeSize + s.nodeSize
     unless count ≤ 132*n+4 do throw (IO.userError "Word visit bound exceeded")
     IO.println s!"Word solution for {n} input nodes in {count} visits."
+
+#print axioms Examples.reverse_generalities
+#print axioms Examples.pre_merge_not_instance
+#print axioms Compact.Words.compute_least
+
+#print axioms Compact.Words.compute_labelled
+#print axioms Compact.Words.compute_encoded
+#eval do
+  let c := Term.const ⟨"c",Examples.ι⟩
+  let x := Term.lam Examples.unary (.app (.bound 0) c)
+  let y := Term.lam Examples.unary c
+  let cases := [Examples.exampleOneProblem, Examples.permutationProblem, Examples.nestedProblem]
+  for (t,s) in [(x,y),(x,x)] ++ cases.map (fun (q : AUP) => (q.left,q.right)) do
+    let input := Compact.Words.encode t s
+    let xs := (Compact.Words.vocabulary t s).reverse
+    let shifted := KeyToken.app :: xs
+    let pairs := [input,(Compact.Words.ref shifted t,Compact.Words.ref shifted s)]
+    let limit := maxNameBytes (t.freeOccurrences ++ s.freeOccurrences)
+    for (l,r) in pairs do
+      let (some tree,count) := Compact.Words.compute l r |
+        throw (IO.userError "Missing projected tree")
+      unless some (tree.render limit) == Compact.materialize t s do
+        throw (IO.userError "Projection changed the result")
+      let n := t.nodeSize + s.nodeSize
+      unless count ≤ 144*n+4*shifted.length+7 do
+        throw (IO.userError "Projected word visit bound exceeded")
+      IO.println s!"Explicit tree for {n} nodes in {count} visits."
+#print axioms Examples.last_merge_choices

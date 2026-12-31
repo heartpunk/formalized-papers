@@ -43,7 +43,7 @@ The package metadata selects the Apache-2.0 option for Formal Papers validation.
 | Lemma 4, functional equivalence for same-typed long-normal inputs with explicit range freshness; joint pair classification | [Closure.lean](Papers/higher_order_pattern_anti_unification/Closure.lean) |
 | Example 1 remaining inputs, printed discrepancy, and Example 2 quadratic family | [FurtherExamples.lean](Papers/higher_order_pattern_anti_unification/FurtherExamples.lean) |
 | §5 compact frame, indexed Sol and typed Mer signatures | [Compact.lean](Papers/higher_order_pattern_anti_unification/Compact.lean), [Narrow.lean](Papers/higher_order_pattern_anti_unification/Narrow.lean), [Coordinates.lean](Papers/higher_order_pattern_anti_unification/Coordinates.lean) |
-| §5 Theorem 5, canonical word input to shared least generalizer, counted visits | [WordInput.lean](Papers/higher_order_pattern_anti_unification/WordInput.lean), [WordFrame.lean](Papers/higher_order_pattern_anti_unification/WordFrame.lean), [WordKey.lean](Papers/higher_order_pattern_anti_unification/WordKey.lean), [WordRows.lean](Papers/higher_order_pattern_anti_unification/WordRows.lean), [WordSolve.lean](Papers/higher_order_pattern_anti_unification/WordSolve.lean) |
+| §5 Theorem 5, bounded word input to explicit least generalizer, counted visits | [WordInput.lean](Papers/higher_order_pattern_anti_unification/WordInput.lean), [WordFrame.lean](Papers/higher_order_pattern_anti_unification/WordFrame.lean), [WordKey.lean](Papers/higher_order_pattern_anti_unification/WordKey.lean), [WordRows.lean](Papers/higher_order_pattern_anti_unification/WordRows.lean), [WordSolve.lean](Papers/higher_order_pattern_anti_unification/WordSolve.lean), [Projected.lean](Papers/higher_order_pattern_anti_unification/Projected.lean), [WordLabels.lean](Papers/higher_order_pattern_anti_unification/WordLabels.lean) |
 | Lemma 4, counterexample to literal unrestricted statement | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
 
 Terms use typed symbols and de Bruijn indices. The mutually inductive
@@ -230,6 +230,37 @@ counted operations and remaining costs are detailed below.
 - The paper's generality relation is most naturally a preorder before
   taking the mutual-instance quotient; Theorem 4 expresses mutual
   generality. The relation is formalized with finite well-typed substitutions and typed βη conversion; reflexivity and transitivity are checked. Uniqueness of long-normal representatives is checked separately.
+
+- **Corollary 1 (p. 303) and Lemma 1 (p. 304).** Their displayed
+  conclusions show an empty pending component. We use the p. 298
+  convention that execution continues until no rule applies. Consider
+  f(a,a) against f(b,b) at base type. After Sol the pending list can
+  be empty while the image f(U,V) still has distinct variables. Merging
+  the two identical disagreements yields f(W,W). The checked
+  `Examples.pre_merge_not_instance` shows that a single substitution
+  on W cannot give the distinct arguments even modulo typed βη. It
+  checks the obstruction at the image level, without assuming any
+  completeness of the matcher. A three-phase run stopped before Mer
+  saturation need not give the final result.
+- **Section 6 (p. 308).** The stronger uniqueness wording also lists
+  free renaming and α-equivalence. In Example 1 (p. 299, first bullet),
+  retaining the other representative changes f(Y₁(x,y),Y₁(y,x)) to
+  f(Y₂(y,x),Y₂(x,y)) beneath the same two lambdas. The checked
+  `Examples.reverse_match`, `both_orientations` and
+  `reverse_generalities` establish the swap, both resulting normal
+  images and mutual generality. `last_merge_choices` checks both Mer
+  steps to terminal states and the two normal root images from the same
+  well-formed pre-Mer store, tracking the root substitution entry.
+  The display on p. 299 retains the Dec names Y₁ and Y₂ at Sol, where
+  Definition 1 (p. 298) asks for fresh names. A literal replay must
+  distinguish the Dec children from the new Sol variables and keep
+  the composed bindings.
+  `empty_pending_insufficient` checks that this state still admits a step.
+  These are checks of the last merge, without a replay of the entire
+  named prefix that populated the store. `reverse_not_renaming` rules out
+  every pointwise free-symbol renaming, with α already represented
+  by de Bruijn equality. This distinction leaves Theorem 4's
+  mutual-instance result intact.
 
 ## Checked executable and cost-model scope
 
@@ -431,16 +462,16 @@ constructors cost visits but contribute no extra size. The number of
 applications is less than the size of each tree (`Term.appCount_lt_size`).
 Type trees, string bytes and repeated binder contexts do not enter N.
 
-`Compact.Words.run_least` in
-[WordSolve.lean](Papers/higher_order_pattern_anti_unification/WordSolve.lean)
-covers every pair of simply typed η-long β-normal terms of a common type.
-On the word representation constructed by `encode`, `run` builds a shared
-least pattern generalizer in **at most 132N + 4 counted visits**.
-`run_spec` gives equality of the actual solution, including its template
-slots, to `Compact.solve`. The reference solver and the decoder appear in
-the proof only. The executable regressions decode both sides and compare
-the results on all three Example 1 inputs, a higher-order argument, and
-an input without holes.
+[WordLabels.lean](Papers/higher_order_pattern_anti_unification/WordLabels.lean)
+proves `Compact.Words.compute_labelled` for every same-typed pair of
+η-long β-normal terms. It accepts any numbering injective on the union
+of their used symbols and binder annotations, with IDs below m.
+`compute` returns an **explicit tree of local calls** within
+**144N + 4m + 7 counted visits**. A linear address range suffices.
+`compute_encoded` gives **148N + 7** for the supplied representation.
+The executable checks compare the rendered output with `Compact.materialize`
+on all three Example 1 inputs, a higher-order argument and a rigid
+case without holes, under both canonical and padded reversed numbering.
 
 ### Representation and charge
 
@@ -451,9 +482,15 @@ an input without holes.
   occurrences. `code_get`, `code_lt`, `code_inj` and `encode_spec` prove
   lookup, range and equality reflection, including structural equality
   of types. The unbounded fallback for keys absent from the dictionary
-  cannot occur at input sites. The theorem uses this canonical indexing.
-  Arbitrary caller-supplied word assignments, sparse addresses and
-  malformed annotations have no corresponding guarantee.
+  cannot occur at input sites. The proof-only `layout`
+  inverts any valid numbering, using app tokens as padding at unused
+  positions. The algorithm uses the given word trees directly. The cost
+  retains the range m for sparse labels. No malformed annotation is
+  assumed to represent a source term.
+  This range matters even when an ID fits in a word. For two disagreeing
+  base constants labelled 0 and m−1, with m ≥ 2, `emit` produces the
+  digit 4m−2. The array in `Sparse.partition` needs at least 4m−1 slots.
+  The word-size convention alone does not give a linear address range.
 - `prepareWords_spec` and `batch_spec` give **56N** visits through typed
   signatures. Dec compares constant IDs or de Bruijn indices. Abs carries
   binder type IDs forward. The resulting frame retains the original
@@ -462,9 +499,10 @@ an input without holes.
 - `issue_spec` gives **32N** additional visits to emit keys from cached
   labels, remapped indices and a stack of binder IDs. `key_inj` reflects
   equality of both terms and the sequence of external types jointly.
-  `partition_bound` gives **24N + 1** for the actual sparse partition,
-  including the extent scan and array initialization. The alphabet
-  extent is at most 12N + 1 and total key length with terminals at most
+  `partition_namespace` gives **20N + 4m + 1** for the actual sparse partition,
+  including the extent scan and array initialization. For the supplied
+  vocabulary, `partition_bound` specializes this to **24N + 1**. The alphabet
+  extent is at most 8N + 4m + 1 and total key length with terminals at most
   3N. `groups_eq` preserves each ordered class even if the order among
   classes changes. `Sparse.partition_charge` preserves arbitrary label
   weights and therefore multiplicities.
@@ -475,7 +513,17 @@ an input without holes.
   links, and attaching every member. `scanHead_spec` bounds that type
   traversal by the actual applied spine. Domain types remain pointers.
   `unique_link` fixes the template from the first member of each class.
-  The last visit packages the frame, hole list and linked slots.
+  One visit packages the frame, hole list and linked slots.
+  [WordSolve.lean](Papers/higher_order_pattern_anti_unification/WordSolve.lean)
+  proves this intermediate result equals `Compact.solve`.
+- [Projected.lean](Papers/higher_order_pattern_anti_unification/Projected.lean)
+  adds **16N + 3** through the final return. Each row's occurrence
+  collection, array allocation, local index reads and curried head type
+  construction are counted, followed by replacement of all frame holes.
+  `member_bound` uses signature equality to charge the representative's
+  parameters to each member's own support. The tree retains each head
+  ID, curried type and local list of binder indices and types. It has
+  no remaining lookup into the original disagreements or templates.
 
 ### Boundaries and remaining claims
 
@@ -492,11 +540,13 @@ applies to indices, counters and pointer access.
 `run` only. Constructing the input dictionary and probing it can read
 long names and repeated type trees. `build_visits` counts trie insertion
 by serialized volume. No linear-in-N bound is claimed for serialization,
-probes, or obtaining canonical IDs from arbitrary raw labels. Similarly
-`Solution.decode` is a verified consumer of the shared result, outside the
-count. It allocates names, reconstructs calls and expands η arguments.
-The theorem does not bound printing that expanded tree, the auxiliary
-finite substitution witnesses or the reference substitution sequence.
+probes, or obtaining canonical IDs from arbitrary raw labels. The older
+`Solution.decode` also projects arguments outside its own count.
+The new `compute` includes that work. Only rendering integer heads as
+fresh names and expanding typed arguments to η-long syntax remain for
+`Tree.render`. The name length limit can be supplied from the input
+vocabulary or computed separately. The bound excludes printing,
+substitution witnesses and the reference substitution sequence.
 
 The end-to-end result uses the original N throughout. It leaves distinct
 phase statements to check separately.

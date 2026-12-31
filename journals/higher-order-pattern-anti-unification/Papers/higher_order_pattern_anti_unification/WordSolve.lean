@@ -72,6 +72,23 @@ The count returned by run covers only the latter part. -/
   let p := encode t s
   run p.1 p.2
 
+theorem run_namespace (xs : List KeyToken) {a : Ty} {t s : Term}
+    (ht : LongNormal [] t a) (hs : LongNormal [] s a)
+    (covers : Covers xs t s) :
+    let r := run (ref xs t) (ref xs s)
+    r.1 = solve t s ∧ r.2 ≤ 128*(t.nodeSize+s.nodeSize)+4*xs.length+4 := by
+  obtain ⟨eq,_⟩ := prepare_namespace xs t s covers
+  obtain ⟨ids,ec⟩ := issue_namespace xs ht hs
+  have bc := (batch_spec ht hs).2
+  have pc := partition_namespace xs ht hs covers
+  obtain ⟨slots,sc⟩ := slots_eq ht hs xs
+  simp only [groups] at slots sc
+  simp only [run,eq,ids,slots]
+  constructor
+  · dsimp only [solve]
+    cases (batch t s).templates <;> rfl
+  · omega
+
 theorem run_spec {a : Ty} {t s : Term} (ht : LongNormal [] t a) (hs : LongNormal [] s a) :
     let p := encode t s
     let r := run p.1 p.2

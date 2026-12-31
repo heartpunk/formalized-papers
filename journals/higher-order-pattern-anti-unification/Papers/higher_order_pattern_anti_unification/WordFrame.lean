@@ -234,6 +234,23 @@ indexed Dec/Abs. The second output retains labels for word emission. -/
   let r := sweep f ⟨#[], Array.replicate m.1 0, [], m.1⟩
   (⟨f,qs.1,args.1,r.keys,prep+r.visits⟩,phase.1.2)
 
+/-- An input namespace contains every required symbol and type. Unused
+positions are allowed, including padding by the non-atom app token. -/
+@[expose] def Covers (xs : List KeyToken) (t s : Term) : Prop :=
+  atoms t [] ⊆ xs ∧ atoms s [] ⊆ xs
+
+theorem canonical_covers (t s : Term) : Covers (vocabulary t s) t s := by
+  rw [Covers,vocabulary,atoms_append t (atoms s [])]
+  exact ⟨fun _ h => List.mem_append_left _ h, fun _ h => List.mem_append_right _ h⟩
+
+theorem prepare_namespace (xs : List KeyToken) (t s : Term) (h : Covers xs t s) :
+    let r := prepareWords (ref xs t) (ref xs s)
+    r = (batch t s,mask xs (batch t s).frame) ∧ r.2.FitsAt xs.length := by
+  constructor
+  · rw [prepareWords,descend_spec]
+    rfl
+  · exact descend_fits _ _ _ _ _ (annotate_fits xs t h.1) (annotate_fits xs s h.2)
+
 theorem prepareWords_spec (t s : Term) :
     let xs := vocabulary t s
     let r := prepareWords (encode t s).1 (encode t s).2

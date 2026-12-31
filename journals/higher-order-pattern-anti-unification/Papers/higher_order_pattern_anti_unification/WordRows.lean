@@ -101,13 +101,12 @@ theorem frame_digit (xs : List KeyToken) (f : Frame) (Γ : Context) (paths : Pat
   let us := rows r.out.reverse
   (us,r.count + 3*us.length)
 
-theorem issue_spec {a : Ty} {t s : Term} (ht : LongNormal [] t a) (hs : LongNormal [] s a) :
+theorem issue_namespace (xs : List KeyToken) {a : Ty} {t s : Term}
+    (ht : LongNormal [] t a) (hs : LongNormal [] s a) :
     let b := batch t s
-    let xs := vocabulary t s
     let u := issue b (mask xs b.frame)
     u.1 = rows (b.keys.map (key xs)) ∧ u.2 ≤ 32*(t.nodeSize + s.nodeSize) := by
   let b := batch t s
-  let xs := vocabulary t s
   have ep : b.frame = (compile t s).1 := rfl
   have ok : Paths [] b.frame := visit_paths _ _ _ _
   have ks : (b.frame.pending []).map Hole.signature = b.keys := by
@@ -126,6 +125,13 @@ theorem issue_spec {a : Ty} {t s : Term} (ht : LongNormal [] t a) (hs : LongNorm
     (issue b (mask xs b.frame)).2 ≤ 32*(t.nodeSize + s.nodeSize)
   simp only [issue,he,List.reverse_reverse,rows,List.length_zipIdx,List.length_map]
   exact ⟨True.intro,by omega⟩
+
+theorem issue_spec {a : Ty} {t s : Term} (ht : LongNormal [] t a) (hs : LongNormal [] s a) :
+    let b := batch t s
+    let xs := vocabulary t s
+    let u := issue b (mask xs b.frame)
+    u.1 = rows (b.keys.map (key xs)) ∧ u.2 ≤ 32*(t.nodeSize + s.nodeSize) :=
+  issue_namespace (vocabulary t s) ht hs
 
 theorem extent_limit (ds : List Nat) (n : Nat) (h : ∀ d ∈ ds, d ≤ n) :
     (Sparse.extent ds).1 ≤ n+1 := by
@@ -153,15 +159,14 @@ theorem rows_limit (xs : List KeyToken) (qs : List Hole)
     simp only [List.map_cons,List.zipIdx_cons,List.sum_cons,Sparse.shape,Sparse.mass]
     constructor <;> omega
 
-theorem partition_bound {a : Ty} {t s : Term} (ht : LongNormal [] t a)
-    (hs : LongNormal [] s a) :
+theorem partition_namespace (xs : List KeyToken) {a : Ty} {t s : Term}
+    (ht : LongNormal [] t a)
+    (hs : LongNormal [] s a) (covers : Covers xs t s) :
     let b := batch t s
-    let xs := vocabulary t s
     let rs := rows (b.keys.map (key xs))
-    (Sparse.partition rs).2 ≤ 24*(t.nodeSize+s.nodeSize) + 1 := by
-  let xs := vocabulary t s
+    (Sparse.partition rs).2 ≤ 20*(t.nodeSize+s.nodeSize) + 4*xs.length + 1 := by
   let b := batch t s
-  obtain ⟨eq,fit⟩ := prepareWords_spec t s
+  obtain ⟨eq,fit⟩ := prepare_namespace xs t s covers
   rw [eq] at fit
   have paths : Paths [] b.frame := visit_paths _ _ _ _
   have ok : ∀ q ∈ b.holes, ∀ d ∈ key xs q.signature, d ≤ 4*xs.length + 8*q.size := by
@@ -169,7 +174,6 @@ theorem partition_bound {a : Ty} {t s : Term} (ht : LongNormal [] t a)
     rw [show b.holes = _ from batch_holes t s] at h
     exact frame_digit xs b.frame [] paths (by simp) fit q h d hd
   obtain ⟨extent,mass⟩ := rows_limit xs b.holes ok 0
-  have v : xs.length ≤ t.nodeSize+s.nodeSize := vocabulary_size _ _
   have size : (b.holes.map Hole.size).sum ≤ t.nodeSize+s.nodeSize := by
     rw [show b.holes = _ from batch_holes t s]
     exact (compile_inputs ht hs).2.1
@@ -177,6 +181,17 @@ theorem partition_bound {a : Ty} {t s : Term} (ht : LongNormal [] t a)
   rw [show b.keys = _ from (batch_spec ht hs).1,rows]
   apply Nat.le_trans (Sparse.partition_spec _).1
   simp only [b] at extent mass size
+  omega
+
+theorem partition_bound {a : Ty} {t s : Term} (ht : LongNormal [] t a)
+    (hs : LongNormal [] s a) :
+    let b := batch t s
+    let xs := vocabulary t s
+    let rs := rows (b.keys.map (key xs))
+    (Sparse.partition rs).2 ≤ 24*(t.nodeSize+s.nodeSize) + 1 := by
+  have h := partition_namespace _ ht hs (canonical_covers _ _)
+  have l := vocabulary_size t s
+  dsimp only
   omega
 
 theorem labels_eq (xs : List KeyToken) (ks : List Signature) (u : Signature) (start : Nat) :
