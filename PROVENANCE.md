@@ -228,3 +228,14 @@ Snapshot `applicative-matching-pdf-2026-12-31T192050Z` adds the complete
 and the source index. We retrieved and verified all four entries.
 The PDF SHA-256 is
 `2f8ebd89d0b0bedd3e49d358bddbfdbdea0975a0f4839f5550dd27e1d219a3a5`.
+
+## Schematic Program Proofs with Abstract Execution
+
+Dominic Steinhöfel and Reiner Hähnle,
+[JAR 68, article 7 (2024)](https://doi.org/10.1007/s10817-023-09692-0).
+© The Authors 2024, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), p. 48.
+Shared archive entry `schematic-program-proofs-2026-12-31T185815Z`.
+The [package record](journals/schematic-program-proofs-with-abstract-execution/README.md#source--attribution)
+gives the article digest and scope of this independent AI-assisted translation,
+including changes and countermodels. No KeY source, taclets or outside proof scripts
+were incorporated.

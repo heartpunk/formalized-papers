@@ -43,6 +43,7 @@ The corresponding flake checks build their own prerequisites.
 | CertifiedAntiunification | [CertifiedAntiunification](CertifiedAntiunification.lean) | [Antiunification and generated proof objects](../arxiv/2110.11700/README.md) |
 | BranchingLearning | [BranchingLearning](BranchingLearning.lean) | [Infinite path matching, learning and quotient extraction](../other/branching-bisimulation-learning/README.md) |
 | ApplicativeMatching | [ApplicativeMatching](ApplicativeMatching.lean) | [Substitution, unification traces and anti-unification counterexamples](../journals/applicative-matching/README.md) |
+| SchematicProofs | [SchematicProofs](SchematicProofs.lean) | [Abstract execution, updates and refactoring](../journals/schematic-program-proofs-with-abstract-execution/README.md) |
 
 ## What runs
 
