@@ -86,7 +86,8 @@ def choiceFreeRoots := #[
   `Papers.symbolic_execution_formally_explained,
   `Papers.katamaran,
   `Papers.compositional_symbolic_por,
-  `Papers.jones_optimal_partial_evaluation
+  `Papers.jones_optimal_partial_evaluation,
+  `Papers.higher_order_pattern_anti_unification
 ]
 
 def allowedAxioms (name : Name) : List Name :=

@@ -165,3 +165,33 @@ Verified shared archive record `proof-carrying-antiunification-2026-12-31T183113
 The independent AI-assisted [Lean translation](arxiv/2110.11700/Papers/arxiv_2110_11700/Main.lean)
 uses positional variables, direct semantics and typed proof objects. No Maude or Python
 implementation code was used.
+
+## Higher-order pattern anti-unification
+
+Alexander Baumgartner, Temur Kutsia, Jordi Levy and Mateu Villaret,
+*Higher-Order Pattern Anti-Unification in Linear Time*, JAR 58 (2017),
+293–310, [DOI 10.1007/s10817-016-9383-3](https://doi.org/10.1007/s10817-016-9383-3).
+Source © The Author(s) 2016, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+as stated in the article. No author contact or endorsement. The independent
+Lean implementation changes the representation to typed de Bruijn terms
+and a finite simultaneous matcher. It does not copy the Java implementation.
+
+The source archive snapshot `baumgartner-2017-2026-12-30T041753Z`
+preserves the full-text XML obtained through the
+[Europe PMC full-text service](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6109779/fullTextXML),
+the permission metadata extracted from that XML, and the index.
+The source XML SHA-256 is
+`f1a86213d2aa32485c5239e8da3116d663cae7ecf1f0ddb79fab9923bf03ad3e`.
+The archive's SHA256SUMS file has digest
+`504f21fede087b0ec49b04c0ef364899dbcbf3a99a44c17f7414aaced4f085d5`.
+All three files were retrieved and passed the checksum verification.
+
+The [publisher PDF](https://link.springer.com/content/pdf/10.1007/s10817-016-9383-3.pdf)
+is also archived in `baumgartner-2017-pdf-2026-12-31T193328Z`.
+All four manifest entries passed verification. The PDF SHA-256 is
+`b0247baece8ad12869da40faf564d60498f21348e113913cc493b3b6e4ad97f3`.
+Printed §5 is on pp. 303–307. The CC BY 4.0 notice is on p. 308.
+
+The [package notes](journals/higher-order-pattern-anti-unification/README.md)
+record the exact partial scope, apparent source errata and remaining
+obligations.
