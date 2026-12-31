@@ -159,7 +159,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "\u00abbranching-bisimulation-learning\u00bb",
+ "name": "FormalPapers",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }
