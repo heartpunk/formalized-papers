@@ -1,37 +1,36 @@
 # Formalized Papers
 
-Formalizations of papers in Lean 4.
+We formalize papers in Lean 4. We aim to cover each paper’s definitions,
+algorithms, results and worked examples as fully as we can. When the authors
+also published a formalization, we try to cover what it adds, too.
 
-These formalizations are intended to be correct, and we think they are probably
-mostly right. They are not presented as perfect: they may be a bit off or wrong.
+## How much is covered?
 
-In some cases, they have been cross-checked against existing peer-reviewed
-formalizations. Where that is the case, we have stated as much.
+We’ve started tracking coverage claim by claim. The best place to look is
+the individual paper’s README. Some packages map source passages to Lean
+declarations and list specific gaps. Others give only a broad account of
+what’s covered. There’s no uniform public index or comparable completion
+percentage across papers yet. Silence about a claim leaves its status open.
 
-## Reading a formalization
+* [Symbolic partial order reduction](other/compositional-symbolic-por/README.md#source-inventory)
+  lists the authors’ Coq results by file and points to the corresponding
+  Lean work. The counts describe what’s in the Coq sources.
+* [Katamaran](journals/katamaran/README.md#coverage-against-the-v3-artifact)
+  separates two questions. We’ve verified counterparts of 7 of the 64
+  internal function bodies. We haven’t yet reproduced any of the 55
+  verifications that the authors ran by computation.
 
-The published paper and the authors’ proof development can differ. Check
-the package README for the edition, the artifact revision and the Lean
-declarations that address each claim. A proof about the artifact leaves
-the corresponding paper claim open until someone checks that the statements
-and assumptions agree. The same applies in the other direction.
+## What does a checked proof tell me?
 
-For example, [Katamaran’s solver contracts](journals/katamaran/README.md#formalization-notes)
-give different answers to a concrete question. Can any solver satisfy the
-contract? For the literal reading of Figure 10,
+Lean checks the statement we wrote. We can still misread the source or
+miss a hypothesis. The paper and the authors’ formalization can also
+disagree. For example, can a solver satisfy
+[Katamaran’s contract](journals/katamaran/README.md#formalization-notes)?
+For Figure 10 read literally,
 [`Printed.impossible`](journals/katamaran/Papers/katamaran/Constraints.lean#L101)
-proves that none can. For the result-indexed contract in the authors’
-v3 artifact,
+proves that no solver can. For the contract in the authors’ v3 development,
 [`BooleanSolver.artifact`](journals/katamaran/Papers/katamaran/BooleanSolver.lean#L66)
-exhibits a solver that meets the Lean model of that contract.
-
-In `formalization.yaml`, use `relationship: formalizes` for a source the
-package actually translates. This can describe a partial translation.
-If you worked from the artifact alone, identify its exact revision and
-use `relationship: background` for a paper cited only for context.
-In the package README, distinguish checked proofs and counterexamples
-from conditional results, proposed repairs and statements still awaiting
-proof. Flag any source you could not check.
+proves that a concrete solver meets our Lean translation.
 
 ## Contributions and licenses
 
