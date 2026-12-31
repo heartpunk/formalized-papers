@@ -159,7 +159,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "«higher-order-pattern-anti-unification»",
+ "name": "FormalPapers",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }
