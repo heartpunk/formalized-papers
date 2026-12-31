@@ -159,7 +159,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "\u00abtracerx-fase-2024\u00bb",
+ "name": "FormalPapers",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }
