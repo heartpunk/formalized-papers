@@ -1,0 +1,38 @@
+version: "v0.4"
+project:
+  name: "branching-bisimulation-learning"
+  description: "Infinite path matching, bounded branching, classifier learning and the CAV integer example."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+sources:
+  - title: "Branching Bisimulation Learning"
+    authors:
+      - "Alessandro Abate"
+      - "Mirco Giacobbe"
+      - "Christian Micheletti"
+      - "Yannik Schnitzer"
+    id: "branching-bisimulation-learning"
+    type: "other"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2025
+    url: "https://doi.org/10.1007/978-3-031-98685-7_8"
+    source_category: "other"
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI"
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+review:
+  status: "self-assessed"
+  notes: "Sections 4–6. The prior temporal transfer theorem and software evaluation remain outside this development."

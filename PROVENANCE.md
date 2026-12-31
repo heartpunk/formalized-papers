@@ -195,3 +195,13 @@ Printed §5 is on pp. 303–307. The CC BY 4.0 notice is on p. 308.
 The [package notes](journals/higher-order-pattern-anti-unification/README.md)
 record the exact partial scope, apparent source errata and remaining
 obligations.
+
+## Branching Bisimulation Learning
+
+Alessandro Abate, Mirco Giacobbe, Christian Micheletti and Yannik Schnitzer,
+[CAV 2025, pp. 161–184](https://doi.org/10.1007/978-3-031-98685-7_8).
+© The Authors 2025, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+See the [package source record](other/branching-bisimulation-learning/README.md#source--attribution)
+for the chapter digest, scope, original proofs and example adaptation.
+Shared archive entry `branching-bisimulation-learning-2026-12-31T183230Z`.
+No program, benchmark or external proof files were incorporated.
