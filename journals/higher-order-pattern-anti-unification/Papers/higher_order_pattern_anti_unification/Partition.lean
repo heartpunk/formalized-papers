@@ -78,6 +78,32 @@ theorem digits_inj (xs ys : List KeyToken) (h : digits xs = digits ys) : xs = ys
 /-- Third phase partition, operating on the keys from the indexed pass. -/
 @[expose] def Batch.groups (b : Batch) := Sparse.partition (numberRows b.keys)
 
+/-- Sum an indexed weight by looking each row up in its original position. -/
+theorem indexed_charge (qs : List Hole) (start : Nat) (f : Nat → Nat) (w : Hole → Nat)
+    (ok : ∀ i q, qs[i]? = some q → f (start + i) = w q) :
+    Sparse.charge f (((qs.map Hole.signature).zipIdx start).map
+      (fun e => (digits e.1.tokens,e.2))) = (qs.map w).sum := by
+  induction qs generalizing start with
+  | nil => rfl
+  | cons q qs ih =>
+    have next : ∀ i r, qs[i]? = some r → f (start+1+i) = w r := by
+      intro i r hr
+      rw [show start+1+i = start+(i+1) by omega]
+      exact ok (i+1) r hr
+    have head : f start = w q := ok 0 q rfl
+    have tail := ih (start+1) next
+    simp only [Sparse.charge, List.zipIdx_cons, List.map_cons, List.sum_cons, head] at tail ⊢
+    rw [tail]
+
+/-- Every row is linked with its actual multiplicity, even for duplicate
+signatures. Weighting by row size bounds all representative payloads. -/
+theorem groups_charge {a : Ty} {t s : Term} (ht : LongNormal [] t a) (hs : LongNormal [] s a)
+    (f : Nat → Nat) (w : Hole → Nat)
+    (ok : ∀ i q, (batch t s).holes[i]? = some q → f i = w q) :
+    ((batch t s).groups.1.flatten.map f).sum = ((batch t s).holes.map w).sum := by
+  rw [Batch.groups, Sparse.partition_charge, numberRows, (batch_spec ht hs).1]
+  exact indexed_charge _ 0 f w fun i q h => by simpa using ok i q h
+
 theorem labels_mem (rs : Sparse.Rows Nat) (k : List Nat) (i : Nat) :
     i ∈ Sparse.labels k rs ↔ (k,i) ∈ rs := by
   induction rs with

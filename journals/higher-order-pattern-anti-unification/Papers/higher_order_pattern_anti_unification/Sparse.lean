@@ -253,10 +253,54 @@ theorem step_work (rs : Rows α) (todo : List (Rows α)) (ids : List Nat) (nd : 
   have := work_below rs ids nd
   omega
 
-theorem walk_spec (fuel : Nat) (a : Table α) (todo : List (Rows α))
+/-- Weight all rows by the original label. The weight can distinguish
+indices, so conservation includes multiplicities as well as total size. -/
+@[expose] def charge (f : α → Nat) (rs : Rows α) := (rs.map (fun e => f e.2)).sum
+
+theorem charge_insert (f : α → Nat) (i : Nat) (k : List Nat) (v : α) (rs : Rows α)
+    (ids : List Nat) (nd : ids.Nodup) :
+    (ids.map (fun j => charge f (below j ((i :: k,v) :: rs)))).sum =
+      (if i ∈ ids then f v else 0) + (ids.map (fun j => charge f (below j rs))).sum := by
+  induction ids with
+  | nil => simp
+  | cons j js ih =>
+    obtain ⟨ne,nd'⟩ := List.nodup_cons.mp nd
+    rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons, ih nd', below]
+    by_cases e : i = j
+    · subst i
+      simp [charge,ne,Nat.add_assoc]
+    · simp [e,Nat.add_left_comm]
+
+theorem charge_split (f : α → Nat) (rs : Rows α) (ids : List Nat) (nd : ids.Nodup)
+    (covered : ∀ i, below i rs ≠ [] → i ∈ ids) :
+    ((labels [] rs).map f).sum + (ids.map (fun j => charge f (below j rs))).sum =
+      charge f rs := by
+  induction rs with
+  | nil =>
+    induction ids with
+    | nil => rfl
+    | cons i is ih =>
+      simpa [labels,below,charge] using ih (List.nodup_cons.mp nd).2 (by simp [below])
+  | cons x xs ih =>
+    rcases x with ⟨_ | ⟨i,k⟩,v⟩
+    · have e := ih covered
+      simp only [labels,ite_true,below,List.map_cons,List.sum_cons]
+      rw [Nat.add_assoc,e]
+      simp [charge]
+    · have e := ih (fun j hj => covered j (by rw [below]; split <;> simp [hj]))
+      have m := covered i (by simp [below])
+      rw [charge_insert _ _ _ _ _ _ nd, ite_eq_left m]
+      simp only [labels,List.cons_ne_nil,↓reduceIte]
+      rw [Nat.add_left_comm,e]
+      simp [charge]
+
+
+theorem walk_full (fuel : Nat) (a : Table α) (todo : List (Rows α))
     (empty : EmptyTable a) (ready : Ready a.size todo) (bound : work todo ≤ fuel) :
     (walk fuel a todo).2 ≤ 3 * work todo ∧
-      ∀ g, g ∈ (walk fuel a todo).1 ↔ Class todo g := by
+      (∀ g, g ∈ (walk fuel a todo).1 ↔ Class todo g) ∧
+      ∀ f : α → Nat, ((walk fuel a todo).1.flatten.map f).sum =
+        (todo.map (charge f)).sum := by
   induction fuel generalizing a todo with
   | zero =>
     cases todo with
@@ -303,9 +347,9 @@ theorem walk_spec (fuel : Nat) (a : Table α) (todo : List (Rows α))
       have less : work d.2.1 + rs.length ≤ work (rs :: todo) := by
         rw [eq]
         exact step_work _ _ _ nd
-      obtain ⟨recCost,recGroups⟩ := ih d.1 d.2.1 clear ok (by omega)
+      obtain ⟨recCost,recGroups,tot⟩ := ih d.1 d.2.1 clear ok (by omega)
       rw [walk]
-      constructor
+      refine ⟨?_,?_,?_⟩
       · change s.count + d.2.2 + (walk fuel d.1 d.2.1).2 + 1 ≤ _
         rw [show s.count = _ from count, show d.2.2 = _ from cost]
         change s.used.length ≤ rs.length at le
@@ -316,6 +360,25 @@ theorem walk_spec (fuel : Nat) (a : Table α) (todo : List (Rows α))
           s.done :: (walk fuel d.1 d.2.1).1) ↔ _
         rw [show s.done = _ from done]
         cases labels [] rs <;> cases g <;> simp [eq_comm]
+
+      · intro f
+        let gs := (walk fuel d.1 d.2.1).1
+        have push : (if s.done.isEmpty then gs else s.done :: gs).flatten =
+            s.done ++ gs.flatten := by
+          cases s.done <;> simp
+        change (((if s.done.isEmpty then gs else s.done :: gs).flatten).map f).sum = _
+        rw [push, List.map_append, List.sum_append, show (gs.flatten.map f).sum = _ from tot f,
+          eq, List.map_append, List.sum_append, List.map_map, List.map_cons, List.sum_cons,
+          ← Nat.add_assoc, show s.done = _ from done]
+        exact congrArg (· + (todo.map (charge f)).sum)
+          (charge_split f rs s.used nd fun i => (mem i).mpr)
+
+theorem walk_spec (fuel : Nat) (a : Table α) (todo : List (Rows α))
+    (empty : EmptyTable a) (ready : Ready a.size todo) (bound : work todo ≤ fuel) :
+    (walk fuel a todo).2 ≤ 3 * work todo ∧
+      ∀ g, g ∈ (walk fuel a todo).1 ↔ Class todo g := by
+  obtain ⟨h,k,_⟩ := walk_full fuel a todo empty ready bound
+  exact ⟨h,k⟩
 
 /-- Compute required alphabet size and digit visits together. -/
 @[expose] def extent : List Nat → Nat × Nat
@@ -366,11 +429,12 @@ and all row, terminal, touched-slot and prefix visits. -/
     let r := walk s.2 (Array.replicate s.1 []) [x :: rs]
     (r.1, s.2 + s.1 + r.2)
 
-theorem partition_spec (rs : Rows α) :
+theorem partition_full (rs : Rows α) :
     (partition rs).2 ≤ (shape rs).1 + 4 * mass rs ∧
-    ∀ g, g ∈ (partition rs).1 ↔ ∃ k, labels k rs = g ∧ g ≠ [] := by
+    (∀ g, g ∈ (partition rs).1 ↔ ∃ k, labels k rs = g ∧ g ≠ []) ∧
+    ∀ f : α → Nat, ((partition rs).1.flatten.map f).sum = charge f rs := by
   cases rs with
-  | nil => simp [partition, labels]
+  | nil => simp [partition, labels, charge]
   | cons x rs =>
     let t := x :: rs
     let a : Table α := Array.replicate (shape t).1 []
@@ -384,11 +448,24 @@ theorem partition_spec (rs : Rows α) :
       exact ⟨List.cons_ne_nil _ _, by simpa [a] using (shape_spec t).2⟩
     have w : work [t] = mass t := by simp [work]
     have e := (shape_spec t).1
-    obtain ⟨cost, classes⟩ := walk_spec (shape t).2 a [t] empty fit (by omega)
-    refine ⟨?_,fun g => ?_⟩
+    obtain ⟨cost, classes, tot⟩ := walk_full (shape t).2 a [t] empty fit (by omega)
+    refine ⟨?_,fun g => ?_,?_⟩
     · change (shape t).2 + (shape t).1 + (walk (shape t).2 a [t]).2 ≤
         (shape t).1 + 4 * mass t
       omega
     · simpa [Class,partition,t,a] using classes g
+
+    · intro f
+      simpa [partition,t,a] using tot f
+
+theorem partition_spec (rs : Rows α) :
+    (partition rs).2 ≤ (shape rs).1 + 4 * mass rs ∧
+    ∀ g, g ∈ (partition rs).1 ↔ ∃ k, labels k rs = g ∧ g ≠ [] := by
+  obtain ⟨h,k,_⟩ := partition_full rs
+  exact ⟨h,k⟩
+
+theorem partition_charge (rs : Rows α) (f : α → Nat) :
+    ((partition rs).1.flatten.map f).sum = charge f rs :=
+  (partition_full rs).2.2 f
 
 end Papers.higher_order_pattern_anti_unification.Sparse

@@ -1,3 +1,4 @@
+import Papers.higher_order_pattern_anti_unification.LinkCost
 import Papers.higher_order_pattern_anti_unification.ReferenceBridge
 import Papers.higher_order_pattern_anti_unification.Images
 import Papers.higher_order_pattern_anti_unification.Output
@@ -251,3 +252,6 @@ run_cmd do
 #print axioms Compact.materialize_generalizes
 #print axioms Compact.materialize_least
 #print axioms Compact.solve_least
+#print axioms Compact.groups_charge
+#print axioms Compact.connect_spec
+#print axioms Compact.link_templates

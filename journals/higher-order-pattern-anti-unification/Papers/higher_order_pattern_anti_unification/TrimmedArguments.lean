@@ -10,7 +10,7 @@ public import Papers.higher_order_pattern_anti_unification.ExtendedSize
 public section
 namespace Papers.higher_order_pattern_anti_unification
 
-theorem select_symbol {xs : List Symbol} {v : Symbol} (hm : v ∈ xs) :
+theorem select_symbol {α : Type} {xs : List α} {v : α} (hm : v ∈ xs) :
     ∃ rest, xs.Perm (v :: rest) := by
   induction xs with
   | nil => cases hm
@@ -21,7 +21,7 @@ theorem select_symbol {xs : List Symbol} {v : Symbol} (hm : v ∈ xs) :
       exact ⟨x :: rest,(List.Perm.cons x perm).trans (.swap _ _ _)⟩
 
 /-- Constructive cardinality bound for a distinct selected symbol list. -/
-theorem symbol_subset_length {xs ys : List Symbol} (nd : xs.Nodup) (sub : xs ⊆ ys) :
+theorem symbol_subset_length {α : Type} {xs ys : List α} (nd : xs.Nodup) (sub : xs ⊆ ys) :
     xs.length ≤ ys.length := by
   induction xs generalizing ys with
   | nil => exact Nat.zero_le _
