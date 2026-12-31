@@ -9,6 +9,8 @@ This is an independent, AI-assisted Lean adaptation of part of the article,
 not a port of its Java artifact and not an author-endorsed formalization.
 The relational and executable reference proofs were developed with OpenAI
 ChatGPT (Mote), including the fresh-closure correction and Theorems 1–4.
+OpenAI Codex (Folio) assisted with rank accounting, indexed Mer execution, the compact
+algorithm, its correctness proofs and worked examples.
 The paper is © The Author(s) 2016, CC BY 4.0; the paper and any adapted
 source material retain [those terms](https://creativecommons.org/licenses/by/4.0/).
 Original Lean implementation work is offered under MIT OR Apache-2.0
@@ -27,7 +29,7 @@ The package metadata selects the Apache-2.0 option for Formal Papers validation.
 | Theorem 3, canonical support covariance, coherent free-head specialization, and leastness against arbitrary competitors | [CoordinateChange.lean](Papers/higher_order_pattern_anti_unification/CoordinateChange.lean), [BoundTrees.lean](Papers/higher_order_pattern_anti_unification/BoundTrees.lean), [TreeCovariance.lean](Papers/higher_order_pattern_anti_unification/TreeCovariance.lean), [Specialization.lean](Papers/higher_order_pattern_anti_unification/Specialization.lean), [Leastness.lean](Papers/higher_order_pattern_anti_unification/Leastness.lean) |
 | Theorem 4 and Corollary 1, arbitrary-interleaving leastness and mutual generality of terminal images | [Interleaving.lean](Papers/higher_order_pattern_anti_unification/Interleaving.lean) |
 | Lemma 1 exact three-phase strategy and phase input-size bounds; Lemma 2 structural amortization potential; Lemma 3 trimmed-vector bound and functional rank reconstruction | [ThreePhases.lean](Papers/higher_order_pattern_anti_unification/ThreePhases.lean), [ExtendedSize.lean](Papers/higher_order_pattern_anti_unification/ExtendedSize.lean), [TrimmedArguments.lean](Papers/higher_order_pattern_anti_unification/TrimmedArguments.lean) |
-| Lemmas 5–6 executable trie grouping, bit-node visit bound, exact finite key serialization, grouped Mer execution and weight accounting | [BitTrie.lean](Papers/higher_order_pattern_anti_unification/BitTrie.lean), [KeySerialization.lean](Papers/higher_order_pattern_anti_unification/KeySerialization.lean), [BatchedMerge.lean](Papers/higher_order_pattern_anti_unification/BatchedMerge.lean) |
+| Lemmas 5–6 executable trie grouping, bit-node visit bound, exact finite key serialization, grouped Mer execution and weight accounting | [BitTrie.lean](Papers/higher_order_pattern_anti_unification/BitTrie.lean), [KeySerialization.lean](Papers/higher_order_pattern_anti_unification/KeySerialization.lean), [Indexed.lean](Papers/higher_order_pattern_anti_unification/Indexed.lean), [BatchedMerge.lean](Papers/higher_order_pattern_anti_unification/BatchedMerge.lean) |
 | Executable reference anti-unifier, actual rule sequence and total least normal result for well-formed fresh singleton input | [ExecutablePhases.lean](Papers/higher_order_pattern_anti_unification/ExecutablePhases.lean) |
 | Definition 1, Dec/Abs/Sol/Mer relational transition system and Theorem 1 termination | [Rules.lean](Papers/higher_order_pattern_anti_unification/Rules.lean) |
 | Definition 1, constructive progress, terminal-state characterization, existence of a saturated derivation and two-phase schedule | [Terminal.lean](Papers/higher_order_pattern_anti_unification/Terminal.lean), [Phases.lean](Papers/higher_order_pattern_anti_unification/Phases.lean) |
@@ -39,6 +41,8 @@ The package metadata selects the Apache-2.0 option for Formal Papers validation.
 | Definition 2, simultaneous permuting matcher and uniqueness under the occurrence premise | [Matcher.lean](Papers/higher_order_pattern_anti_unification/Matcher.lean) |
 | Example 1, full first-bullet executable input and leastness; final merge shape and one representative regression | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
 | Lemma 4, functional equivalence for same-typed long-normal inputs with explicit range freshness; joint pair classification | [Closure.lean](Papers/higher_order_pattern_anti_unification/Closure.lean) |
+| Example 1 remaining inputs, printed discrepancy, and Example 2 quadratic family | [FurtherExamples.lean](Papers/higher_order_pattern_anti_unification/FurtherExamples.lean) |
+| §6 compact frame, indexed Sol and typed Mer signatures | [Compact.lean](Papers/higher_order_pattern_anti_unification/Compact.lean), [Narrow.lean](Papers/higher_order_pattern_anti_unification/Narrow.lean), [Coordinates.lean](Papers/higher_order_pattern_anti_unification/Coordinates.lean) |
 | Lemma 4, counterexample to literal unrestricted statement | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
 
 Terms use typed symbols and de Bruijn indices. The mutually inductive
@@ -180,10 +184,9 @@ These results cover the initially opened vector, not only closed inputs.
 A concrete Sol derivation is checked with its typed input, freshness
 and clash premises, reduction sequence, resulting substitution and store.
 
-The implementation is not a claim about the paper's complexity. In
-particular, list search and equality checks need not be linear-time. The
-paper's word-cost assumption, operation costs and indexed shared
-representations remain to be formalized.
+The two executable paths have separate correctness proofs. Neither has
+a complete proof of the paper's running-time bound. The compact path's
+counted operations and remaining costs are detailed below.
 
 ## Source observations
 
@@ -196,8 +199,19 @@ representations remain to be formalized.
   regression is an evaluated test, not a kernel theorem of the exact
   selected fresh name.
 - In the second bullet of Example 1, the inputs have rigid head `g` but
-  the printed result has rigid head `f`. The rule Dec preserves the
-  head; this appears to be a typographical error.
+  the printed result has rigid head `f`. With the input type of `f`,
+  this is ill-typed (`permutation_printed_binary`). Even assigning it
+  a ternary overload cannot yield that output from the compact Dec frame
+  for any hole fillings (`permutation_printed_overload`). The reference
+  tests check the result with `g` and the third bullet's nested result,
+  renaming fresh heads by type and checking one and two representatives
+  respectively. `further_least` certifies leastness for both reference runs.
+- Example 2's `Quadratic.typed` family uses n lambdas and an n-ary rigid
+  spine with constant disagreements. Each input has size 2n + 1
+  (`input_size`). The actual compact frame contains n pending equations,
+  each in the same n-binder context (`shared`). Expanding their argument
+  vectors costs n² entries (`expanded_size`). The identical contexts
+  are a value-level result. Physical pointer identity is outside this proof.
 - Theorem 3's abstraction step writes the binder substitution in the
   opposite direction to rule Abs. Its proof also assumes without loss
   of generality that the compared pattern is already an lgg; the
@@ -254,22 +268,134 @@ artifact or an implementation meeting its time bound.
   input weight is counted once, with total ≤ original store size. The
   trie visit bound counts grouping after key construction only.
 
+### Compact first phase and indexed Sol arguments
+
+[Compact.lean](Papers/higher_order_pattern_anti_unification/Compact.lean)
+takes two de Bruijn terms. `Compact.compile` descends under paired lambdas
+with one shared context cell, peels matching rigid spines using accumulators,
+and emits a deferred disagreement exactly at a clash. Its output is a
+normal skeleton with pointers to the original subterms. `compile_inputs`
+proves that for every pair of same-typed long-normal inputs, its residual
+payload is at most N = |t| + |s| and the measured visits are at most 8N.
+The hole assignments witnessed by a terminal reference run reconstruct
+the reference result via `Frame.plug`. This is a semantic bridge. The
+compiler itself never calls the reference solver or allocates names.
+
+[Narrow.lean](Papers/higher_order_pattern_anti_unification/Narrow.lean)
+adds `Compact.prepare`, returning the frame, pending disagreements and
+binder vectors. A depth-aware traversal collects the external de Bruijn
+occurrences. One array groups row IDs by index, a second groups positions
+by row. A sweep handles all occurrences of the same index at once, emitting
+it once per row in outermost-first order. `prepare_lookup` proves exact
+ordered support with no clipped indices. `restrictTo_sol` identifies that
+order with the named Sol filter on any well-formed AUP in bound coordinates.
+`prepare_count` bounds measured visits by 25N, including size initialization,
+spine and frame traversal, extraction, row lengths, both array allocations,
+bucket headers and indexed updates. Counts assume unit-cost symbol tests
+and word operations as in §6. They do not certify compiled machine time,
+garbage collection or copy-on-write behavior. The compact Sol bound uses
+the **original pair size**, because the width is the original left term
+size. For n lambdas over two distinct constants the residual payload is
+only two, but the algorithm still sweeps n + 1 slots. This leaves the
+standalone O(|P|) execution claim of Lemma 3 open.
+
+[Coordinates.lean](Papers/higher_order_pattern_anti_unification/Coordinates.lean)
+adds `Compact.batch`, computing typed first-occurrence signatures jointly
+across the two sides of each disagreement. A stack tracks binder types
+and a reusable array tracks positions. `batch_spec` proves the resulting
+keys exact and bounds visits through key construction by 56N. `batch_iff`
+identifies equality of keys at actual row indices with a simultaneous
+typed correspondence on the live support. `align_output` transports
+a terminal call across that correspondence given two terminal derivations
+in the same well-formed, scoped, clashing and merge-saturated state.
+
+[Sparse.lean](Papers/higher_order_pattern_anti_unification/Sparse.lean)
+partitions variable-length word sequences. It reuses an array for all
+prefixes and drains only occupied slots. `Sparse.partition_spec` identifies
+each nonempty class with its labels in original order and bounds visits
+by alphabet extent plus four times total key length including terminals.
+
+[Partition.lean](Papers/higher_order_pattern_anti_unification/Partition.lean)
+serializes each bound index as one word. Other tokens use delimited
+exact bit blocks. `groups_cover` and `groups_iff` prove coverage and exact
+typed correspondence on the computed groups. `groups_reference` derives
+the terminal premises and shows agreement of the actual reference calls
+in each group after alignment. `batch_partition_cost` bounds the counted
+visits by 70N + 4V + 3 where V is the explicit non-index payload volume.
+The result counts partition visits to emitted digits. Generating these
+digits, including the full type and name serializations, is still outside
+the cost theorem. The regressions check the three computed partitions of
+Example 1 and test freshness and head sharing before renaming.
+
+### Constructed compact output
+
+[Calls.lean](Papers/higher_order_pattern_anti_unification/Calls.lean)
+builds one template for each class, in its first row's narrowed order.
+The parameters point into the shared first-occurrence coordinates with
+their actual types. The result type is recovered from the canonical head,
+including bound heads. Array lookup translates those positions into each
+member's local indices. A reusable scratch array serves all representatives.
+[Linked.lean](Papers/higher_order_pattern_anti_unification/Linked.lean)
+proves that `Batch.templates` succeeds and all rows carry a link to a
+representative with the same typed key (`templates_spec`).
+
+[Images.lean](Papers/higher_order_pattern_anti_unification/Images.lean)
+builds finite substitutions from the class representatives. Typed argument
+permutations let repeated uses of each head recover the required left or
+right subterm with the same image.
+[ReferenceBridge.lean](Papers/higher_order_pattern_anti_unification/ReferenceBridge.lean)
+constructs a specialization from the reference store's heads to the compact
+class calls, allowing different choices of representatives and binder order.
+
+[Output.lean](Papers/higher_order_pattern_anti_unification/Output.lean)
+proves `solve_least` and `materialize_least`. For any two same-typed
+η-long β-normal inputs, `Compact.solve` returns a shared frame with class
+links. Its `Solution.decode` output is a Miller pattern generalizing both
+inputs and an instance of every competing Miller pattern. The syntax-tree
+consumer `Compact.materialize` chooses fresh names above the maximum
+input name length, expands higher-order parameters and fills the frame.
+Only the correctness proof uses the reference run. Regressions compare
+the three actual outputs with Example 1 (correcting the second head as
+above), plus a function-typed parameter and a zero-hole input.
+
 ### Executed rank costs in the third phase
 
-For the Complexity section, Lemmas 5–6, `State.mergeBatched` now consumes
-`State.rankGroups`. It caches each equation’s token sequence, constructs
-the store alphabet from those rows, then looks up each token once and
-shares the resulting rank across the output bits. `State.rankGroups_spec`
-proves equality to the original groups **and** trie visit count, including
-representative order. The second counter records calls to typed token
-equality during the scans. Its upper bound is (5 × store weight)².
+For Lemmas 5–6, `State.mergeBatched` uses `State.indexGroups`. Each
+equation’s token row contributes to a single store dictionary. The
+implementation serializes typed tokens with distinct tags, UTF-8 names,
+type trees and self-delimiting integers. `Indexed.key_inj` proves exact
+identity. `Indexed.intern` constructs a word only for a new terminal.
+`Indexed.first_rank` proves that each observed token has a singleton
+bucket containing its first position encoded at the chosen width.
+This word is shared during lookup and copied into each emitted bit row.
 
-`rankedWords_distinct` gives exactly n(n+1)/2 comparisons for n distinct
-tokens encoded against their own sequence. This is a property of the
-encoder’s input domain. It does not establish a lower bound on reachable
-stores. A comparison of structural types or names can itself take many
-operations. Neither this counter nor trie visits include that work,
-closure construction, bit generation, matching or substitution updates.
+`State.indexGroups_spec` preserves the reference partition, representative
+order and grouping visit count. The dictionary visits exactly 2 × Σ (key length + 1)
+over token occurrences, counting
+one insertion pass and one lookup pass. `State.indexGroups_visits` adds
+the grouping trie bound. These are node visits. They exclude serialization,
+word construction, row copying, matching and substitution. Long names and
+repeated type trees can make the serialized volume large.
+
+`State.rankGroups` retains the previous scan as a reference for comparison.
+`State.rankGroups_spec` bounds typed equality calls by (5 × store weight)².
+`rankedWords_distinct` gives n(n+1)/2 comparisons for n distinct tokens
+encoded against their own sequence. This does not give a lower bound on
+reachable stores.
+
+### Shared Mer updates
+
+`State.merPlan` records each computed permutation with references to its
+source and retained AUP. A `StoreView` retains the current class tail,
+later groups and earlier representatives without flattening them on every
+removal. `State.merPlan_expand` recovers the same result as the original
+executor, including order and failure. `State.merPlan_correct` proves
+success on scoped, well-formed solved states with one link per Mer step.
+`State.mergeBatched` expands this plan once at the phase boundary. The output
+path `antiUnifyReference` uses `antiUnifyImage` to update only the initial
+generalizer’s image. `antiUnifyImage_eq` checks equality with projection
+from full execution, including the failure case. Applying each link still
+traverses the current term and can duplicate subterms.
 
 ## Remaining paper scope: the actual linear-time algorithm
 
@@ -278,32 +404,19 @@ open. The paper explicitly counts pointer, symbol and de Bruijn index
 operations as constant-time words, distinguishing bit-level logarithmic
 factors. The reference implementation cannot justify these assumptions:
 it scans pending lists and free-occurrence/argument lists, constructs
-canonical closures with list operations, performs linear rank lookups and
-comparison sorting, and composes ordinary tree substitutions.
+canonical closures with list operations, uses comparison sorting, and composes ordinary tree substitutions.
 Its fresh allocator chooses one longer name than the largest forbidden
 name, avoiding the sum-based existence witness's exponential name
 growth, but still scans and constructs strings. Typed normalization
 also materializes a tree rather than the paper's shared output graph.
 
-A separate indexed implementation must represent interned symbols and
-types by bounded IDs with a finite-alphabet correspondence to the
-reference semantics, and prove fresh integer allocation without
-constructing fresh strings in the hot path. Shared term/binder-vector
-nodes and indexed links from each opened binder to occurrences, plus a
-pending worklist and unique generalizer occurrence index, must simulate
-actual Dec/Abs while accounting for initialization and each operation.
-For Sol, collect relevant binder ranks from actual occurrences and
-deduplicate and restore original vector order without scanning its full
-unused prefix; globally grouping (AUP ID, binder rank) in a bounded
-integer range by radix/counting passes is a plausible strategy, not
-proved here. For Mer, implement canonical first-occurrence renaming
-and serialization in one traversal with indexed tables, group by exact
-interned word keys, and update the unique affected substitution links
-without rescanning or duplicating the existing DAG. Prove all these
-representation operations and output-sharing costs in a stated
-word-RAM model, then combine them with the already checked structural
-charge and size bounds. An expanded syntax tree can cost more than a
-shared result; the output representation must be explicit.
+The compact path avoids opening binders or allocating names in Dec/Abs.
+It still needs a costed encoding of symbols and types. The compact
+templates use the representative row number as the class identifier.
+The remaining accounting must include the cost of template generation, allocation, indexing and output in the
+paper's word model. Keep the compact representation separate from the
+materialized syntax tree, which may require long fresh strings and
+repeated η expansions.
 
 No theorem claims the existing reference executor is linear, or that
 the outstanding data-structure costs are free.

@@ -4,7 +4,7 @@ module
 Partition integrity and actual batched Mer derivations.
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 -/
-public import Papers.higher_order_pattern_anti_unification.KeySerialization
+public import Papers.higher_order_pattern_anti_unification.Indexed
 
 public section
 namespace Papers.higher_order_pattern_anti_unification
@@ -353,7 +353,7 @@ theorem rankRows_spec (a : List KeyToken) (qs : List AUP) :
     rw [same, eq]
     rfl
 
-/-- The actual Mer classification, instrumented with rank probes. -/
+/-- Reference scan classification, instrumented with rank probes. -/
 @[expose] def State.rankGroups (st : State) : (List (List AUP) × Nat) × Nat :=
   let rs := rows st.store
   let a := rs.flatMap Prod.fst
@@ -372,10 +372,192 @@ theorem State.rankGroups_spec (st : State) :
   exact ⟨congrArg bitGroups eq, Nat.le_trans le (Nat.mul_le_mul st.keyAlphabet_length_le
     st.keyAlphabet_length_le)⟩
 
+namespace Indexed
+
+/-- Emit all bit rows from one dictionary and count all lookup visits. -/
+@[expose] def encodeRows (d : BitTrie (List Bool)) :
+    List (List KeyToken × AUP) → List (List Bool × AUP) × Nat
+  | [] => ([], 0)
+  | (ts, q) :: rs =>
+    let h := emit d ts
+    let t := encodeRows d rs
+    ((h.1, q) :: t.1, h.2 + t.2)
+
+theorem encodeRows_spec (a : List KeyToken) (qs : List AUP)
+    (cov : ∀ q ∈ qs, ∀ t ∈ mergeTokens q.mergeKey, t ∈ a) :
+    encodeRows (build (a.length.log2 + 1) 0 a).1 (rows qs) =
+      (qs.map (fun q => (q.mergeBits (.ofAlphabet a), q)),
+        volume ((rows qs).flatMap Prod.fst)) := by
+  induction qs with
+  | nil => rfl
+  | cons q qs ih =>
+    have e := ih (fun r m => cov r (List.mem_cons_of_mem _ m))
+    have h := emit_spec a _ (cov q List.mem_cons_self)
+    simp only [rows, List.map_cons, encodeRows, List.flatMap_cons] at *
+    rw [h, e]
+    simp [volume, AUP.mergeBits]
+
+end Indexed
+
+/-- Build the dictionary once for the store, then share it across all rows. -/
+@[expose] def State.indexGroups (st : State) : (List (List AUP) × Nat) × Nat :=
+  let rs := rows st.store
+  let a := rs.flatMap Prod.fst
+  let d := Indexed.build (a.length.log2 + 1) 0 a
+  let r := Indexed.encodeRows d.1 rs
+  (bitGroups r.1, d.2 + r.2)
+
+theorem State.indexGroups_spec (st : State) :
+    st.indexGroups = (st.groupedStoreConcrete, 2 * Indexed.volume st.keyAlphabet) := by
+  have a : (rows st.store).flatMap Prod.fst = st.keyAlphabet := by
+    simp [rows, List.flatMap_map, State.keyAlphabet]
+  unfold State.indexGroups
+  simp only [a]
+  rw [Indexed.encodeRows_spec st.keyAlphabet st.store st.keyEncoding_covers,
+    Indexed.build_visits, a, Nat.two_mul]
+  rfl
+
+/-- Dictionary and grouping trie visits only. This excludes preparing keys,
+constructing rank words and executing the substitutions. -/
+theorem State.indexGroups_visits (st : State) :
+    st.indexGroups.2 + st.indexGroups.1.2 ≤ 2 * Indexed.volume st.keyAlphabet +
+      (3 * (st.keyEncoding.width * (5 * weight st.store) + st.store.length) + 1) := by
+  rw [st.indexGroups_spec]
+  exact Nat.add_le_add_left (st.groupedStore_visits_bound st.keyEncoding) _
+
+/-- Shared slices of the most recently changed store. The suffix is kept
+as a list of groups until the final state is requested. -/
+structure StoreView where
+  /-- Remaining current class, or the initial store. -/
+  front : List AUP
+  /-- Classes yet to be processed at the last removal. -/
+  later : List (List AUP)
+  /-- Earlier representatives in reverse order. -/
+  kept : List AUP
+
+/-- Reconstruct the final store in the order of the relational executor. -/
+@[expose] def StoreView.expand (v : StoreView) := v.front ++ (v.later.flatten ++ v.kept)
+
+/-- Each link points to the retained and discarded AUPs and records their
+computed permutation. No intermediate substitution or store is expanded. -/
+structure MerLink where
+  /-- Retained representative. -/
+  target : AUP
+  /-- Eliminated disagreement. -/
+  source : AUP
+  /-- Matcher computed for this pair. -/
+  perm : Permutation
+
+/-- Interpret one link as a singleton substitution update. -/
+@[expose] def MerLink.apply (l : MerLink) (s : FiniteSubstitution) : FiniteSubstitution :=
+  s.comp [(l.source.generalizer, l.target.mergeImage l.source l.perm.apply)]
+
+/-- Deferred store and substitution updates for the entire Mer phase. -/
+structure MerPlan where
+  /-- Last store update. -/
+  view : StoreView
+  /-- Substitution updates, newest first. -/
+  links : List MerLink
+
+/-- Materialize the final store and apply the links in execution order. -/
+@[expose] def MerPlan.expand (st : State) (p : MerPlan) : State :=
+  ⟨st.pending, p.view.expand, p.links.foldr MerLink.apply st.subst⟩
+
+/-- Record one link per removal, retaining the shared suffix. -/
+@[expose] def planGroup (q : AUP) (later : List (List AUP)) (kept : List AUP) :
+    MerPlan → List AUP → Option MerPlan
+  | p, [] => some p
+  | p, r :: rs => do
+    let π ← mergeMatcher q r
+    planGroup q later kept ⟨⟨q :: rs, later, kept⟩, ⟨q, r, π⟩ :: p.links⟩ rs
+
+/-- Thread the plan through the classes, retaining each first member. -/
+@[expose] def planGroups : List AUP → MerPlan → List (List AUP) → Option MerPlan
+  | _, p, [] => some p
+  | kept, p, [] :: gs => planGroups kept p gs
+  | kept, p, (q :: rs) :: gs => do
+    let next ← planGroup q gs kept p rs
+    planGroups (q :: kept) next gs
+
+theorem planGroup_expand (st : State) (q : AUP) (later : List (List AUP))
+    (kept : List AUP) (p : MerPlan) (rs : List AUP) :
+    (planGroup q later kept p rs).map (MerPlan.expand st) =
+      mergeGroup q (later.flatten ++ kept) (MerPlan.expand st p) rs := by
+  induction rs generalizing p with
+  | nil => rfl
+  | cons r rs ih =>
+    rw [planGroup, mergeGroup]
+    cases mergeMatcher q r with
+    | none => rfl
+    | some π => exact ih ⟨⟨q :: rs, later, kept⟩, ⟨q, r, π⟩ :: p.links⟩
+
+theorem planGroups_expand (st : State) (kept : List AUP) (p : MerPlan)
+    (gs : List (List AUP)) :
+    (planGroups kept p gs).map (MerPlan.expand st) =
+      mergeGroups kept (MerPlan.expand st p) gs := by
+  induction gs generalizing p kept with
+  | nil => rfl
+  | cons g gs ih =>
+    cases g with
+    | nil => exact ih kept p
+    | cons q rs =>
+      rw [planGroups, mergeGroups, ← planGroup_expand]
+      cases planGroup q gs kept p rs with
+      | none => rfl
+      | some next => exact ih (q :: kept) next
+
+theorem planGroup_length (q : AUP) (later : List (List AUP)) (kept : List AUP)
+    (p : MerPlan) (rs : List AUP) (out : MerPlan)
+    (run : planGroup q later kept p rs = some out) :
+    out.links.length = rs.length + p.links.length := by
+  induction rs generalizing p with
+  | nil => cases run; simp
+  | cons r rs ih =>
+    rw [planGroup] at run
+    cases h : mergeMatcher q r with
+    | none => rw [h] at run; cases run
+    | some π =>
+      rw [h] at run
+      have eq := ih ⟨⟨q :: rs, later, kept⟩, ⟨q, r, π⟩ :: p.links⟩ run
+      simpa [Nat.succ_add, Nat.add_assoc] using eq
+
+theorem planGroups_length (kept : List AUP) (p : MerPlan) (gs : List (List AUP))
+    (out : MerPlan) (run : planGroups kept p gs = some out) :
+    out.links.length = removedCount gs + p.links.length := by
+  induction gs generalizing kept p with
+  | nil => cases run; simp [removedCount]
+  | cons g gs ih =>
+    cases g with
+    | nil => simpa [removedCount] using ih kept p run
+    | cons q rs =>
+      rw [planGroups] at run
+      cases h : planGroup q gs kept p rs with
+      | none => rw [h] at run; cases run
+      | some next =>
+        rw [h] at run
+        rw [ih (q :: kept) next run, planGroup_length _ _ _ _ _ _ h]
+        simp [removedCount, Nat.add_assoc, Nat.add_left_comm]
+
+/-- Compute the residual store view and substitution links after Sol. -/
+@[expose] def State.merPlan (st : State) :=
+  planGroups [] ⟨⟨st.store, [], []⟩, []⟩ st.indexGroups.1.1
+
+theorem State.merPlan_length (st : State) (p : MerPlan) (run : st.merPlan = some p) :
+    p.links.length = removedCount st.groupedStoreConcrete.1 := by
+  unfold State.merPlan at run
+  rw [st.indexGroups_spec] at run
+  exact planGroups_length _ _ _ _ run
+
+theorem State.merPlan_expand (st : State) :
+    st.merPlan.map (MerPlan.expand st) = mergeGroups [] st st.indexGroups.1.1 := by
+  unfold State.merPlan
+  rw [planGroups_expand]
+  simp [MerPlan.expand, StoreView.expand]
+
 /-- Batch the concrete, finite-vocabulary trie classification and
 execute each group's removals. -/
 @[expose] def State.mergeBatched (st : State) : Option State :=
-  mergeGroups [] st st.rankGroups.1.1
+  st.merPlan.map (MerPlan.expand st)
 
 /-- Functional part of Lemma 6: executable grouping and batch removal
 yield an actual saturated Mer derivation, with one representative
@@ -413,8 +595,24 @@ theorem State.mergeBatched_correct (st : State) (hw : st.wellFormed) (hs : st.sc
     simp only [List.map_cons] at nn
     exact (List.nodup_cons.mp nn).1 (List.mem_cons.mpr (Or.inl eq))
   unfold State.mergeBatched
-  rw [st.rankGroups_spec.1]
+  rw [st.merPlan_expand, st.indexGroups_spec]
   exact ⟨final,run,steps,final.terminal_of_pending_empty ef sat,rep⟩
+
+/-- The actual indexed planner succeeds on every scoped, well-formed
+solved state. Its links correspond in number to the real Mer steps. -/
+theorem State.merPlan_correct (st : State) (hw : st.wellFormed) (hs : st.scoped)
+    (empty : st.pending = []) :
+    ∃ p, st.merPlan = some p ∧
+      StepsWith mergePhase st p.links.length (MerPlan.expand st p) ∧
+      (MerPlan.expand st p).terminal := by
+  obtain ⟨final, run, steps, term, _⟩ := st.mergeBatched_correct hw hs empty
+  unfold State.mergeBatched at run
+  cases h : st.merPlan with
+  | none => rw [h] at run; cases run
+  | some p =>
+    rw [h] at run
+    cases run
+    exact ⟨p, rfl, by rw [st.merPlan_length p h]; exact steps, term⟩
 
 /-- AUPs discarded by the batch plan, with one tail per group. -/
 @[expose] def discarded (groups : List (List AUP)) : List AUP :=

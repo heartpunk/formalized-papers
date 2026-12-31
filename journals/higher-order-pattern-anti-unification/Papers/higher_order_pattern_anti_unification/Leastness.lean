@@ -115,7 +115,7 @@ theorem ImageWitness.unique {final : State} {σ τ : Substitution} {v : Symbol} 
 
 /-- A finite list of obligations is sufficient to specialize a source
 pattern to its computed subtree. -/
-def RealizesImages (θ : Substitution) (ims : FiniteSubstitution) : Prop :=
+@[expose] def RealizesImages (θ : Substitution) (ims : FiniteSubstitution) : Prop :=
   ∀ q ∈ ims, θ q.1 = q.2
 
 theorem free_head_obligation {final : State} {Γ : Context} {is : List Nat} {args : List Term}

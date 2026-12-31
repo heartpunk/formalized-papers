@@ -445,12 +445,50 @@ theorem antiUnifyReferenceState_correct (q : AUP) (qw : q.wellFormed)
   rw [runs]
   exact runm
 
+/-- Apply a recorded Mer update to one term. -/
+@[expose] def MerLink.update (l : MerLink) (t : Term) : Term :=
+  t.substFree (FiniteSubstitution.apply
+    [(l.source.generalizer, l.target.mergeImage l.source l.perm.apply)])
+
+/-- Request only one image from a deferred batch. This avoids rebuilding
+the final store and updating every other image after each Mer step. -/
+@[expose] def MerPlan.image (p : MerPlan) (st : State) (v : Symbol) : Term :=
+  p.links.foldr MerLink.update (st.subst.apply v)
+
+theorem MerPlan.image_eq (p : MerPlan) (st : State) (v : Symbol) :
+    p.image st v = (MerPlan.expand st p).subst.apply v := by
+  unfold MerPlan.image MerPlan.expand
+  simp only
+  induction p.links with
+  | nil => rfl
+  | cons l ls ih =>
+    rw [List.foldr_cons, List.foldr_cons, MerLink.apply, FiniteSubstitution.comp_apply, ih]
+    rfl
+
+/-- Build the Mer plan after the actual first two phases, then request
+the sole image required by normalization. -/
+@[expose] def antiUnifyImage (q : AUP) : Option Term := do
+  let st : State := ⟨[q],[],[]⟩
+  let mid ← runDecAbs st (weight st.pending)
+  let solved ← runSol mid (weight mid.pending)
+  let plan ← solved.merPlan
+  return plan.image solved q.generalizer
+
+theorem antiUnifyImage_eq (q : AUP) :
+    antiUnifyImage q = (antiUnifyReferenceState q).map (fun s => s.subst.apply q.generalizer) := by
+  simp [antiUnifyImage, antiUnifyReferenceState, State.mergeBatched,
+    MerPlan.image_eq, Function.comp_def]
+  congr 1
+  funext mid
+  congr 1
+  funext solved
+  cases solved.merPlan <;> rfl
+
 /-- Fully executable reference anti-unifier. The returned normal
 representative is obtained by typed normalization of the actual final
 substitution image. This is not the linear-time DAG implementation. -/
 @[expose] def antiUnifyReference (q : AUP) : Option Term := do
-  let s ← antiUnifyReferenceState q
-  let t := s.subst.apply q.generalizer
+  let t ← antiUnifyImage q
   if h : t.typeOf [] = some q.metaType then
     some (normalize (Typed.ofType [] t q.metaType h))
   else none
@@ -470,7 +508,7 @@ theorem antiUnifyReference_correct (q : AUP) (qw : q.wellFormed)
   have same := eq.1.unique_of_conv hp.1 (eq.2.symm.trans conv)
   refine ⟨p,?_,hp,hl,hr,least⟩
   unfold antiUnifyReference
-  rw [run]
+  rw [antiUnifyImage_eq, run]
   change (if h : (final.subst.apply q.generalizer).typeOf [] = some q.metaType then
     some (normalize (Typed.ofType [] (final.subst.apply q.generalizer) q.metaType h)) else none) = _
   rw [dite_eq_left conv.typed.1,same]

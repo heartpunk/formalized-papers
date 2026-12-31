@@ -13,21 +13,21 @@ namespace Papers.higher_order_pattern_anti_unification
 namespace Examples
 
 /-- The base type used in the paper's first example and collision counterexample. -/
-def ι : Ty := .base "ι"
+@[expose] def ι : Ty := .base "ι"
 /-- The type of a function from the example base type to itself. -/
-def unary : Ty := .arr ι ι
+@[expose] def unary : Ty := .arr ι ι
 /-- The curried type of a binary operation on the example base type. -/
-def binary : Ty := .arr ι unary
+@[expose] def binary : Ty := .arr ι unary
 /-- The opened binder x of the examples. -/
 def x : Symbol := ⟨"x", ι⟩
 /-- The opened binder y of the examples. -/
 def y : Symbol := ⟨"y", ι⟩
 /-- The binary rigid head f used in the example result and collision inputs. -/
-def f : Symbol := ⟨"f", binary⟩
+@[expose] def f : Symbol := ⟨"f", binary⟩
 /-- The unary rigid head g used in the first example's disagreements. -/
 def g : Symbol := ⟨"g", unary⟩
 /-- The binary rigid head h on the right side of the example disagreements. -/
-def h : Symbol := ⟨"h", binary⟩
+@[expose] def h : Symbol := ⟨"h", binary⟩
 /-- The free binary symbol U from the paper's input. -/
 def U : Symbol := ⟨"U", binary⟩
 /-- The free binary generalization variable Y₁ in the example result. -/

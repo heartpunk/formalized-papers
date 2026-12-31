@@ -1,3 +1,11 @@
+import Papers.higher_order_pattern_anti_unification.ReferenceBridge
+import Papers.higher_order_pattern_anti_unification.Images
+import Papers.higher_order_pattern_anti_unification.Output
+import Papers.higher_order_pattern_anti_unification.Linked
+import Papers.higher_order_pattern_anti_unification.Calls
+import Papers.higher_order_pattern_anti_unification.Partition
+import Papers.higher_order_pattern_anti_unification.Sparse
+import Papers.higher_order_pattern_anti_unification.FurtherExamples
 import Papers.higher_order_pattern_anti_unification.Examples
 import Papers.higher_order_pattern_anti_unification.Substitution
 import Papers.higher_order_pattern_anti_unification.RuleExamples
@@ -28,10 +36,30 @@ import Papers.higher_order_pattern_anti_unification.BitTrie
 import Papers.higher_order_pattern_anti_unification.KeySerialization
 import Papers.higher_order_pattern_anti_unification.BatchedMerge
 import Papers.higher_order_pattern_anti_unification.ExecutablePhases
+import Papers.higher_order_pattern_anti_unification.Compact
+import Papers.higher_order_pattern_anti_unification.Narrow
+import Papers.higher_order_pattern_anti_unification.Coordinates
 import Lean
 
 open Papers.higher_order_pattern_anti_unification
 
+#print axioms Compact.batch_spec
+#print axioms Compact.batch_iff
+#print axioms Compact.align_output
+#print axioms Compact.compile_inputs
+#print axioms Compact.prepare_count
+#print axioms Compact.prepare_lookup
+#print axioms Compact.restrictTo_sol
+#print axioms Indexed.number
+#print axioms Indexed.key_inj
+#print axioms Indexed.first_rank
+#print axioms Indexed.emit_spec
+#print axioms State.indexGroups_spec
+#print axioms State.indexGroups_visits
+#print axioms State.merPlan_length
+#print axioms State.merPlan_expand
+#print axioms State.merPlan_correct
+#print axioms antiUnifyImage_eq
 #print axioms rankedWords_distinct
 #print axioms rankScan_hit
 #print axioms State.rankGroups_spec
@@ -135,3 +163,91 @@ run_cmd do
   unless (antiUnifyReferenceState Examples.exampleOneProblem).map (fun (s : State) => s.store.length) == some 1 do
     throw (IO.userError "Example 1 reference run did not retain exactly one disagreement")
   IO.println "Reference Example 1 passed: actual Abs/Dec/Sol/Mer output and one retained store representative."
+
+-- The two disagreements at the end of Dec/Abs share the same two binders.
+#eval do
+  let q := Examples.exampleOneProblem
+  let (frame, holes, args, count) := Compact.prepare q.left q.right
+  unless holes.length == 2 && args.toList == [[1,0],[1,0]] do
+    throw (IO.userError "Example 1 compact disagreements or their Sol vectors differ")
+  let y := Term.free Examples.Y
+  let calls := [y.apps [.bound 1, .bound 0], y.apps [.bound 0, .bound 1]]
+  unless frame.plug calls == some (Examples.exampleOneResult, []) do
+    throw (IO.userError "Example 1 compact phases did not reconstruct the printed result")
+  IO.println s!"Compact Example 1 passed: two holes, two Sol vectors, {count} visits."
+
+#eval do
+  let q := Examples.exampleOneProblem
+  let b := Compact.batch q.left q.right
+  match b.keys with
+  | [l, r] =>
+    unless l == r do
+      throw (IO.userError "Example 1 disagreements received different signatures")
+  | _ => throw (IO.userError "Expected exactly two signatures")
+  IO.println s!"Compact Example 1 signatures coincide after {b.visits} visits."
+
+#print axioms Examples.further_least
+#print axioms Examples.permutation_printed_overload
+#eval do
+  for (q, expected, n) in [(Examples.permutationProblem,
+      Examples.permutationResult ⟨"g",Examples.ternary⟩, 1),
+      (Examples.nestedProblem, Examples.nestedResult, 2)] do
+    let rename := fun (v : Symbol) =>
+      if v.ty = Examples.ternary then {v with name := "Y₁"} else {v with name := "Y₂"}
+    let some result := antiUnifyReference q | throw (IO.userError "Example 1 failed")
+    let heads := result.freeOccurrences.eraseDups
+    unless heads.length == n && heads.all (fun x => !(q.variables.contains x)) do
+      throw (IO.userError "Example 1 output does not share exactly the fresh heads expected")
+    unless result.renameFree rename == expected do
+      throw (IO.userError "Example 1 output mismatch after renaming")
+    unless (antiUnifyReferenceState q).map (fun (s : State) => s.store.length) == some n do
+      throw (IO.userError "Example 1 retained the wrong number of disagreements")
+    IO.println s!"Further Example 1 reference output passed with {n} retained equations."
+#print axioms Examples.Quadratic.expanded_size
+#print axioms Sparse.partition_spec
+#print axioms Compact.groups_iff
+#eval do
+  for (q, expected) in [(Examples.exampleOneProblem, [[0,1]]),
+      (Examples.permutationProblem, [[0,1,2]]), (Examples.nestedProblem, [[0],[1]])] do
+    let b := Compact.batch (q : AUP).left q.right
+    let (gs,cost) := b.groups
+    unless (gs == expected || gs.reverse == expected) do
+      throw (IO.userError "Example 1 indexed grouping differs from printed sharing")
+    IO.println s!"Example 1 compact classes {gs}, {cost} partition visits."
+#print axioms Compact.batch_partition_cost
+#print axioms Compact.groups_reference
+#print axioms Compact.call_pattern
+#eval do
+  for (q,expected,n) in [(Examples.exampleOneProblem, Examples.exampleOneResult, 1),
+      (Examples.permutationProblem, Examples.permutationResult ⟨"g",Examples.ternary⟩, 1),
+      (Examples.nestedProblem, Examples.nestedResult, 2)] do
+    let some p := Compact.materialize (q : AUP).left q.right |
+      throw (IO.userError "Compact output missing")
+    let heads := p.freeOccurrences.eraseDups
+    unless heads.length == n && heads.all (fun x => !(q.variables.contains x)) do
+      throw (IO.userError "Wrong compact sharing or freshness")
+    let rename := fun (v : Symbol) =>
+      if n == 1 || v.ty = Examples.ternary then {v with name := "Y₁"} else {v with name := "Y₂"}
+    unless p.renameFree rename == expected do
+      throw (IO.userError "Unexpected compact result")
+    IO.println s!"Materialized Example 1 with {n} class heads."
+#print axioms Compact.templates_spec
+#print axioms Compact.materialize_pattern
+
+-- Additional implementation regression. A function-typed bound head clashes
+-- with a rigid constant. The output must actually expand the function argument.
+#eval do
+  let a := Examples.ι
+  let u := Examples.unary
+  let c := Term.const ⟨"c",a⟩
+  let x := Term.lam u (.app (.bound 0) c)
+  let y := Term.lam u c
+  let expected := Term.lam u (.app (.free ⟨"x", .arr u a⟩) (.lam a (.app (.bound 1) (.bound 0))))
+  unless Compact.materialize x y == some expected do
+    throw (IO.userError "Function-typed binder lost its η-expansion")
+  unless Compact.materialize x x == some x do
+    throw (IO.userError "A rigid input with no holes should be preserved")
+  IO.println "Higher-order argument and zero-hole regressions passed."
+#print axioms Compact.materialize_generalizes
+#print axioms Compact.materialize_least
+#print axioms Compact.solve_least
