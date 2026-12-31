@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT", "SymbolicPOR", "JonesOptimal"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT", "SymbolicPOR", "JonesOptimal", "TracerX2024"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -84,3 +84,9 @@ name = "JonesOptimal"
 srcDir = "journals/jones-optimal-partial-evaluation"
 roots = []
 globs = ["Papers.jones_optimal_partial_evaluation.+"]
+
+[[lean_lib]]
+name = "TracerX2024"
+srcDir = "other/tracerx-fase-2024"
+roots = []
+globs = ["Papers.tracerx_fase_2024.+"]

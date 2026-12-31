@@ -108,6 +108,7 @@ in {
     derivatives = leanCheck { name = "DerivativeGuided"; };
     smt = leanCheck { name = "CSEtoSMT"; };
     por = leanCheck { name = "SymbolicPOR"; };
+    tracerx2024 = leanCheck { name = "TracerX2024"; };
     jones = leanCheck { name = "JonesOptimal"; };
   };
 }

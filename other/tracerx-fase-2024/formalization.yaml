@@ -1,0 +1,39 @@
+version: "v0.4"
+project:
+  name: "tracerx-fase-2024"
+  description: "Path and tree interpolation, the FASE 2024 examples, and a checked finite-state repair."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+sources:
+  - title: "TracerX: Pruning Dynamic Symbolic Execution with Deletion and Weakest Precondition Interpolation (Competition Contribution)"
+    authors:
+      - "Arpita Dutta"
+      - "Rasool Maghareh"
+      - "Joxan Jaffar"
+      - "Sangharatna Godboley"
+      - "Xiao Liang Yu"
+    id: "tracerx-fase-2024"
+    type: "other"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2024
+    url: "https://doi.org/10.1007/978-3-031-57259-3_19"
+    source_category: "other"
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI"
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+review:
+  status: "self-assessed"
+  notes: "Derived results and explicit readings of section 1. No author review."
