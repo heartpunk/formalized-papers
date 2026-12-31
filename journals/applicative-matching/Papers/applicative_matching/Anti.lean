@@ -171,15 +171,70 @@ theorem axDefined (v : Nat → Point) (i : Nat) (z : Point) :
 def equalAt (v : Nat → Point) (p q : Matches Point) (z : Point) : Prop :=
   ¬ defined v (fun x => ¬ (p x ↔ q x)) z
 
-theorem equalAtIff (v : Nat → Point) (p q : Matches Point) (z : Point) :
-    equalAt v p q z ↔ p = q := by
+/-- Without any decision procedure, the negative definition gives double
+negation separately at each point. -/
+theorem equalAtDoubleNeg (v : Nat → Point) (p q : Matches Point) (z : Point) :
+    equalAt v p q z ↔ ∀ x, ¬¬ (p x ↔ q x) := by
   rw [equalAt, definedIff]
+  exact ⟨fun h x ne => h ⟨x, ne⟩, fun h ⟨x, ne⟩ => h x ne⟩
+
+/-- Pointwise decisions suffice to recover equality of the two denotations. -/
+theorem equalAtDecidable (v : Nat → Point) (p q : Matches Point) (z : Point)
+    [DecidablePred p] [DecidablePred q] : equalAt v p q z ↔ p = q := by
+  rw [equalAtDoubleNeg]
   constructor
   · intro h
     funext x
-    exact propext (Classical.byContradiction fun ne => h ⟨x, ne⟩)
-  · rintro rfl ⟨x, h⟩
-    exact h Iff.rfl
+    exact propext (Decidable.of_not_not (h x))
+  · rintro rfl x ne
+    exact ne Iff.rfl
+
+/-- Search all three possible witnesses without extracting from an existential. -/
+@[instance_reducible] def pointExists (p : Matches Point) (test : DecidablePred p) :
+    Decidable (∃ x, p x) :=
+  match test a, test b, test d with
+  | .isTrue h, _, _ => .isTrue ⟨a, h⟩
+  | _, .isTrue h, _ => .isTrue ⟨b, h⟩
+  | _, _, .isTrue h => .isTrue ⟨d, h⟩
+  | .isFalse ha, .isFalse hb, .isFalse hd =>
+    .isFalse fun ⟨x, hx⟩ => by cases x <;> contradiction
+
+/-- Decide membership for every pattern of the fragment in the witness model. -/
+@[instance_reducible] def witnessMembership (v : Nat → Point) :
+    (p : Pat) → DecidablePred (den (witness v) p)
+  | .var i, z => inferInstanceAs (Decidable (z = v i))
+  | .sym n, z => by
+    change Decidable (if n = 2 then z = d else if n = 3 then z = a else z ≠ d)
+    split
+    · infer_instance
+    · split <;> infer_instance
+  | .bot, _ => isFalse id
+  | .imp p q, z => by
+    letI := witnessMembership v p z
+    letI := witnessMembership v q z
+    exact inferInstanceAs (Decidable (den (witness v) p z → den (witness v) q z))
+  | .app f t, z => by
+    apply pointExists
+    intro x
+    apply pointExists
+    intro y
+    letI := witnessMembership v f x
+    letI := witnessMembership v t y
+    exact inferInstanceAs
+      (Decidable (den (witness v) f x ∧ den (witness v) t y ∧ (x = d ∨ z = a)))
+
+theorem equalAtWitness (v : Nat → Point) (p q : Pat) (z : Point) :
+    equalAt v (den (witness v) p) (den (witness v) q) z ↔
+      den (witness v) p = den (witness v) q := by
+  letI := witnessMembership v p
+  letI := witnessMembership v q
+  exact equalAtDecidable _ _ _ _
+
+/-- The unrestricted corollary for arbitrary predicates uses classical logic. -/
+theorem equalAtIff (v : Nat → Point) (p q : Matches Point) (z : Point) :
+    equalAt v p q z ↔ p = q := by
+  classical
+  exact equalAtDecidable _ _ _ _
 
 theorem many : ¬ Functional counter (.sym 0) := by
   rintro ⟨x, h⟩

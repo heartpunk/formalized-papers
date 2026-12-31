@@ -29,8 +29,31 @@ theorem fromPairing (a : Algebra D) (h : Pairing a) : ConstructorSep a.model := 
   obtain ⟨s, r⟩ := h _ _ _ _ j
   exact ⟨(termEquality a hf hg).mpr s, (termEquality a ht hu).mpr r⟩
 
-private theorem decAt (pre : Problem) (h : ConstructorSep m)
-    {f t g u : Pat} {l r : Problem} (ht : term f ∧ term t ∧ term g ∧ term u)
+/-- In Figure 5 variables supply data, never function heads. Reserve 4 for definedness. -/
+@[expose] def dataTerm (head : Bool) : Pat → Prop
+  | .sym c => c ≠ 4
+  | .var _ => head = false
+  | .app f t => dataTerm true f ∧ dataTerm false t
+  | .bot | .imp _ _ => False
+
+theorem dataTermIsTerm {p : Pat} {head : Bool} (h : dataTerm head p) : term p := by
+  induction p generalizing head with
+  | var | sym => exact True.intro
+  | bot | imp => exact False.elim h
+  | app f t ih it => exact ⟨ih h.1, it h.2⟩
+
+/-- Separation on the constructor-headed applications used in the example. -/
+def DataSep (m : Model D) : Prop :=
+  ∀ f t g u, dataTerm true f → dataTerm false t → dataTerm true g → dataTerm false u →
+    Separates m f t g u
+
+theorem restrictSep (h : ConstructorSep m) : DataSep m :=
+  fun f t g u hf ht hg hu =>
+    h f t g u (dataTermIsTerm hf) (dataTermIsTerm ht) (dataTermIsTerm hg) (dataTermIsTerm hu)
+
+private theorem decAt (pre : Problem) (h : DataSep m)
+    {f t g u : Pat} {l r : Problem}
+    (ht : dataTerm true f ∧ dataTerm false t ∧ dataTerm true g ∧ dataTerm false u)
     (tail : Run m (pre ++ (f,g) :: (t,u) :: l) r) :
     Run m (pre ++ (.app f t,.app g u) :: l) r := by
   refine .next (.perm List.perm_middle) (.next (.dec _ _ _ _ _
@@ -59,9 +82,16 @@ private theorem elimAt (pre : Problem) {p : Pat} {x : Nat} {l r : Problem}
 @[expose] def lastRow : Problem :=
   [(.var 0, succ (succ (.sym 0))), (.var 2, .sym 0), (.var 1, succ (.sym 0))]
 
+/-- Figure 5 stops at a solved row. The printed Elimination rule still applies. -/
+theorem solvedNotTerminal : solvedForm lastRow ∧ ¬ terminal lastRow := by
+  constructor
+  · simp [solvedForm, lastRow, succ, occurs]
+  · intro h
+    exact h _ (.refl _) _ (.elim _ _ _ (by simp [occurs, succ]))
+
 /-- One tactic application per printed rule. Preceding pairs are restored in display
 order after each move. All side conditions are discharged on the selected terms. -/
-theorem figureFive (h : ConstructorSep m) : Run m [(lhs, rhs)] lastRow := by
+theorem figureFiveData (h : DataSep m) : Run m [(lhs, rhs)] lastRow := by
   let x : Pat := .var 0
   let y : Pat := .var 1
   let z : Pat := .var 2
@@ -70,38 +100,41 @@ theorem figureFive (h : ConstructorSep m) : Run m [(lhs, rhs)] lastRow := by
   let zo := (z, o)
   let xt := (x, succ (succ z))
   apply decAt [] h
-  · repeat' constructor
+  · simp [dataTerm, succ, cons]
   apply decAt [] h
-  · repeat' constructor
+  · simp [dataTerm, succ]
   apply dropAt []
   apply decAt [xy] h
-  · repeat' constructor
+  · simp [dataTerm, succ, cons]
   apply decAt [xy] h
-  · repeat' constructor
+  · simp [dataTerm, succ]
   apply dropAt [xy]
   apply decAt [xy] h
-  · repeat' constructor
+  · simp [dataTerm]
   apply dropAt [xy]
   apply orientAt [xy] (by intro i hne; cases hne)
   apply decAt [xy, zo] h
-  · repeat' constructor
+  · simp [dataTerm, succ]
   apply decAt [xy, zo] h
-  · repeat' constructor
+  · simp [dataTerm, succ]
   apply dropAt [xy, zo]
   apply decAt [xy, zo] h
-  · repeat' constructor
+  · simp [dataTerm, succ]
   apply dropAt [xy, zo]
   apply orientAt [xy, zo] (by intro i hne; cases hne)
   apply dropAt [xy, zo, xt]
   apply elimAt [xy] (by simp [o, occurs])
   apply elimAt [] (by change ¬ occurs 0 (succ y); simp [occurs, succ, y])
   apply decAt [xy, zo] h
-  · repeat' constructor
+  · simp [dataTerm, replace, succ, z, y, o, xy]
   apply dropAt [xy, zo]
   apply elimAt [xy, zo] (by change ¬ occurs 1 (succ o); simp [occurs, succ, o])
   exact .stop _
 
-theorem asBindings (h : ConstructorSep m) : Run m [(lhs, rhs)] (equations answer) := by
+theorem figureFive (h : ConstructorSep m) : Run m [(lhs, rhs)] lastRow :=
+  figureFiveData (restrictSep h)
+
+theorem asDataBindings (h : DataSep m) : Run m [(lhs, rhs)] (equations answer) := by
   have perm : List.Perm lastRow (equations answer) :=
     .cons _ (.swap _ _ [])
   have append {l s : Problem} (t : Run m l s) :
@@ -109,7 +142,10 @@ theorem asBindings (h : ConstructorSep m) : Run m [(lhs, rhs)] (equations answer
     induction t with
     | stop => exact fun _ e => .next (.perm e) (.stop _)
     | next step _ ih => exact fun r e => .next step (ih r e)
-  exact append (figureFive h) _ perm
+  exact append (figureFiveData h) _ perm
+
+theorem asBindings (h : ConstructorSep m) : Run m [(lhs, rhs)] (equations answer) :=
+  asDataBindings (restrictSep h)
 
 theorem viaTrace (h : ConstructorSep m) (hl : Functional m lhs) (hr : Functional m rhs)
     (d : D) : (den m lhs d ∧ den m rhs d) ↔ den m lhs d ∧ holds m answer :=
@@ -303,6 +339,39 @@ theorem constructorInj (v : Nat → Pat) {f t g u a b c e : Pat}
   obtain ⟨rfl, rfl⟩ := Pat.app.inj he
   exact ⟨hf.trans hg.symm, ht.trans hu.symm⟩
 
+open Example3
+
+theorem dataValue (v : Nat → Pat) {p : Pat} {head : Bool} (h : dataTerm head p) :
+    ∃ a, den (trees v) p = (fun z => z = a) ∧ (head = true → a ≠ .bot) := by
+  induction p generalizing head with
+  | var x => exact ⟨v x, rfl, fun e => by cases (show head = false from h).symm.trans e⟩
+  | sym c =>
+    refine ⟨.sym c, ?_, by intro _ ne; cases ne⟩
+    have hc : c ≠ 4 := h
+    simp [den, Model.symbol, trees, hc]
+  | bot | imp => exact False.elim h
+  | app f t ih it =>
+    obtain ⟨a, ha, na⟩ := ih (head := true) h.1
+    obtain ⟨b, hb, _⟩ := it (head := false) h.2
+    exact ⟨.app a b, appValue v ha hb (na rfl), by intro _ ne; cases ne⟩
+
+theorem dataSep (v : Nat → Pat) : DataSep (trees v) := by
+  intro f t g u hf ht hg hu
+  obtain ⟨_, fval, nf⟩ := dataValue v hf
+  obtain ⟨_, tval, _⟩ := dataValue v ht
+  obtain ⟨_, gval, ng⟩ := dataValue v hg
+  obtain ⟨_, uval, _⟩ := dataValue v hu
+  exact constructorInj v fval tval gval uval (nf rfl) (ng rfl)
+
+/-- The Figure 5 trace now works in the same model as the definedness check. -/
+theorem figureWithDefinedness (v : Nat → Pat) (z : Pat) :
+    (den (trees v) lhs z ∧ den (trees v) rhs z) ↔ den (trees v) lhs z ∧ holds (trees v) answer := by
+  obtain ⟨a, ha, _⟩ := dataValue v (p := lhs) (head := false)
+    (by simp [dataTerm, lhs, cons, succ])
+  obtain ⟨b, hb, _⟩ := dataValue v (p := rhs) (head := false)
+    (by simp [dataTerm, rhs, cons, succ])
+  exact (conjunction _ (asDataBindings (dataSep v)) ⟨a, ha⟩ ⟨b, hb⟩ z).1
+
 /-- The two counterexamples coexist with definedness and constructor separation.
 Observe the leaf 1 when every input variable denotes leaf 0. -/
 theorem bothReadings :
@@ -320,4 +389,73 @@ theorem bothReadings :
   exact ⟨fun e => h (before.mp e), after, bad, init⟩
 
 end ConstructorModel
+
+namespace Binding
+
+open ConstructorModel
+
+/-- Free element variables of the binder-free fragment in first-occurrence order. -/
+@[expose] def names : Pat → List Nat
+  | .var x => [x]
+  | .sym _ | .bot => []
+  | .app f t | .imp f t => (names f ++ names t).eraseDups
+
+/-- Index an existential environment using a term's enumeration. The fallback is
+the original valuation at names outside the enumeration. -/
+@[expose] def lookup {D : Type} (v : Nat → D) (xs : List Nat) (env : List D) (i : Nat) : D :=
+  env[xs.idxOf i]?.getD (v i)
+
+/-- Definedness of existentially bound overlap, with explicit binding lists.
+The two occurrences may read different slots of the same environment. -/
+def overlap {D : Type} (m : Model D) (p q : Pat) (xs ys : List Nat) : Prop :=
+  ∃ env : List D, env.length = max xs.length ys.length ∧
+    ∃ z, den (revalue m (lookup m.root xs env)) p z ∧
+      den (revalue m (lookup m.root ys env)) q z
+
+/-- Section 4.4 permits the union as a common enumeration. -/
+def shared {D : Type} (m : Model D) (p q : Pat) : Prop :=
+  let xs := (names p ++ names q).eraseDups
+  overlap m p q xs xs
+
+/-- Separate zero-based enumerations as in HARP's experimental Unif.v.
+For singleton supports there is no dependence on the order of a set fold. -/
+def separate {D : Type} (m : Model D) (p q : Pat) : Prop :=
+  overlap m p q (names p) (names q)
+
+private theorem succDen (v : Nat → Pat) :
+    den (trees v) (Example3.succ (.var 1)) =
+      fun z => z = .app (.sym 1) (v 1) :=
+  appValue v (a := .sym 1) (b := v 1) (f := .sym 1) (t := .var 1)
+    rfl rfl (by intro h; cases h)
+
+private theorem noFixedTree (a : Pat) : a ≠ .app (.sym 1) a := by
+  induction a with
+  | app f t _ ih =>
+    intro h
+    obtain ⟨rfl, eq⟩ := Pat.app.inj h
+    exact ih eq
+  | _ => intro h; cases h
+
+/-- x against S y, with x and y distinct. This compares encodings.
+No terminal-run premise from the unfinished HARP proof is used. -/
+theorem differentSlots (v : Nat → Pat) :
+    shared (trees v) (.var 0) (Example3.succ (.var 1)) ∧
+    ¬ separate (trees v) (.var 0) (Example3.succ (.var 1)) := by
+  constructor
+  · let c := Pat.sym 0
+    let sc := Pat.app (.sym 1) c
+    refine ⟨[sc, c], rfl, sc, rfl, ?_⟩
+    change den (trees (lookup v [0, 1] [sc, c])) (Example3.succ (.var 1)) sc
+    rw [succDen]
+    rfl
+  · rintro ⟨env, len, z, hx, hy⟩
+    change env.length = 1 at len
+    obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp len
+    change z = a at hx
+    change den (trees (lookup v [1] [a])) (Example3.succ (.var 1)) z at hy
+    rw [succDen] at hy
+    change z = Pat.app (.sym 1) a at hy
+    exact noFixedTree a (hx.symm.trans hy)
+
+end Binding
 end Papers.applicative_matching

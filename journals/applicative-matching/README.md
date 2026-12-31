@@ -31,7 +31,7 @@ different binding convention.
 | --- | --- | --- |
 | Definitions 9–15 | inst, compose, mostGeneral, noPrintedMGU | Left-to-right substitutions, right-side composition, extensional equality on terms and comparison against unifiers only. |
 | Definition 24, Properties 1–4 | sat, satCons, satRewrite, rewriteAll | Concrete lists. Substitution invariance here requires the equation to hold. No abstract representation theorem. |
-| Table 2 and §4.4 | Decision, conflicting, repeats | Literal overlapping Delete and Occurs rules and the Elimination self-loop. |
+| Table 2 and §4.4 | Decision, selectRule, terminalIff, conflicting, repeats | All seven rules on the selected head. Every nonempty list of term pairs admits a decision, including solved lists. |
 | Lemmas 6–9 | extract, intersect, replaceDen, instDen | Semantic predicate extraction, singleton overlap and substitution in the binder-free fragment. |
 | Lemmas 10–11 | stepEquiv, traceEquiv | Successful prefixes with explicit separation at the given model and valuation. |
 | Theorem 4 and Corollary 1 | solved, conjunction, constrained | Repaired premises, as explained below. |
@@ -43,6 +43,14 @@ different binding convention.
 **Figure 4 (p. 11).** Comparison.sameArity checks the two curried decompositions with explicit list permutations. sameHead checks Delete and rules out failure on either remaining variable-symbol pair. distinctHeads checks left clash on unequal symbols. arityMismatch checks right clash on an application against a symbol. These proofs concern the lower, applicative traces. The polyadic panels supply the comparison inputs.
 
 **Figure 5 (p. 14).** Example3.figureFive checks all 21 rule applications in display order using Move and Run. Table 2 inserts the function pair first and the argument pair second. In a list with insertion at the head, Decision.dec therefore puts the argument pair first. The display puts the function pair first, as does Move.dec. The traces permute the selected pair to the front and restore display order after each action. Both Orient steps require a nonvariable left side. The three Elimination checks establish that z does not occur in O, x does not occur in S y and y does not occur in S O. The final row lists x,z,y. asBindings swaps the last two equations to match the x,y,z order of the substitution in the text. This permutes equations, without assuming that sequential substitutions commute. viaTrace consumes this run in the conjunction theorem. The semantic premise ConstructorSep concerns term applications at one valuation. fromPairing discharges it for the data algebra. The trace proof is independent of the earlier direct algebraic calculation.
+
+The trace only needs separation for constructor-headed applications.
+`figureFiveData` checks this side condition at all nine decompositions.
+`ConstructorModel.figureWithDefinedness` establishes the conjunction identity
+in the tree model at every valuation. Variables may occur as data, and
+symbol 4 is reserved for definedness. This avoids assuming separation for
+arbitrary applications of the definedness operator, which gives the same
+whole carrier on different inputs.
 
 **Shared example (p. 16).** Page16.replay executes the 15 indicated Table 3 moves on the two ground lists, using zero-based indices and renumbering after each insertion or deletion. Page16.sharing checks both sides of Delete2. Two distinct holes, 0 and 2, initially carry the same constructor pair. After sharing, both positions refer to 0. The next Delete1 replaces both occurrences. The final two residual pairs have opposite orders. Page16.compareSchedules checks that decoding the final state gives exactly the result of generalize, which shares keys immediately. This ground replay does not implement capture avoidance for arbitrary open inputs.
 
@@ -59,6 +67,16 @@ Section 5.1 instead describes as many binders as there are residual entries. Wit
 **Failure and progress.** Table 2 allows the pair (x,x) to fail by Occurs or disappear by Delete. The reachable failure result ⊣ is terminal. The interpretations coincide for every valuation, so the semantic failure conclusion of §4.4 is false on that run. The overlap proof does not supply an object-level derivability premise for the converse. Elimination on the sole pair (x,c) can repeat unchanged but that pair is already solved by Definition 20. In unsolvedLoop, decomposing (f x,f c) exposes (x,c) alongside (f,f). Before Delete removes (f,f), the latter pair prevents solved form while elimination still returns exactly the same problem. These are literal rule applications. A strategy prioritizing Delete and requiring progress would be additional, so the unrestricted relation supplies no runtime guarantee for the discussion in §5.
 
 **Data fragment.** Section 4.3 assumes definedness and injectivity on constructor applications. Terms.lean models the ordinary term sublanguage separately. Its total algebra does not encode the distinguished definedness operation, whose application must return the whole carrier. Pairing is an explicit hypothesis about the operation on data. No extension theorem to the full logic or sequent derivability is claimed. In particular the following unrestricted Coq counterexamples do not refute the journal's constructor-restricted rules.
+
+**Two stopping conditions.** Definition 20 and the premise of §4.4
+(pp. 13–14) differ. `Example3.solvedNotTerminal` checks that Figure 5
+ends in solved form with Elimination still enabled. `terminalIff` shows
+that the empty list is the only terminal nonfailure list of term pairs in
+this representation. Its proof uses `selectRule`, one possible selector.
+Table 2 guards Orient with a nonvariable test. HARP U permits Orient even
+between variables. `Move.orient` captures the general symmetry of semantic
+equality. The four sequent implications in §4.4 remain open as derivability
+claims, including the two converses on p. 14.
 
 ### First-party artifacts
 
@@ -79,7 +97,24 @@ Section 5.1 instead describes as many binders as there are residual entries. Wit
 
 **Other branch results.** At the same later revision as A, [MatchingEquivs.v 140–193](https://github.com/harp-project/AML-Formalization/blob/044af865aa65b0528484ad9cbc598c583b45c54b/matching-logic/src/Experimental/MatchingEquivs.v#L140-L193) ends exists_equal_equiv_in_exists_many (Lemma 12) with Qed, under closure, well-formedness, μ-freeness and functionality hypotheses. This file is absent from the build manifest. [FOEquality_ProofSystem.v 812–899](https://github.com/harp-project/AML-Formalization/blob/044af865aa65b0528484ad9cbc598c583b45c54b/matching-logic/src/Theories/FOEquality_ProofSystem.v#L812-L899) contains equality_elimination_functional_subst and eqcon (Lemma 14 and Theorem 6), both ending in Defined. This file appears on [manifest line 56](https://github.com/harp-project/AML-Formalization/blob/044af865aa65b0528484ad9cbc598c583b45c54b/matching-logic/_CoqProject#L56). In particular its line 868 uses a right fold. For [x ↦ y, y ↦ c], x becomes y by that fold and c by Definition 9’s left-to-right order (orderDiffers). Both congruences hold in our fragment. eqconRight derives the right fold from eqcon by reversing the list. These observations are from source inspection, without a Coq build.
 
+**Binding the inputs.** [Unif.v, lines 13–50](https://github.com/harp-project/AML-Formalization/blob/044af865aa65b0528484ad9cbc598c583b45c54b/matching-logic/src/Experimental/Unif.v#L13-L50)
+starts each input's numbering at zero and uses the larger of the two
+variable counts. Section 4.4 (p. 13) uses one enumeration covering the union.
+For distinct x and y, `Binding.differentSlots` checks that x and S y can
+overlap with two slots. With separate numbering, each free-variable set
+has just one element, so both use slot zero. The resulting equation
+requires a finite constructor tree equal to its own successor. The
+experiment is outside the Coq build manifest and ends mid-proof. The
+example distinguishes the two encodings. It makes no claim about the
+experiment's conditional goal, which also requires a terminal run.
+
 **Witness model.** The three elements are a, b and d. Symbols 0 and 1 denote {a,b}, symbol 2 denotes {d}, and symbol 3 denotes {a}. Application headed by d yields the entire carrier. All other applications yield {a}. See [Definedness_Syntax.v](https://github.com/harp-project/AML-Formalization/blob/044af865aa65b0528484ad9cbc598c583b45c54b/matching-logic/src/Theories/Definedness_Syntax.v#L53-L66) lines 53–66 and 161–179 and [Definedness_Semantics.v](https://github.com/harp-project/AML-Formalization/blob/044af865aa65b0528484ad9cbc598c583b45c54b/matching-logic/src/Theories/Definedness_Semantics.v#L577-L582) lines 290–295, 577–582, 611–617 and 689–693. axDefined covers every valuation. equalAtIff proves totality of the pointwise biconditional equivalent to equality of denotations. Thus these examples respect definedness.
+
+For arbitrary predicates, `equalAtDoubleNeg` gives pointwise double
+negation constructively. `equalAtDecidable` recovers equality given
+membership decisions. `witnessMembership` computes them for the whole
+binder-free fragment in this model, so `equalAtWitness` needs no such input.
+Only the unrestricted corollary `equalAtIff` uses classical logic here.
 
 **Capture.** For two identical residuals (s,s) with s denoting {a}, use the template ∃ b₂. A line 40 removes the second pair and replaces index 1 with index 0. [Substitution.v](https://github.com/harp-project/AML-Formalization/blob/044af865aa65b0528484ad9cbc598c583b45c54b/matching-logic/src/Substitution.v#L8-L25) increments the target under a binder while leaving the replacement unchanged. The resulting ∃ b₀ matches every element. The initial template matches only a. Both satisfy the depth test of [Pattern.v](https://github.com/harp-project/AML-Formalization/blob/044af865aa65b0528484ad9cbc598c583b45c54b/matching-logic/src/Pattern.v#L259-L272) at their respective arities. This example concerns raw well-formed problems, outside the generated term runs.
 

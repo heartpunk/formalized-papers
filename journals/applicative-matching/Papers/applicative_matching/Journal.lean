@@ -90,8 +90,8 @@ def occurs (x : Nat) : Pat → Prop
   | .sym _ | .bot => False
   | .app f a | .imp f a => occurs x f ∨ occurs x a
 
-/-- Selected printed rules for clash, occurrence and elimination, including overlap with
-Delete and the absence of a progress condition. -/
+/-- Table 2 on the selected head. A result of none is terminal failure.
+Unlike the semantic symmetry in Move, printed Orient excludes a variable on the left. -/
 inductive Decision : Problem → Option Problem → Prop where
   /-- Table 2 left symbol clash with a distinct nonvariable. -/
   | clashL (f t l) (ne : t ≠ .sym f) (nv : ∀ x, t ≠ .var x) :
@@ -103,11 +103,66 @@ inductive Decision : Problem → Option Problem → Prop where
   | dec (f t g u l) : Decision ((.app f t, .app g u) :: l) (some ((t, u) :: (f, g) :: l))
   /-- A reflexive pair can be removed. -/
   | drop (p l) : Decision ((p, p) :: l) (some l)
+  /-- Orient only a nonvariable against a variable. -/
+  | orient (t x l) (nv : ∀ y, t ≠ .var y) :
+      Decision ((t, .var x) :: l) (some ((.var x, t) :: l))
   /-- Literal occurs check includes the bare variable. -/
   | fail (x t l) (h : occurs x t) : Decision ((.var x, t) :: l) none
   /-- Literal elimination need not change the problem. -/
   | elim (x t l) (h : ¬ occurs x t) :
       Decision ((.var x, t) :: l) (some ((.var x, t) :: rewriteAll x t l))
+
+/-- Structural test for the two complementary Table 2 occurrence conditions. -/
+@[instance_reducible] def testOccurs (x : Nat) : (p : Pat) → Decidable (occurs x p)
+  | .var y => inferInstanceAs (Decidable (x = y))
+  | .sym _ | .bot => isFalse id
+  | .app f t | .imp f t => by
+    letI := testOccurs x f
+    letI := testOccurs x t
+    exact inferInstanceAs (Decidable (occurs x f ∨ occurs x t))
+
+/-- Choose one of the possibly overlapping printed rules for any pair of terms.
+For example, this particular choice fails on x = x. -/
+def selectRule (p q : Pat) (l : Problem) (hp : term p) (hq : term q) :
+    {r : Option Problem // Decision ((p, q) :: l) r} := by
+  cases p with
+  | var x =>
+    match testOccurs x q with
+    | .isTrue h => exact ⟨_, .fail x q l h⟩
+    | .isFalse h => exact ⟨_, .elim x q l h⟩
+  | sym f =>
+    cases q with
+    | var x => exact ⟨_, .orient _ x l (by intro _ h; cases h)⟩
+    | sym g =>
+      by_cases e : f = g
+      · subst g; exact ⟨_, .drop _ l⟩
+      · exact ⟨_, .clashL _ _ l (fun h => e (Pat.sym.inj h.symm)) (by intro _ h; cases h)⟩
+    | app => exact ⟨_, .clashL _ _ l (by intro h; cases h) (by intro _ h; cases h)⟩
+    | bot | imp => exact False.elim hq
+  | app f t =>
+    cases q with
+    | var x => exact ⟨_, .orient _ x l (by intro _ h; cases h)⟩
+    | sym g => exact ⟨_, .clashR _ _ l (by intro h; cases h) (by intro _ h; cases h)⟩
+    | app g u => exact ⟨_, .dec f t g u l⟩
+    | bot | imp => exact False.elim hq
+  | bot | imp => exact False.elim hp
+
+/-- The §4.4 stopping premise for a nonfailure problem, allowing any pair to be selected. -/
+def terminal (l : Problem) : Prop :=
+  ∀ k, List.Perm l k → ∀ r, ¬ Decision k r
+
+theorem terminalIff (l : Problem) (terms : ∀ e ∈ l, term e.1 ∧ term e.2) :
+    terminal l ↔ l = [] := by
+  constructor
+  · intro h
+    cases l with
+    | nil => rfl
+    | cons e l =>
+      obtain ⟨u, v⟩ := terms e List.mem_cons_self
+      exact False.elim (h _ (.refl _) _ (selectRule _ _ l u v).property)
+  · rintro rfl k hk r step
+    have len := hk.length_eq
+    cases step <;> cases len
 
 theorem conflicting (x : Nat) :
     let l : Problem := [(.var x, .var x)]
@@ -247,15 +302,21 @@ theorem equalities (a : Algebra D) (hinj : Pairing a) :
     simp [holds]
   rw [answer, binding, binding, binding]
   repeat rw [termEquality a (p := .var _) True.intro (by simp [succ, term])]
-  simp only [lhs, rhs, succ, cons, value, j]
   have empty : holds a.model [] := by simp [holds]
-  grind
+  simp only [lhs, rhs, succ, cons, value, j, eq_self, true_and, and_true, empty]
+  constructor
+  · rintro ⟨xy, oz, zx⟩
+    rw [← oz] at zx
+    exact ⟨zx.symm, (hinj _ _ _ _ (xy.symm.trans zx.symm)).2, oz.symm⟩
+  · rintro ⟨hx, hy, hz⟩
+    rw [hx, hy, hz]
+    exact ⟨rfl, rfl, rfl⟩
 
 theorem example3 (a : Algebra D) (hinj : Pairing a) (z : D) :
     (den a.model lhs z ∧ den a.model rhs z) ↔ den a.model lhs z ∧ holds a.model answer := by
   rw [← equalities a hinj, denTerm a lhs (by simp [lhs, cons, succ, term]),
     denTerm a rhs (by simp [rhs, cons, succ, term])]
-  grind
+  exact (singletonConjunction _ _ z).1
 
 end Example3
 

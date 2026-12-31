@@ -103,7 +103,8 @@ theorem residual (inj : Pairing a) {p q : Pat} (hp : term p) (hq : term q) :
       rw [generalize, keys, value, value]
       have append (l r) : sat a.model (l ++ r) ↔ sat a.model l ∧ sat a.model r := by
         simp only [sat, List.mem_append]
-        grind
+        exact ⟨fun h => ⟨fun e he => h e (.inl he), fun e he => h e (.inr he)⟩,
+          fun ⟨s, t⟩ e he => he.elim (s e) (t e)⟩
       rw [append, ihf hp.1 hq.1, iht hp.2 hq.2]
       exact ⟨fun ⟨e, b⟩ => by rw [e, b], inj _ _ _ _⟩
     | rw [generalize] <;> try solve | simp
@@ -149,7 +150,7 @@ theorem constrained (inj : Pairing a) {p q : Pat} (hp : term p) (hq : term q)
     ((den a.model p z ∧ den a.model q z) ↔ den a.model q z ∧ holds a.model σ) := by
   rw [← orientSat a.model _ _ (show orient (keys (generalize p q)) = some σ from h),
     residual a inj hp hq, denTerm a p hp, denTerm a q hq]
-  grind
+  exact singletonConjunction _ _ z
 
 /-- The artifact example, preserving all names as parameters. -/
 theorem exampleBindings (f g one x y z : Nat) :

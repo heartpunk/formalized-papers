@@ -19,11 +19,17 @@ open Papers.applicative_matching
 #print axioms decompositionFailure
 
 #print axioms axDefined
+#print axioms equalAtDoubleNeg
+#print axioms equalAtDecidable
+#print axioms equalAtWitness
 #print axioms equalAtIff
 #print axioms captureFailure
 
 #print axioms noPrintedMGU
 #print axioms conflicting
+#print axioms selectRule
+#print axioms terminalIff
+#print axioms Example3.solvedNotTerminal
 #print axioms repeats
 #print axioms matching
 #print axioms eqcon
@@ -41,3 +47,5 @@ open Papers.applicative_matching
 
 #print axioms ConstructorModel.bothReadings
 #print axioms ConstructorModel.constructorInj
+#print axioms ConstructorModel.figureWithDefinedness
+#print axioms Binding.differentSlots

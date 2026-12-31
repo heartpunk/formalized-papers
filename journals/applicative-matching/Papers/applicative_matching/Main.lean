@@ -197,6 +197,13 @@ theorem solved {p q : Pat} {σ : Sub} (h : Run m [(p, q)] (equations σ)) :
 /-- A singleton pattern at the valuation. -/
 def Functional (p : Pat) : Prop := ∃ a, den m p = fun z => z = a
 
+/-- The common point of two singleton denotations determines both values. -/
+theorem singletonConjunction (a b z : D) :
+    ((z = a ∧ z = b) ↔ z = a ∧ a = b) ∧
+    ((z = a ∧ z = b) ↔ z = b ∧ a = b) :=
+  ⟨⟨fun ⟨u, v⟩ => ⟨u, u.symm.trans v⟩, fun ⟨u, w⟩ => ⟨u, u.trans w⟩⟩,
+   ⟨fun ⟨u, v⟩ => ⟨v, u.symm.trans v⟩, fun ⟨v, w⟩ => ⟨v.trans w.symm, v⟩⟩⟩
+
 /-- Two outputs of Theorem₁. A successful trace replaces the impossible MGU hypothesis. -/
 theorem conjunction {p q : Pat} {σ : Sub} (h : Run m [(p, q)] (equations σ))
     (hp : Functional m p) (hq : Functional m q) (z : D) :
@@ -212,6 +219,6 @@ theorem conjunction {p q : Pat} {σ : Sub} (h : Run m [(p, q)] (equations σ))
     · rintro rfl
       rfl
   rw [e]
-  grind
+  exact singletonConjunction a b z
 
 end Papers.applicative_matching
