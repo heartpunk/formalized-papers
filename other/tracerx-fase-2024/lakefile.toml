@@ -1,0 +1,21 @@
+name = "tracerx-fase-2024"
+defaultTargets = ["Papers_tracerx_fase_2024"]
+platformIndependent = true
+enableArtifactCache = true
+restoreAllArtifacts = true
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+warningAsError = true
+warn.sorry = true
+
+[[require]]
+name = "PaperLib"
+git = "https://github.com/google-deepmind/formal-papers"
+rev = "6fbdced1be1cb1154052f19f5ca64052e32dc819"
+
+[[lean_lib]]
+name = "Papers_tracerx_fase_2024"
+roots = []
+globs = ["Papers.tracerx_fase_2024.+"]

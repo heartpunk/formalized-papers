@@ -28,6 +28,7 @@ The corresponding flake checks build their own prerequisites.
 
 | Target | Report | Scope |
 | --- | --- | --- |
+| TracerX2024 | [TracerX2024](TracerX2024.lean) | [Path and tree interpolation, counterexamples and repairs](../other/tracerx-fase-2024/README.md) |
 | King1976 | [King](King.lean) | [Tree feasibility, path correspondence and commutativity](../King1976/README.md) |
 | IFM | [IFM](IFM.lean) | Symbolic SOS, bisimulation and finite paths |
 | FAC2021 | [FAC2021](FAC2021.lean) | Basic programs, recursion, arrays and heaps |

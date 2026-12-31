@@ -127,3 +127,11 @@ time. The permission column links the individual confirmation where available.
 | [#18](https://github.com/heartpunk/formalized-papers/issues/18) · jtheory | 2026-12-24T19:44:21Z <br> `78ee7dda055bfef673f172754013743f724aee65ca304ded61b3db582b9730b0` | [Branching and feasible traces](https://github.com/heartpunk/formalized-papers/blob/fd09d405c18d3f773c90da1f772e01f9f61eb4e2/King1976/Tree.lean) | [MIT OR Apache-2.0 · jtheory][grant] |
 | [#19](https://github.com/heartpunk/formalized-papers/issues/19) · jtheory | 2026-12-24T19:48:54Z <br> `a183263b40e46252b012cdec5edb28f148f1201a46b12fd45623c4bdf60e64f5` | [Completeness and substitution](https://github.com/heartpunk/formalized-papers/blob/baa747cf4a6f1cdea8a8979fc7ba6c5e5a0f2a3c/TCS/Paper.lean) | [MIT OR Apache-2.0 · jtheory][grant] |
 | [#20](https://github.com/heartpunk/formalized-papers/issues/20) · jtheory | 2026-12-24T19:50:01Z <br> `fa2fbb9318f3e862cead9341086d9102fbfe7cfb19af41e26ed6cd8542a870c5` | [Functionality and uniqueness](https://github.com/heartpunk/formalized-papers/blob/66db055faf8d574452afef684b344383626d141c/ICTAC/Paper.lean) | [MIT OR Apache-2.0 · jtheory][grant] |
+
+## TracerX FASE 2024
+
+Dutta, Maghareh, Jaffar, Godboley and Yu, [FASE 2024, pp. 320–325](https://doi.org/10.1007/978-3-031-57259-3_19).
+The chapter is © The Authors 2024, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+See the [package source record](other/tracerx-fase-2024/README.md#source--attribution)
+for the publisher PDF digest, adapted examples, choices and scope. No tool
+code or third-party formalization is incorporated.
