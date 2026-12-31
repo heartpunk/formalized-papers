@@ -110,5 +110,6 @@ in {
     por = leanCheck { name = "SymbolicPOR"; };
     tracerx2024 = leanCheck { name = "TracerX2024"; };
     jones = leanCheck { name = "JonesOptimal"; };
+    tracerx = leanCheck { name = "TracerX2020"; };
   };
 }
