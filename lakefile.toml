@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT", "SymbolicPOR", "JonesOptimal", "TracerX2024", "TracerX2020"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT", "SymbolicPOR", "JonesOptimal", "TracerX2024", "TracerX2020", "CertifiedAntiunification"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -96,3 +96,9 @@ name = "TracerX2020"
 srcDir = "other/tracerx-fase-2020"
 roots = []
 globs = ["Papers.tracerx_fase_2020.+"]
+
+[[lean_lib]]
+name = "CertifiedAntiunification"
+srcDir = "arxiv/2110.11700"
+roots = []
+globs = ["Papers.arxiv_2110_11700.+"]

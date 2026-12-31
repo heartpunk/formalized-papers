@@ -40,6 +40,7 @@ The corresponding flake checks build their own prerequisites.
 | CSEtoSMT | [CSEtoSMT](CSEtoSMT.lean) | [Recursive contracts, logical functions and SMT queries](../arxiv/2611.28916/README.md) |
 | SymbolicPOR | [SymbolicPOR](SymbolicPOR.lean) | [Symbolic partial order reduction and trace equivalence](../other/compositional-symbolic-por/README.md) |
 | TracerX2020 | [TracerX2020](TracerX2020.lean) | FASE example and 2020 report traversal, abduction and counterexamples |
+| CertifiedAntiunification | [CertifiedAntiunification](CertifiedAntiunification.lean) | [Antiunification and generated proof objects](../arxiv/2110.11700/README.md) |
 
 ## What runs
 

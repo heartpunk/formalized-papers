@@ -155,3 +155,13 @@ its PDF digest and [arXiv distribution terms](https://arxiv.org/licenses/nonexcl
 Only independently written Lean mathematics and analysis are included.
 No report text, figures or implementation were incorporated. The preceding
 conference archive and CC BY attribution apply to the short chapter alone.
+
+## Proof-carrying antiunification
+
+[Package record](arxiv/2110.11700/README.md) for Andrei Arusoaie and Dorel Lucanu,
+[EPTCS 369, 2022](https://doi.org/10.4204/EPTCS.369.1), [v3](https://arxiv.org/pdf/2110.11700v3).
+© the authors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) on PDF p. 1.
+Verified shared archive record `proof-carrying-antiunification-2026-12-31T183113Z`.
+The independent AI-assisted [Lean translation](arxiv/2110.11700/Papers/arxiv_2110_11700/Main.lean)
+uses positional variables, direct semantics and typed proof objects. No Maude or Python
+implementation code was used.
