@@ -90,9 +90,15 @@ def occurs (x : Nat) : Pat → Prop
   | .sym _ | .bot => False
   | .app f a | .imp f a => occurs x f ∨ occurs x a
 
-/-- Printed occurs and elimination rules, isolated to exhibit their overlap with
+/-- Selected printed rules for clash, occurrence and elimination, including overlap with
 Delete and the absence of a progress condition. -/
 inductive Decision : Problem → Option Problem → Prop where
+  /-- Table 2 left symbol clash with a distinct nonvariable. -/
+  | clashL (f t l) (ne : t ≠ .sym f) (nv : ∀ x, t ≠ .var x) :
+      Decision ((.sym f, t) :: l) none
+  /-- Table 2 right symbol clash with a distinct nonvariable. -/
+  | clashR (f t l) (ne : t ≠ .sym f) (nv : ∀ x, t ≠ .var x) :
+      Decision ((t, .sym f) :: l) none
   /-- Insert the second pair last, making it the head of the list. -/
   | dec (f t g u l) : Decision ((.app f t, .app g u) :: l) (some ((t, u) :: (f, g) :: l))
   /-- A reflexive pair can be removed. -/

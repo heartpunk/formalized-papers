@@ -1,4 +1,4 @@
-import Papers.applicative_matching.Journal
+import Papers.applicative_matching.Figures
 
 open Papers.applicative_matching
 
@@ -33,3 +33,11 @@ open Papers.applicative_matching
 #print axioms unsolvedLoop
 #print axioms eqconRight
 #print axioms compositionFailure
+#print axioms Example3.viaTrace
+#print axioms proseFailure
+#print axioms Page16.sharing
+#print axioms Page16.replay
+#print axioms Page16.compareSchedules
+
+#print axioms ConstructorModel.bothReadings
+#print axioms ConstructorModel.constructorInj
