@@ -193,3 +193,104 @@ changing the conditional declarations compared with Rocq. These proofs adapt
   in the port’s syntax. `while_T'` reaches the left-associated residual instead.
 
 See the [TCS scope and inventory](../TCS/README.md) for the precise claims.
+
+## Bazel CI
+
+The Lean workflow runs `checks/bazel.sh ci` once. Use Linux, Lean 4.36.0,
+Bazel 9.2.0, Git, Python 3.11 or later, Nix flakes and the pinned
+[lean-bazel-paranoid checkout](https://github.com/heartpunk/lean-bazel-paranoid/tree/41b0c4e085e584f573ca20730720097bf92a1886).
+For a complete local run, use an isolated Elan toolchain with the workflow's
+patched Nanoda installed and Ubuntu Bubblewrap available. The default mode
+is the same keyless sandbox used on fork pull requests.
+
+```sh
+export LEAN_BAZEL_PARANOID_ROOT=/absolute/path/to/lean-bazel-paranoid
+checks/bazel.sh ci
+```
+
+For a focused check in a trusted checkout, `LEAN_BAZEL_MODE=direct checks/bazel.sh lint`
+runs the lint and metadata targets. `fast` adds reports and audits, `paranoid`
+runs just the replay, and `rocq` selects the comparisons. Only `ci` and
+`rocq` need Nix. Replay requires the patched checker.
+
+### Adding a paper
+
+Register the package's library once in the root `lakefile.toml` and include
+it in `defaultTargets`. Use its directory as `srcDir`, empty `roots` and the
+same `Papers.<slug>.+` glob as its standalone library. Each tracked
+`formalization.yaml` must have a matching registration. Copy the root
+`[leanOptions]` exactly, including `maxSynthPendingDepth = 3`. Use the same
+`lean-toolchain`, PaperLib dependency and `lake-manifest.json` as the other
+standalone packages. Adding a paper this way requires no CI pin change.
+
+CI validates the two module inventories, settings and tracked sources
+before compilation. Each paper module uses its standalone package name.
+Paper imports cannot escape that package. The top-level libraries can
+import the resulting artifacts. CI additionally enables the four existing
+weak lint options for unused variables, unused simp arguments, deprecations
+and unreachable tactics. The standalone Lake commands remain available
+for direct testing of Lake itself.
+
+### Checks and replay
+
+* The required `fast` job builds one Bazel graph with `--keep_going`.
+  Independent lint, axiom, report, comparison and replay targets share
+  compiled imports. A failing lint still fails CI. It does not cancel
+  independent checker actions. A failed proof compilation blocks its
+  dependents.
+* Bazel compiles the pinned PaperLib scripts and custom linters once.
+  Each paper has separate lint, module-system, axiom and metadata checks.
+  The lint launcher requires the actual paper and linter artifacts.
+* On trusted events, BuildBuddy executes the Lean actions on the pinned
+  worker. The execution log must match the expected action labels exactly,
+  including one compilation per module. The two local Rocq actions and
+  the per-paper Python metadata actions use the host tools. Forks run
+  locally without a BuildBuddy key.
+* Six checker actions and the used-axiom audit share a single portable
+  export. Worker validation checks the export digest and the supplied
+  patched Nanoda binary against the actual action inputs. The required
+  `paranoid` job validates the receipt against the event revision, target,
+  all six kernel results and allowed axioms. It runs no second build.
+* In a manual Lean workflow run, choose `compare_lake` for an independent
+  `lake check --paranoid` comparison. Choose `validate_uncached_remote` to
+  additionally require real uncached remote execution and native patched
+  Nanoda acceptance of the same export. Neither required PR check waits
+  for the serial comparison.
+
+### Bazel Rocq checks
+
+On Linux with Nix available (for dependencies only):
+
+```sh
+LEAN_BAZEL_MODE=direct checks/bazel.sh rocq
+```
+
+The pinned Nix outputs supply Lean's exporter sources, upstream ICTAC/TCS
+sources, and the Rocq 9.1.1 compiler/importer plus utilities. The two selected
+exports consume actual Bazel-built Lean artifacts. `//:ICTAC_comparison` and
+`//:TCS_comparison` run the existing source inventory, primitive normalization,
+SHA-256 checks, proof-term import, first-party Rocq compilation, and comparison
+assumption audits as declared Bazel actions. `//:rocq` aggregates their receipt
+directories; each contains the .vo proof artifacts and the generated Audit.vo
+in addition to the original receipts. These local Rocq actions use the pinned
+Nix compiler closure, not a path assumed to exist on the remote Lean worker.
+With worker mode, the Lean prerequisite compilation is remote and cached.
+
+Targeted local validation compiled both comparison proof sets, verified
+197 ICTAC and 245 TCS requested imports, and matched all 129 ICTAC and 164 TCS
+comparison names. The raw Lean exports and normalized importer inputs match
+existing independent Nix receipts byte-for-byte. The legacy
+`nix run .#check-ictac`, `nix run .#check-tcs` and `nix flake check` routes
+remain independent reference validation, not substitutes for the Bazel targets.
+
+### BuildBuddy diagnostics
+
+Worker builds enable compression, negotiated FastCDC chunking and detailed
+profiles. CI, replay and the remote smoke use JSON execution logs to check
+actual action runners. Other worker runs use compact logs that Bazel can
+publish to the private BuildBuddy BES. Raw gRPC logs stay local. CI removes
+its local logs on exit. Developer runs keep private logs outside the checkout
+and prune files older than seven days on the next invocation.
+
+Set `LEAN_BAZEL_PRIVATE_LOGS=true` on a developer invocation to disable
+BES while retaining remote execution and caching.

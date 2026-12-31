@@ -5,8 +5,19 @@ packagesDir = ".lake/packages"
 defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT", "SymbolicPOR", "JonesOptimal"]
 
 [leanOptions]
+pp.unicode.fun = true
 autoImplicit = false
 relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+warn.sorry = true
+warningAsError = true
+weak.linter.flexible = true
+weak.linter.mathlibStandardSet = true
+weak.linter.sorryStatement = true
+weak.linter.structurePropField = true
+weak.linter.style.header = false
+weak.linter.style.longFile = 1500
+weak.linter.style.longFileDefValue = 1500
 
 [[lean_lib]]
 name = "King1976"
