@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "applicative-matching"
+  description: "Partial semantic reconstruction and counterexamples for applicative matching."
+  authors:
+    - "Sophie Smithburg (heartpunk)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Unification and anti-unification in applicative matching logic"
+    authors:
+      - "Ádám Kurucz"
+      - "Péter Bereczky"
+      - "Dániel Horpácsi"
+    id: "applicative-matching"
+    type: "article"
+    relationship: "formalizes"
+    note: "Partial semantic formalization against the 24-page version of record. Covers parts of Definitions 9–15 (pp. 6–7), Table 2 (p. 10), Sections 4–5 and 7. The paper and the first-party Coq sources are compared separately in the README."
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://doi.org/10.1016/j.jlamp.2026.101128"
+    source_category: "journals"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/harp-project/AML-Formalization/tree/01e7fc771dc7db979ca1896e9bb82ac18688a7a3"
+    relationship: "independent"
+    note: "Unification.v in the cited release. We compared the mathematical statements and did not import or execute Coq."
+  - id: "https://github.com/harp-project/AML-Formalization/tree/044af865aa65b0528484ad9cbc598c583b45c54b"
+    relationship: "independent"
+    note: "Later branch snapshot. Anti.v has unfinished proofs. Its indexed variables and the journal's Definition 25 bind different variables after Delete1."
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "self-assessed"

@@ -2,7 +2,7 @@ name = "formalized-papers"
 version = "0.1.0"
 keywords = ["math", "formalization"]
 packagesDir = ".lake/packages"
-defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT", "SymbolicPOR", "JonesOptimal", "TracerX2024", "TracerX2020", "CertifiedAntiunification", "HigherOrderPatternAntiUnification", "BranchingLearning"]
+defaultTargets = ["King1976", "ICTAC", "TCS", "IFM", "FAC2021", "Comparison", "Katamaran", "CSE2024", "Next700", "DerivativeGuided", "CSEtoSMT", "SymbolicPOR", "JonesOptimal", "TracerX2024", "TracerX2020", "CertifiedAntiunification", "HigherOrderPatternAntiUnification", "BranchingLearning", "ApplicativeMatching"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -114,3 +114,9 @@ name = "BranchingLearning"
 srcDir = "other/branching-bisimulation-learning"
 roots = []
 globs = ["Papers.branching_bisimulation_learning.+"]
+
+[[lean_lib]]
+name = "ApplicativeMatching"
+srcDir = "journals/applicative-matching"
+roots = []
+globs = ["Papers.applicative_matching.+"]

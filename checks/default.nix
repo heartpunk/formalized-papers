@@ -113,5 +113,6 @@ in {
     tracerx = leanCheck { name = "TracerX2020"; };
     certified-antiunification = leanCheck { name = "CertifiedAntiunification"; };
     branchingLearning = leanCheck { name = "BranchingLearning"; };
+    applicativeMatching = leanCheck { name = "ApplicativeMatching"; };
   };
 }

@@ -205,3 +205,26 @@ See the [package source record](other/branching-bisimulation-learning/README.md#
 for the chapter digest, scope, original proofs and example adaptation.
 Shared archive entry `branching-bisimulation-learning-2026-12-31T183230Z`.
 No program, benchmark or external proof files were incorporated.
+
+## Applicative matching logic
+
+Ádám Kurucz, Péter Bereczky and Dániel Horpácsi,
+[JLAMP 150 (2026), article 101128](https://doi.org/10.1016/j.jlamp.2026.101128),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [package record](journals/applicative-matching/README.md#source--attribution)
+distinguishes the article from the HARP project's Coq release and its
+later experimental branch. We checked the publisher HTML and PDF and compared
+the mathematics with the two pinned revisions. The Lean definitions,
+proofs and counterexamples are original. No Coq code was incorporated.
+
+We retrieved and verified the six entries in shared archive
+`applicative-matching-2026-12-31T191602Z`. It preserves the publisher's
+license metadata, selected mathematical displays and the CC BY license
+text. The HARP source snapshots include the corresponding project files
+and LGPL 2.1 license.
+
+Snapshot `applicative-matching-pdf-2026-12-31T192050Z` adds the complete
+24-page version of record, its p. 1 license notice, the CC BY 4.0 terms
+and the source index. We retrieved and verified all four entries.
+The PDF SHA-256 is
+`2f8ebd89d0b0bedd3e49d358bddbfdbdea0975a0f4839f5550dd27e1d219a3a5`.
