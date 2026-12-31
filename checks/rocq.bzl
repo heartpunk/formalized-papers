@@ -2,14 +2,14 @@
 
 def _rocq_comparison(ctx):
     output = ctx.actions.declare_directory(ctx.label.name + ".receipt")
-    ctx.actions.run_shell(
+    ctx.actions.run(
+        executable = ctx.attr.tools + "/bin/bash",
         inputs = depset(
             [ctx.file.export, ctx.file.verify, ctx.file.script] +
             ctx.files.sources + ctx.files.upstream,
         ),
         outputs = [output],
         arguments = [
-            ctx.attr.tools + "/bin/bash",
             ctx.file.script.path,
             output.path,
             ctx.file.export.path,
@@ -17,7 +17,7 @@ def _rocq_comparison(ctx):
             ctx.attr.tools,
             ctx.attr.lean,
         ],
-        command = 'exec "$@"',
+        env = {"PATH": ctx.attr.tools + "/bin"},
         mnemonic = "RocqComparison",
         progress_message = "Checking " + ctx.attr.paper + " comparison proofs",
         # The pinned Rocq dependency closure is supplied by local Nix, not

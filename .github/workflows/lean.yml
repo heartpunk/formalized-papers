@@ -11,19 +11,32 @@ on:
         type: boolean
         default: false
 
+      compare_lake:
+        description: Run the separate Lake reference and compare its receipt (manual only)
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
 env:
   ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
   LEAN_NUM_THREADS: 2
+  TARGET: "."
 
 jobs:
-  fast-lean:
+  # fast is the one complete Bazel invocation. The lint, proof replay and
+  # Rocq actions are siblings, so an independent failure does not cancel them.
+  fast:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
+    outputs:
+      receipt: ${{ steps.remote.outputs.receipt || steps.fork.outputs.receipt }}
     env:
-      BAZEL_TASK: fast
+      REMOTE: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+      UNCACHED: ${{ github.event_name == 'workflow_dispatch' && inputs.validate_uncached_remote }}
+      LEAN_BAZEL_PARANOID_ROOT: ${{ github.workspace }}/infra
+      BAZEL_JOBS: 2
     defaults:
       run:
         shell: bash
@@ -39,11 +52,11 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: heartpunk/lean-bazel-paranoid
-          ref: 1b748e6c6a8d36b4f84b3637ae4856f2c0998dde
+          ref: 41b0c4e085e584f573ca20730720097bf92a1886
           path: infra
           persist-credentials: false
       - name: Test paper profile growth and rejection cases
-        run: python3 -B "$GITHUB_WORKSPACE/infra/ci/lean-paranoid/test_paper_profiles.py"
+        run: python3 -B -m unittest discover -s "$LEAN_BAZEL_PARANOID_ROOT/ci/lean-paranoid" -v
       - &lean
         name: Install Lean 4.36.0
         run: |
@@ -52,27 +65,38 @@ jobs:
           curl -fsSL --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
           echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan.tar.gz" | sha256sum -c
           tar xzf elan.tar.gz
+          export ELAN_HOME
+          ELAN_HOME=$(mktemp -d "$RUNNER_TEMP/elan.XXXXXXXX")
+          echo "ELAN_HOME=$ELAN_HOME" >> "$GITHUB_ENV"
           ./elan-init -y --no-modify-path --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/elan" toolchain install "$ELAN_TOOLCHAIN"
-      - &bazel
-        name: Install pinned Bazel 9.2
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          "$ELAN_HOME/bin/elan" toolchain install "$ELAN_TOOLCHAIN"
+      - name: Install pinned Bazel 9.2
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/bazel" https://releases.bazel.build/9.2.0/release/bazel-9.2.0-linux-x86_64
           echo "7668a95db1250f12c40407251e4e203b4ec8bf39bc495d2f485b2d8c99048694  $RUNNER_TEMP/bazel" | sha256sum -c
           chmod +x "$RUNNER_TEMP/bazel"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - &trusted
-        name: Build and validate with the pinned BuildBuddy worker
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+      - &isolation
+        name: Prepare Bubblewrap for native replay
+        if: env.REMOTE != 'true' || env.UNCACHED == 'true'
+        run: bash "$GITHUB_WORKSPACE/infra/ci/lean-paranoid/bubblewrap.sh"
+      - &nanoda
+        name: Build pinned patched Nanoda
+        run: |
+          variant=portable
+          if [[ "$REMOTE" != true ]]; then variant=native; elif [[ "$UNCACHED" == true ]]; then variant=both; fi
+          bash "$GITHUB_WORKSPACE/infra/ci/lean-paranoid/nanoda.sh" "$variant"
+      - name: Install Nix for the pinned Rocq dependency closure
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+      - name: Run one Bazel graph on BuildBuddy
+        id: remote
+        if: env.REMOTE == 'true'
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
           LEAN_BAZEL_MODE: worker
-          LEAN_BAZEL_PARANOID_ROOT: ${{ github.workspace }}/infra
           IFRL_BUILDBUDDY_IMAGE: ghcr.io/heartpunk/ifrl-buildbuddy-worker@sha256:5e8c35447874a7736ac3d60631fd9ec8a207df471e734f90d7035112f7c76176
           LEAN_WORKER_PREFIX: /nix/store/k1ldwi04jfaj1sn0p580lj0yhhdwngwx-lean
-          BAZEL_JOBS: 2
-          VALIDATE_UNCACHED_REMOTE: ${{ github.event_name == 'workflow_dispatch' && inputs.validate_uncached_remote }}
         run: |
           test -n "$BUILDBUDDY_API_KEY"
           umask 077
@@ -81,25 +105,40 @@ jobs:
           printf 'build:buildbuddy --remote_header=x-buildbuddy-api-key=%s\nbuild:buildbuddy --bes_header=x-buildbuddy-api-key=%s\n' \
             "$BUILDBUDDY_API_KEY" "$BUILDBUDDY_API_KEY" > "$auth_rc"
           unset BUILDBUDDY_API_KEY
-          export BUILDBUDDY_RC="$auth_rc"
-          if [[ "$BAZEL_TASK" == fast && "$VALIDATE_UNCACHED_REMOTE" == true ]]; then
-            checks/bazel.sh worker-smoke
-          fi
-          checks/bazel.sh "$BAZEL_TASK"
-      - &fork
-        name: Build and validate an untrusted fork locally (no BuildBuddy key)
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+          export BUILDBUDDY_RC="$auth_rc" VALIDATE_UNCACHED_REMOTE="$UNCACHED"
+          export PATCHED_NANODA="$RUNNER_TEMP/nanoda/target/x86_64-unknown-linux-musl/release/nanoda_bin"
+          checks/bazel.sh ci
+      - name: Run the same graph locally for forks without a BuildBuddy key
+        id: fork
+        if: env.REMOTE != 'true'
         env:
-          LEAN_BAZEL_MODE: direct
-          LEAN_BAZEL_PARANOID_ROOT: ${{ github.workspace }}/infra
-          BAZEL_JOBS: 2
-        run: checks/bazel.sh "$BAZEL_TASK"
+          LEAN_BAZEL_MODE: sandbox
+        run: checks/bazel.sh ci
 
-  rocq:
+  # Preserve the required name. Validate the result of the actual parallel
+  # checker actions, even if an unrelated branch of the graph failed.
+  paranoid:
+    needs: fast
+    if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 5
+    steps:
+      - *infra
+      - name: Require a complete six-kernel receipt for this revision
+        env:
+          BAZEL: ${{ needs.fast.outputs.receipt }}
+        run: python3 -I infra/ci/lean-paranoid/verdict.py validate
+
+  # Diagnostic only. Neither required job waits on the serial reference.
+  lake-reference:
+    if: github.event_name == 'workflow_dispatch' && (inputs.compare_lake || inputs.validate_uncached_remote)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    outputs:
+      receipt: ${{ steps.reference.outputs.receipt }}
     env:
-      BAZEL_TASK: rocq
+      REMOTE: 'false'
+      UNCACHED: 'false'
     defaults:
       run:
         shell: bash
@@ -108,52 +147,23 @@ jobs:
       - *checkout
       - *infra
       - *lean
-      - *bazel
-      # Nix supplies the pinned third-party exporter, upstream sources,
-      # Rocq importer and compiler. First-party compilation is in Bazel.
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
-        with:
-          github_access_token: ${{ github.token }}
-      - *trusted
-      - *fork
+      - *isolation
+      - *nanoda
+      - name: Run Lake's standalone reference
+        id: reference
+        run: bash "$GITHUB_WORKSPACE/infra/ci/lean-paranoid/run.sh" lake
 
-  # Keep the existing required fast check name; neither component may skip.
-  fast:
-    needs: [fast-lean, rocq]
-    if: always()
+  compare:
+    needs: [fast, lake-reference]
+    if: always() && github.event_name == 'workflow_dispatch' && (inputs.compare_lake || inputs.validate_uncached_remote)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require complete Lean and Rocq validation
+      - *infra
+      - name: Compare the two independent receipts
         env:
-          LEAN_RESULT: ${{ needs.fast-lean.result }}
-          ROCQ_RESULT: ${{ needs.rocq.result }}
-        run: |
-          test "$LEAN_RESULT" = success
-          test "$ROCQ_RESULT" = success
-
-  paranoid-replay:
-    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@1b748e6c6a8d36b4f84b3637ae4856f2c0998dde
-    with:
-      remote-replay: true
-      # Ordinary CI accepts legitimate remote cache hits. Uncached execution
-      # and native parity on the same export remain an explicit manual check.
-      require-uncached-remote-replay: ${{ github.event_name == 'workflow_dispatch' && inputs.validate_uncached_remote }}
-    secrets:
-      BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
-
-  # Preserve the previous required-check name. A skipped or failed replay
-  # cannot produce a successful aggregate.
-  paranoid:
-    needs: paranoid-replay
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Require independent Bazel and Lake replay agreement
-        env:
-          REPLAY_RESULT: ${{ needs.paranoid-replay.result }}
-          VERIFIED: ${{ needs.paranoid-replay.outputs.verified }}
-        run: |
-          test "$REPLAY_RESULT" = success
-          test "$VERIFIED" = true
+          BAZEL_STATUS: ${{ needs.fast.result }}
+          BAZEL: ${{ needs.fast.outputs.receipt }}
+          LAKE_STATUS: ${{ needs.lake-reference.result }}
+          LAKE: ${{ needs.lake-reference.outputs.receipt }}
+        run: python3 -I infra/ci/lean-paranoid/verdict.py compare

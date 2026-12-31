@@ -194,68 +194,68 @@ changing the conditional declarations compared with Rocq. These proofs adapt
 
 See the [TCS scope and inventory](../TCS/README.md) for the precise claims.
 
-## Bazel migration
+## Bazel CI
 
-The extracted IFRL Lean/Bazel replay package is required at an explicit
-checkout path, pinned in the hosted workflow to
-[`1b748e6c`](https://github.com/heartpunk/lean-bazel-paranoid/tree/1b748e6c6a8d36b4f84b3637ae4856f2c0998dde).
-From a clean checkout, using Lean 4.36.0 and Bazel 9.2:
+The Lean workflow runs `checks/bazel.sh ci` once. Use Linux, Lean 4.36.0,
+Bazel 9.2.0, Git, Python 3.11 or later, Nix flakes and the pinned
+[lean-bazel-paranoid checkout](https://github.com/heartpunk/lean-bazel-paranoid/tree/41b0c4e085e584f573ca20730720097bf92a1886).
+For a complete local run, use an isolated Elan toolchain with the workflow's
+patched Nanoda installed and Ubuntu Bubblewrap available. The default mode
+is the same keyless sandbox used on fork pull requests.
 
 ```sh
 export LEAN_BAZEL_PARANOID_ROOT=/absolute/path/to/lean-bazel-paranoid
-LEAN_BAZEL_MODE=direct checks/bazel.sh fast
-# Ubuntu with Bubblewrap and the workflow-pinned Nanoda patch installed:
-checks/bazel.sh paranoid
+checks/bazel.sh ci
 ```
+
+For a focused check in a trusted checkout, `LEAN_BAZEL_MODE=direct checks/bazel.sh lint`
+runs the lint and metadata targets. `fast` adds reports and audits, `paranoid`
+runs just the replay, and `rocq` selects the comparisons. Only `ci` and
+`rocq` need Nix. Replay requires the patched checker.
 
 ### Adding a paper
 
-Add the package's default library to the root `lakefile.toml`. Use its
-directory as `srcDir`, empty `roots` and the same `Papers.<slug>.+` glob as
-the standalone library. Each tracked `formalization.yaml` must correspond
-to one root library. The shared validator accepts new packages using the
-existing PaperLib pin and either supported compiler profile. Only changes
-to the supported layout, settings or dependencies need infrastructure
-review. CI exercises growth and rejection tests before the fast build.
+Register the package's library once in the root `lakefile.toml` and include
+it in `defaultTargets`. Use its directory as `srcDir`, empty `roots` and the
+same `Papers.<slug>.+` glob as its standalone library. Each tracked
+`formalization.yaml` must have a matching registration. Copy the root
+`[leanOptions]` exactly, including `maxSynthPendingDepth = 3`. Use the same
+`lean-toolchain`, PaperLib dependency and `lake-manifest.json` as the other
+standalone packages. Adding a paper this way requires no CI pin change.
 
-### Validation
+CI validates the two module inventories, settings and tracked sources
+before compilation. Each paper module uses its standalone package name.
+Paper imports cannot escape that package. The top-level libraries can
+import the resulting artifacts. CI additionally enables the four existing
+weak lint options for unused variables, unused simp arguments, deprecations
+and unreachable tactics. The standalone Lake commands remain available
+for direct testing of Lake itself.
 
-The fast Lean path builds the complete root proof and check inventory, runs
-the existing lint and allowed-axiom checks as bounded Bazel tests, and captures
-the elaboration-time reports as declared `//:reports` artifacts. Each
-standalone paper builds in its own Bazel workspace with that package's own
-compiler options. The first-party PaperLib validation helper is a Bazel
-executable (`//:paperlib`) operating on those artifacts. Lake still provisions
-upstream PaperLib dependencies and runs the pinned upstream tools; it no
-longer builds the standalone first-party paper in this path. The existing
-Lake commands remain independently useful.
+### Checks and replay
 
-The paranoid path exports Bazel-built proof roots and replays them through all
-six original IFRL kernels. The upstream workflow comparison can check receipts
-against the independent Lake path.
-
-Both hosted gates use the immutable worker/checker extension
-[`1b748e6c`](https://github.com/heartpunk/lean-bazel-paranoid/tree/1b748e6c6a8d36b4f84b3637ae4856f2c0998dde).
-The `paranoid` gate preserves the patched Nanoda source and independent Lake
-comparison. It sends the seven separate checker targets that depend on one
-portable export to BuildBuddy on trusted repository builds; the patched
-portable Nanoda is a declared action input. Ordinary CI accepts legitimate
-remote action-cache hits, verifies each expected runner and input digest,
-and still requires independent Lake replay agreement. Use the Lean workflow's
-manual `validate_uncached_remote` input to require actual uncached remote
-execution of each checker, native patched Nanoda parity on the exact same
-downloaded export, and the fast worker's uncached smoke. This validation
-already passed on [run 107](https://github.com/heartpunk/formalized-papers/actions/runs/52685717802).
-For trusted repository builds the worker requires the `BUILDBUDDY_API_KEY`
-secret and the pinned public IFRL image, with no local fallback.
-The root and standalone compilation actions then use BuildBuddy; local
-audit tests and PaperLib tools consume the resulting artifacts with the same
-Lean release. Fork pull requests use the explicitly local fast path without
-credentials. Hosted validation of these gates, including the complete
-standalone PaperLib check and independent replay agreement, passed in
-run 107. The separate hosted Rocq job also builds its Lean prerequisites in Bazel.
-The old Nix derivations remain available as independent reference checks
-while the Bazel migration is validated. They are not the new CI build path.
+* The required `fast` job builds one Bazel graph with `--keep_going`.
+  Independent lint, axiom, report, comparison and replay targets share
+  compiled imports. A failing lint still fails CI. It does not cancel
+  independent checker actions. A failed proof compilation blocks its
+  dependents.
+* Bazel compiles the pinned PaperLib scripts and custom linters once.
+  Each paper has separate lint, module-system, axiom and metadata checks.
+  The lint launcher requires the actual paper and linter artifacts.
+* On trusted events, BuildBuddy executes the Lean actions on the pinned
+  worker. The execution log must match the expected action labels exactly,
+  including one compilation per module. The two local Rocq actions and
+  the per-paper Python metadata actions use the host tools. Forks run
+  locally without a BuildBuddy key.
+* Six checker actions and the used-axiom audit share a single portable
+  export. Worker validation checks the export digest and the supplied
+  patched Nanoda binary against the actual action inputs. The required
+  `paranoid` job validates the receipt against the event revision, target,
+  all six kernel results and allowed axioms. It runs no second build.
+* In a manual Lean workflow run, choose `compare_lake` for an independent
+  `lake check --paranoid` comparison. Choose `validate_uncached_remote` to
+  additionally require real uncached remote execution and native patched
+  Nanoda acceptance of the same export. Neither required PR check waits
+  for the serial comparison.
 
 ### Bazel Rocq checks
 
@@ -285,19 +285,12 @@ remain independent reference validation, not substitutes for the Bazel targets.
 
 ### BuildBuddy diagnostics
 
-Remote builds enable zstd cache compression, negotiated FastCDC chunking,
-and detailed timing profiles with target labels and primary outputs. Local
-audit tests use Bazel's standalone test strategy; compiler actions remain
-remote. Each invocation uses a private unique diagnostics directory outside
-the checkout. Raw gRPC logs are not uploaded. The uncached smoke uses a
-JSON execution log for its explicit remote execution verdict; other worker
-invocations use compressed compact execution logs, automatically published
-by Bazel 9.2 to the private BuildBuddy organization's BES. No raw logs are
-uploaded as public GitHub artifacts. CI removes the local copies on exit.
+Worker builds enable compression, negotiated FastCDC chunking and detailed
+profiles. CI, replay and the remote smoke use JSON execution logs to check
+actual action runners. Other worker runs use compact logs that Bazel can
+publish to the private BuildBuddy BES. Raw gRPC logs stay local. CI removes
+its local logs on exit. Developer runs keep private logs outside the checkout
+and prune files older than seven days on the next invocation.
 
-To keep compact execution logs exclusively local, set
-`LEAN_BAZEL_PRIVATE_LOGS=true` on a developer invocation. This disables BES
-for those diagnostic invocations, but not remote execution or caching.
-Local private logs are retained for seven days in the user's cache directory
-and pruned on the next invocation. JSON and compact execution logs cannot
-be enabled together.
+Set `LEAN_BAZEL_PRIVATE_LOGS=true` on a developer invocation to disable
+BES while retaining remote execution and caching.
