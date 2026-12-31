@@ -1,7 +1,7 @@
 version: "v0.4"
 project:
   name: "tracerx-fase-2020"
-  description: "Independent Lean formalization of the bounded example of TracerX FASE 2020."
+  description: "TracerX FASE worked example and separate analysis of the 2020 report’s interpolation algorithm."
   authors:
     - "Sophie Smithburg (heartpunk)"
   license: "Apache-2.0"
@@ -21,6 +21,23 @@ sources:
     year: 2020
     url: "https://doi.org/10.1007/978-3-030-45234-6_28"
     source_category: "other"
+  - title: "TracerX: Dynamic Symbolic Execution with Interpolation"
+    authors:
+      - "Joxan Jaffar"
+      - "Rasool Maghareh"
+      - "Sangharatna Godboley"
+      - "Xuan-Linh Ha"
+    id: "arxiv:2012.00556"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "not-contacted"
+    year: 2020
+    url: "https://arxiv.org/abs/2012.00556v1"
+    source_category: "arxiv"
+    arxiv: "2012.00556"
+    arxiv_version: "v1"
 automation:
   methods:
     - method: "autonomous"
@@ -35,4 +52,4 @@ status:
   sorry_in_definitions: 0
 review:
   status: "self-assessed"
-  notes: "Derived claims from the bounded worked example; no independent author review."
+  notes: "FASE example and separate report results including counterexamples; no independent author review."

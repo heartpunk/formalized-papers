@@ -146,3 +146,12 @@ The SHA-256 of its SHA256SUMS is
 All four files were retrieved from the shared archive and verified against
 that manifest. The package contains independently authored Lean definitions
 and proofs of the bounded example, not a transcription of the paper or tool.
+
+## TracerX extended report
+
+The [source map](other/tracerx-fase-2020/README.md#extended-report) records
+Jaffar, Maghareh, Godboley and Ha, [arXiv:2012.00556v1](https://arxiv.org/abs/2012.00556v1),
+its PDF digest and [arXiv distribution terms](https://arxiv.org/licenses/nonexclusive-distrib/1.0/).
+Only independently written Lean mathematics and analysis are included.
+No report text, figures or implementation were incorporated. The preceding
+conference archive and CC BY attribution apply to the short chapter alone.
