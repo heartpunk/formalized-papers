@@ -37,7 +37,9 @@ theorem renameFree_agrees (f g : Symbol → Symbol) (t : Term)
     t.renameFree f = t.renameFree g := by
   induction t with
   | bound _ | const _ => rfl
-  | free v => simpa [Term.renameFree] using congrArg Term.free (h v (by simp [Term.freeOccurrences]))
+  | free v =>
+    simpa [Term.renameFree] using congrArg Term.free
+      (h v (by simp [Term.freeOccurrences]))
   | lam a b ih =>
     simp only [Term.renameFree]
     rw [ih h]
@@ -122,7 +124,8 @@ instance (D R : List Symbol) (P : Problem) (π : Permutation) : Decidable (valid
     (∀ q ∈ π, q.1 ∈ D) ∧
     P.left.map (Term.renameFree π.apply) = P.right))
 
-/-- Construct a candidate from aligned occurrences and return it only if all simultaneous matching checks pass. -/
+/-- Construct a candidate from aligned occurrences and return it only
+if all simultaneous matching checks pass. -/
 @[expose] def matcher (D R : List Symbol) (P : Problem) : Option Permutation :=
   let π := candidate D P
   if valid D R P π then some π else none
@@ -130,7 +133,8 @@ instance (D R : List Symbol) (P : Problem) (π : Permutation) : Decidable (valid
 private theorem apply_selected {π : Permutation} {x : Symbol} {q : Symbol × Symbol}
     (h : π.find? (fun q => decide (q.1 = x)) = some q) :
     q ∈ π ∧ q.1 = x ∧ π.apply x = q.2 := by
-  refine ⟨List.mem_of_find?_eq_some h, of_decide_eq_true (List.find?_some (p := fun (r : Symbol × Symbol) => decide (r.1 = x)) h), ?_⟩
+  refine ⟨List.mem_of_find?_eq_some h, of_decide_eq_true (List.find?_some (p :=
+    fun (r : Symbol × Symbol) => decide (r.1 = x)) h), ?_⟩
   simp [Permutation.apply, h]
 
 theorem valid_sound (D R : List Symbol) (P : Problem) (π : Permutation)

@@ -25,7 +25,8 @@ theorem selected_run_image (st next final : State) (q : AUP) (rhs : Term)
     (τ : FiniteSubstitution) (fac : final.subst.apply = next.subst.apply.comp τ.apply) :
     final.subst.apply q.generalizer = rhs.substFree τ.apply := by
   rw [fac,eq,FiniteSubstitution.comp_apply]
-  change ((st.subst.apply q.generalizer).substFree (FiniteSubstitution.apply [(q.generalizer,rhs)])).substFree τ.apply = _
+  change ((st.subst.apply q.generalizer).substFree (FiniteSubstitution.apply [(q.generalizer,
+    rhs)])).substFree τ.apply = _
   rw [hq]
   simp [Term.substFree,FiniteSubstitution.apply]
 
@@ -62,7 +63,8 @@ theorem collect_run_children (final : State) (vs : List Symbol) (σ : Substituti
     (hσ : ∀ v, (σ v).typeOf [] = some v.ty) (cs : List AUP)
     (same : ∀ q ∈ cs, q.args = vs)
     (hw : ∀ q ∈ cs, q.wellFormed) (fresh : ∀ q ∈ cs, q.generalizer ∉ q.args)
-    (image : ∀ q ∈ cs, ∃ p, RunImage final q p ∧ σ q.generalizer = final.subst.apply q.generalizer) :
+    (image : ∀ q ∈ cs, ∃ p, RunImage final q p ∧ σ q.generalizer =
+      final.subst.apply q.generalizer) :
     ∃ ps, BoundTreeList final (binderTypes vs) (cs.map AUP.result)
       (cs.map fun q => abstractAll vs q.left) (cs.map fun q => abstractAll vs q.right) ps ∧
       NormalInstances (binderTypes vs) σ (cs.map fun q => (abstractAll vs q.call,q.result)) ps := by
@@ -94,7 +96,8 @@ theorem dec_run_image (final : State) (q : AUP) (cs : List AUP)
     (images : ∀ c ∈ cs, ∃ p, RunImage final c p ∧ σ c.generalizer = final.subst.apply c.generalizer)
     (fresh : ∀ c ∈ cs, c.generalizer ∉ c.args) :
     ∃ p, RunImage final q p := by
-  obtain ⟨ps,trees,calls⟩ := collect_run_children final q.args σ hσ cs child.args child.typed fresh images
+  obtain ⟨ps,trees,calls⟩ := collect_run_children final q.args
+    σ hσ cs child.args child.typed fresh images
   have hty := dec_body_typed q cs head ts ss qw l child
   rw [ty] at hty
   have ha : (cs.map AUP.call).map (Term.typeOf []) = (cs.map AUP.result).map some := by
@@ -110,7 +113,8 @@ theorem dec_run_image (final : State) (q : AUP) (cs : List AUP)
   have hn := atom.neutral
   -- The child's source term is the abstracted call in the common parent context.
   have hn' : Neutral (binderTypes q.args) (abstractAll q.args head)
-      (((cs.map fun c => (abstractAll q.args c.call,c.result)).map Prod.snd).foldr Ty.arr (.base b)) := by
+      (((cs.map fun c => (abstractAll q.args c.call,
+        c.result)).map Prod.snd).foldr Ty.arr (.base b)) := by
     simpa [List.map_map,Function.comp_def] using hn
   obtain ⟨normal,cv'⟩ := calls.applySpine _ _ (.base b) hn' (.refl hn'.hasType)
   have fixed : (abstractAll q.args head).substFree σ = abstractAll q.args head :=
@@ -210,8 +214,10 @@ theorem sol_run_image (final : State) (q : AUP) (Y : Symbol)
     ((abstractAll c.args q.left).renameBound (BinderMap.ofNameMap c.args q.args id))
     ((abstractAll c.args q.right).renameBound (BinderMap.ofNameMap c.args q.args id))
     (p.renameBound (BinderMap.ofNameMap c.args q.args id)) at h'
-  have cl : LongNormal (binderTypes c.args) (abstractAll c.args q.left) q.result := childW.2.2.1.abstractAll c.args
-  have cr : LongNormal (binderTypes c.args) (abstractAll c.args q.right) q.result := childW.2.2.2.abstractAll c.args
+  have cl : LongNormal (binderTypes c.args) (abstractAll c.args q.left) q.result :=
+    childW.2.2.1.abstractAll c.args
+  have cr : LongNormal (binderTypes c.args) (abstractAll c.args q.right) q.result :=
+    childW.2.2.2.abstractAll c.args
   rw [eq _ cl,eq _ cr,
     eq _ im.normal,hl,hr] at h'
   refine ⟨h',hn,?_⟩
@@ -364,7 +370,8 @@ theorem interleaved_run_images {st final : State} {n : Nat}
           exact ⟨p,hp,active_run_factor _ final c (nf c hc') τ fac⟩
         exact dec_run_image final q cs head ts ss b (wf.1 q hu)
           ty rigid l r child τ.apply ht sel image
-          (fun c hc => run_active_no_arg _ nw c c (List.mem_append_left _ (List.mem_append_left _ hc)) (List.mem_append_left _ (List.mem_append_left _ hc)))
+          (fun c hc => run_active_no_arg _ nw c c (List.mem_append_left _
+            (List.mem_append_left _ hc)) (List.mem_append_left _ (List.mem_append_left _ hc)))
       · have hu' : u ∈ (cs ++ rest) ++ st.store := by
           rcases List.mem_append.mp hu with hup | hus
           · rcases List.mem_cons.mp (perm.mem_iff.mp hup) with eq | hr
@@ -489,7 +496,8 @@ theorem terminal_run_least (q : AUP) (qw : q.wellFormed)
     have hq : q ∈ init.problems := List.mem_cons_self
     have hv : init.tracked q.generalizer := Or.inr ⟨q,hq,rfl⟩
     have cv := h.witnessTransport hw scope side q.generalizer hv
-    change Conv [] q.generalizer.ty ((final.subst.apply q.generalizer).substFree (final.witness side).apply)
+    change Conv [] q.generalizer.ty ((final.subst.apply q.generalizer).substFree
+      (final.witness side).apply)
       ((init.witness side).apply q.generalizer) at cv
     rw [show (init.witness side).apply q.generalizer = close q.args (side.input q) from
       init.witness_image side hw q hq,qw.1] at cv
@@ -516,7 +524,8 @@ theorem theorem_four (q : AUP) (qw : q.wellFormed) (fresh : q.generalizer ∉ q.
     (s t : State) (m n : Nat)
     (h : Steps ⟨[q],[],[]⟩ m s) (k : Steps ⟨[q],[],[]⟩ n t)
     (hs : s.terminal) (ht : t.terminal) :
-    GeneralityEquivalent q.metaType (s.subst.apply q.generalizer) (t.subst.apply q.generalizer) := by
+    GeneralityEquivalent q.metaType (s.subst.apply q.generalizer)
+      (t.subst.apply q.generalizer) := by
   obtain ⟨p,hp,cp,hl,hr,least⟩ := terminal_run_least q qw fresh s m h hs
   obtain ⟨p',hp',cp',hl',hr',least'⟩ := terminal_run_least q qw fresh t n k ht
   exact ⟨generalizes_trans cp.generalizes

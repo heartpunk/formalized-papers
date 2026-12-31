@@ -1,6 +1,6 @@
 module
 
-/- Baumgartner, Kutsia, Levy, Villaret (2017), §6, output of Mer.
+/- Baumgartner, Kutsia, Levy, Villaret (2017), §5, output of Mer.
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 Totality, common instantiation and leastness for the compact executor. -/
 public import Papers.higher_order_pattern_anti_unification.ReferenceBridge

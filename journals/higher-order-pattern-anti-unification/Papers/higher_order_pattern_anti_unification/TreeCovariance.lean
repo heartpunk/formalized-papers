@@ -110,7 +110,8 @@ theorem boundClash_rename {Γ Δ : Context} {l r : Term} {b : String}
 /-- A typed store leaf is a clash in any typed injective embedding. -/
 theorem boundTree_leaf_clash (final : State) (hw : final.wellFormed) (cl : final.storeClashes)
     (Γ : Context) (q : AUP) (ρ : BinderMap) (b : String) (hq : q ∈ final.store)
-    (ty : q.result = .base b) (ht : ρ.typed (binderTypes q.args) Γ) (hi : ρ.injOn (binderTypes q.args)) :
+    (ty : q.result = .base b) (ht : ρ.typed (binderTypes q.args) Γ)
+      (hi : ρ.injOn (binderTypes q.args)) :
     boundClash ((abstractAll q.args q.left).renameBound ρ)
       ((abstractAll q.args q.right).renameBound ρ) := by
   have qw := hw.1 q (List.mem_append_right _ hq)
@@ -122,7 +123,8 @@ theorem boundTree_leaf_clash (final : State) (hw : final.wellFormed) (cl : final
     rcases List.mem_append.mp hm with hm | hm
     · exact (Typed.ofType _ _ _ hl.hasType).boundSupport_valid i hm
     · exact (Typed.ofType _ _ _ hr.hasType).boundSupport_valid i hm
-  exact boundClash_rename hl hr ρ (PartialBinderMap.ofFull ht hi valid) (abstracted_clash q (cl q hq))
+  exact boundClash_rename hl hr ρ (PartialBinderMap.ofFull ht hi valid)
+    (abstracted_clash q (cl q hq))
 
 theorem boundClash_rigid_apps_false (Γ : Context) (h : Term) (a : Ty)
     (ha : HeadAtom Γ h a) (rigid : Rigid h) (ts ss : List Term) :
@@ -287,7 +289,8 @@ theorem embedded_stored_pair_unique (st : State) (hw : st.wellFormed) (hs : st.s
     intro hm
     exact hw.2.2.1 q (List.mem_append_right _ hq) q (List.mem_append_right _ hq)
       (List.mem_append_left _ (List.mem_append_left _ hm))
-  exact (abstractedCall_pattern q.args q fresh qwf.2.1 (fun _ h => h) qwf.1).1.renameBound_agree _ _ agree
+  exact (abstractedCall_pattern q.args q fresh qwf.2.1
+    (fun _ h => h) qwf.1).1.renameBound_agree _ _ agree
 
 theorem HeadAtom.renamePartial {Γ Δ : Context} {h : Term} {a : Ty}
     (ha : HeadAtom Γ h a) (ρ : BinderMap) (supp : List Nat)
@@ -413,7 +416,8 @@ theorem BoundTree.unique {final : State} {Γ : Context} {a : Ty} {t s p : Term}
         obtain ⟨he,els⟩ := ha.apps_inj ha' ts ts' el
         obtain ⟨_,ers⟩ := ha.apps_inj ha' ss ss' er
         subst head'
-        have htypes := foldr_arr_base_inj as as' b (Option.some.inj (ha.typeOf.symm.trans ha'.typeOf))
+        have htypes := foldr_arr_base_inj as as' b (Option.some.inj
+          (ha.typeOf.symm.trans ha'.typeOf))
         subst as'
         exact congrArg (Term.apps head) (ih _ _ _ hlist els ers))
     (fun Γ ls rs qs h' el er => by cases h'; rfl)

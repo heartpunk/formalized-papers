@@ -584,7 +584,8 @@ theorem abs_witness_selected (st : State) (q : AUP) (rest : List AUP)
     | left =>
       change close q.args (close [v] (openAt v 0 t)) = close q.args q.left
       have hf : v ∉ t.freeOccurrences := fun he => no
-        (List.mem_append_left _ (List.mem_append_right _ (show v ∈ q.left.freeOccurrences from l.symm ▸ he)))
+        (List.mem_append_left _ (List.mem_append_right _
+          (show v ∈ q.left.freeOccurrences from l.symm ▸ he)))
       rw [close_one_open v t hf,vty,l]
     | right =>
       change close q.args (close [v] (openAt v 0 s)) = close q.args q.right
@@ -636,7 +637,8 @@ theorem mer_witness_selected (st : State) (q r : AUP) (rest : List AUP)
     exact e
   have c := (etaExpand_conv [] q.result raw hraw).substFree σ hσ
   have he : raw.substFree σ =
-      (close q.args (side.input q)).apps (q.args.map fun v => etaExpand (f v).ty (.free (f v))) := by
+      (close q.args (side.input q)).apps (q.args.map fun v => etaExpand
+        (f v).ty (.free (f v))) := by
     unfold raw
     rw [Term.substFree_apps, List.map_map]
     change (σ q.generalizer).apps _ = _
@@ -675,7 +677,8 @@ theorem Step.deltaTransport {st st' : State} (h : Step st st') (sc : st.scoped) 
     let step : Step st ⟨cs ++ rest,st.store,st.subst.comp [(q.generalizer,rhs)]⟩ :=
       .dec st q rest cs head ts ss b wf hp ty rigid l r child fr
     refine ⟨[(q.generalizer,rhs)], rfl,
-      singleton_typed _ _ (dec_image_typed q cs head ts ss (wf.1 q (pending_of_perm hp)) l child), ?_⟩
+      singleton_typed _ _ (dec_image_typed q cs head ts ss
+        (wf.1 q (pending_of_perm hp)) l child), ?_⟩
     apply step.pointwise_of_selected side q rhs
     · intro u hu he
       rcases List.mem_append.mp hu with hc | hc
@@ -687,10 +690,12 @@ theorem Step.deltaTransport {st st' : State} (h : Step st st') (sc : st.scoped) 
     · exact dec_witness_selected st q rest cs head ts ss b wf hp ty rigid l r child fr sc side
   | abs q rest a b t s v X wf hp ty l r vty fr xty =>
     let rhs := close (q.args ++ [v]) (absChild q v X b t s).call
-    let step : Step st ⟨absChild q v X b t s :: rest,st.store,st.subst.comp [(q.generalizer,rhs)]⟩ :=
+    let step : Step st ⟨absChild q v X b t s :: rest,st.store,
+      st.subst.comp [(q.generalizer,rhs)]⟩ :=
       .abs st q rest a b t s v X wf hp ty l r vty fr xty
     refine ⟨[(q.generalizer,rhs)], rfl,
-      singleton_typed _ _ (abs_image_typed q v X a b t s (wf.1 q (pending_of_perm hp)) ty vty xty), ?_⟩
+      singleton_typed _ _ (abs_image_typed q v X a b t s (wf.1 q
+        (pending_of_perm hp)) ty vty xty), ?_⟩
     apply step.pointwise_of_selected side q rhs
     · intro u hu he
       rcases List.mem_append.mp hu with hc | hc

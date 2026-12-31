@@ -42,7 +42,7 @@ The package metadata selects the Apache-2.0 option for Formal Papers validation.
 | Example 1, full first-bullet executable input and leastness; final merge shape and one representative regression | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
 | Lemma 4, functional equivalence for same-typed long-normal inputs with explicit range freshness; joint pair classification | [Closure.lean](Papers/higher_order_pattern_anti_unification/Closure.lean) |
 | Example 1 remaining inputs, printed discrepancy, and Example 2 quadratic family | [FurtherExamples.lean](Papers/higher_order_pattern_anti_unification/FurtherExamples.lean) |
-| §6 compact frame, indexed Sol and typed Mer signatures | [Compact.lean](Papers/higher_order_pattern_anti_unification/Compact.lean), [Narrow.lean](Papers/higher_order_pattern_anti_unification/Narrow.lean), [Coordinates.lean](Papers/higher_order_pattern_anti_unification/Coordinates.lean) |
+| §5 compact frame, indexed Sol and typed Mer signatures | [Compact.lean](Papers/higher_order_pattern_anti_unification/Compact.lean), [Narrow.lean](Papers/higher_order_pattern_anti_unification/Narrow.lean), [Coordinates.lean](Papers/higher_order_pattern_anti_unification/Coordinates.lean) |
 | Lemma 4, counterexample to literal unrestricted statement | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
 
 Terms use typed symbols and de Bruijn indices. The mutually inductive
@@ -292,7 +292,7 @@ order with the named Sol filter on any well-formed AUP in bound coordinates.
 `prepare_count` bounds measured visits by 25N, including size initialization,
 spine and frame traversal, extraction, row lengths, both array allocations,
 bucket headers and indexed updates. Counts assume unit-cost symbol tests
-and word operations as in §6. They do not certify compiled machine time,
+and word operations as in §5. They do not certify compiled machine time,
 garbage collection or copy-on-write behavior. The compact Sol bound uses
 the **original pair size**, because the width is the original left term
 size. For n lambdas over two distinct constants the residual payload is
@@ -396,6 +396,30 @@ path `antiUnifyReference` uses `antiUnifyImage` to update only the initial
 generalizer’s image. `antiUnifyImage_eq` checks equality with projection
 from full execution, including the failure case. Applying each link still
 traverses the current term and can duplicate subterms.
+
+### Why the current representation can take quadratic work
+
+These are implementation examples for this package. Section 5 of the
+article (XML anchor `Sec6`) uses constant-space pointers, symbols and
+de Bruijn indices.
+
+Let τₙ be the curried type of n base arguments returning base type o.
+Set Hₙ = (τₙ → o) → o. Under one λh of type Hₙ on each side, use matching
+binary trees with n leaves and rigid binary head b. The left leaves are
+h (λx : τₙ. c) and the right leaves are c, with c : o. For n ≥ 1 the
+combined paper size is 6n. Each of the n disagreement keys serializes
+τₙ at the lambda and Hₙ at the external occurrence. Even with one
+resulting class, the payload volume V is at least quadratic before any
+sharing can help. Expanding the argument h at each output leaf also
+requires at least n argument occurrences per leaf. The shared solution
+defers that expansion to decoding.
+
+There is a separate cost in the syntax-tree consumer. For t₀ = X and
+tₙ₊₁ = b(tₙ,X), the left operand of list append in `Term.freeOccurrences`
+has length n + 1 at the next outer application. Repeated copying can
+therefore be quadratic when collecting names for `materialize`.
+These observations concern the concrete encodings and decoder. They
+leave the article's word-model claim open.
 
 ## Remaining paper scope: the actual linear-time algorithm
 

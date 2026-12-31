@@ -103,7 +103,8 @@ theorem abstractedCall_instance (vs : List Symbol) (q : AUP)
   have ha := binderArguments vs q.args sub
   have ht : raw.typeOf (binderTypes vs) = some q.result := by
     exact (neutralBinderApps vs q.args (.free q.generalizer) q.result
-      (by rw [← show q.generalizer.ty = arrowVector q.args q.result from qw.1]; exact .free _ _) sub).hasType
+      (by rw [← show q.generalizer.ty = arrowVector q.args q.result
+        from qw.1]; exact .free _ _) sub).hasType
   have hσ' : ∀ v, (σ v).typeOf (binderTypes vs) = some v.ty :=
     fun v => ((Conv.refl (hσ v)).weakenClosed _).typed.1
   have c1 := (etaExpand_conv (binderTypes vs) q.result raw ht).substFree σ hσ'
@@ -122,12 +123,14 @@ theorem abstractedCall_instance (vs : List Symbol) (q : AUP)
 
 
 theorem LongNormal.bindLams_inv {Γ : Context} {t : Term} {a : Ty} (vs : List Symbol)
-    (h : LongNormal Γ (Papers.higher_order_pattern_anti_unification.bindLams vs t) (arrowVector vs a)) :
+    (h : LongNormal Γ (Papers.higher_order_pattern_anti_unification.bindLams vs t)
+      (arrowVector vs a)) :
     LongNormal (binderTypes vs ++ Γ) t a := by
   induction vs generalizing Γ with
   | nil => exact h
   | cons v vs ih =>
-    have h' : LongNormal Γ (.lam v.ty (Papers.higher_order_pattern_anti_unification.bindLams vs t)) (.arr v.ty (arrowVector vs a)) := h
+    have h' : LongNormal Γ (.lam v.ty (Papers.higher_order_pattern_anti_unification.bindLams
+      vs t)) (.arr v.ty (arrowVector vs a)) := h
     cases h' with
     | lam hbody =>
       have hb := ih hbody

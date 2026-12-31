@@ -279,7 +279,8 @@ theorem Term.substIndices_raise (t : Term) (σ : BoundSubst) (n : Nat) :
 instantiated directly by the new argument and the weakened old recipe. -/
 theorem Term.substIndices_lam_app (body u : Term) (a : Ty) (σ : BoundSubst) (n : Nat) :
     ∃ redexBody : Term, ((.lam a body : Term).substIndices σ).raise n = .lam a redexBody ∧
-      redexBody.substBound 0 u = body.substIndices (BoundSubst.cons (fun i => (σ i).raise n) u) := by
+      redexBody.substBound 0 u = body.substIndices (BoundSubst.cons
+        (fun i => (σ i).raise n) u) := by
   let τ : BoundSubst := fun i => (σ i).raise n
   refine ⟨body.substIndices τ.lift,?_ ,?_⟩
   · rw [Term.substIndices_raise]
@@ -343,7 +344,8 @@ theorem Typed.realizes {Γ : Context} {t : Term} {a : Ty} (d : Typed Γ t a)
         (t.substIndices τ) := by
       rw [eq1,← eq2]
       exact .beta a rb u
-    have hs : (.app (((Term.lam a t).substIndices σ).raise pre.length) u : Term).typeOf (pre ++ Δ) = some b :=
+    have hs : (.app (((Term.lam a t).substIndices σ).raise pre.length) u : Term).typeOf
+      (pre ++ Δ) = some b :=
       (Term.typeOf_app_iff _ _ _ _).mpr
         ⟨a,((Term.lam a t).substIndices σ).raise_typeOf pre Δ |>.trans ht,hx.typed⟩
     exact hr.conv (.step hs hr.typed step)

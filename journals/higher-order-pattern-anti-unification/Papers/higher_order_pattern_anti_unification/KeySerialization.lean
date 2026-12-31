@@ -160,7 +160,8 @@ theorem WordEncoding.words_injective (enc : WordEncoding) {ts us : List KeyToken
     | cons u us =>
       have ⟨eq,rest⟩ := List.append_inj h ((enc.fixedWidth t).trans (enc.fixedWidth u).symm)
       rw [enc.injective t (ht t List.mem_cons_self) u (hu u List.mem_cons_self) eq,
-        ih (fun t hm => ht t (List.mem_cons_of_mem _ hm)) (fun u hm => hu u (List.mem_cons_of_mem _ hm)) rest]
+        ih (fun t hm => ht t (List.mem_cons_of_mem _ hm))
+          (fun u hm => hu u (List.mem_cons_of_mem _ hm)) rest]
 
 /-- Bit-key of a stored disagreement: injective serialization of the
 proved canonical simultaneous-pair closure, not independent terms. -/
@@ -220,14 +221,17 @@ reference implementation, not a constant-time interning claim. -/
   width := alphabet.length.log2+1
   encode := fun t =>
     List.ofFn (fun i : Fin (alphabet.length.log2+1) =>
-      (BitVec.ofNat (alphabet.length.log2+1) (alphabet.findIdx (fun z => decide (z = t)))).getLsbD i)
+      (BitVec.ofNat (alphabet.length.log2+1) (alphabet.findIdx
+        (fun z => decide (z = t)))).getLsbD i)
   positive := Nat.zero_lt_succ _
   fixedWidth := fun _ => List.length_ofFn
   injective := by
     intro a ha b hb e
     let w := alphabet.length.log2+1
-    have la := List.findIdx_lt_length_of_exists (p := fun z => decide (z = a)) ⟨a,ha,decide_eq_true rfl⟩
-    have lb := List.findIdx_lt_length_of_exists (p := fun z => decide (z = b)) ⟨b,hb,decide_eq_true rfl⟩
+    have la := List.findIdx_lt_length_of_exists (p := fun z => decide
+      (z = a)) ⟨a,ha,decide_eq_true rfl⟩
+    have lb := List.findIdx_lt_length_of_exists (p := fun z => decide
+      (z = b)) ⟨b,hb,decide_eq_true rfl⟩
     have ln : alphabet.length ≠ 0 := by omega
     have upper := (Nat.log2_lt ln).mp (Nat.lt_succ_self alphabet.length.log2)
     let av : BitVec w := BitVec.ofNat w (alphabet.findIdx (fun z => decide (z = a)))
@@ -248,8 +252,12 @@ reference implementation, not a constant-time interning claim. -/
       (BitVec.ofNat w (alphabet.findIdx (fun z => decide (z = b)))).toNat at eq
     rw [BitVec.toNat_ofNat,BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (Nat.lt_trans la upper),Nat.mod_eq_of_lt (Nat.lt_trans lb upper)] at eq
-    have ea : alphabet[alphabet.findIdx (fun z => decide (z = a))]? = some a := (List.getElem?_eq_getElem la).trans (congrArg some (of_decide_eq_true (List.findIdx_getElem (w := la))))
-    have eb : alphabet[alphabet.findIdx (fun z => decide (z = b))]? = some b := (List.getElem?_eq_getElem lb).trans (congrArg some (of_decide_eq_true (List.findIdx_getElem (w := lb))))
+    have ea : alphabet[alphabet.findIdx (fun z => decide (z = a))]? = some a :=
+      (List.getElem?_eq_getElem la).trans
+        (congrArg some (of_decide_eq_true (List.findIdx_getElem (w := la))))
+    have eb : alphabet[alphabet.findIdx (fun z => decide (z = b))]? = some b :=
+      (List.getElem?_eq_getElem lb).trans
+        (congrArg some (of_decide_eq_true (List.findIdx_getElem (w := lb))))
     rw [eq,eb] at ea
     exact Option.some.inj ea.symm
 
@@ -260,7 +268,8 @@ for distinct token values. -/
   st.store.flatMap (fun q => mergeTokens q.mergeKey)
 
 /-- A concrete finite encoding of the current store's exact keys. -/
-@[expose] def State.keyEncoding (st : State) : WordEncoding := WordEncoding.ofAlphabet st.keyAlphabet
+@[expose] def State.keyEncoding (st : State) : WordEncoding :=
+  WordEncoding.ofAlphabet st.keyAlphabet
 
 theorem State.keyEncoding_covers (st : State) :
     ∀ q ∈ st.store, ∀ t ∈ mergeTokens q.mergeKey, t ∈ st.keyEncoding.alphabet :=

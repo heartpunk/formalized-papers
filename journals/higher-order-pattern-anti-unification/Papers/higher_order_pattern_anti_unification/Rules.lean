@@ -61,7 +61,8 @@ structure AUP where
 @[expose] def AUP.metaType (q : AUP) : Ty :=
   q.args.foldr (fun v a => .arr v.ty a) q.result
 
-/-- A well-typed generalization variable, distinct opened binders, and two normal inputs of the same result type. -/
+/-- A well-typed generalization variable, distinct opened binders,
+and two normal inputs of the same result type. -/
 @[expose] def AUP.wellFormed (q : AUP) : Prop :=
   q.generalizer.ty = q.metaType ∧ q.args.Nodup ∧
   LongNormal [] q.left q.result ∧ LongNormal [] q.right q.result
@@ -97,12 +98,14 @@ structure State where
 /-- The pending and stored AUPs, in that order. -/
 @[expose] def State.problems (st : State) : List AUP := st.pending ++ st.store
 
-/-- All symbols to avoid when allocating fresh names, including active AUPs and substitution images. -/
+/-- All symbols to avoid when allocating fresh names,
+including active AUPs and substitution images. -/
 @[expose] def State.symbols (st : State) : List Symbol :=
   st.problems.flatMap (fun q => q.generalizer :: q.variables) ++
     st.subst.flatMap (fun q => q.1 :: q.2.freeOccurrences)
 
-/-- Typing and freshness invariants for active AUPs, well-typed accumulated substitutions, and trimmed base-type disagreements in the store. -/
+/-- Typing and freshness invariants for active AUPs, well-typed accumulated substitutions,
+and trimmed base-type disagreements in the store. -/
 @[expose] def State.wellFormed (st : State) : Prop :=
   (∀ q ∈ st.problems, q.wellFormed) ∧
   (st.problems.map AUP.generalizer).Nodup ∧

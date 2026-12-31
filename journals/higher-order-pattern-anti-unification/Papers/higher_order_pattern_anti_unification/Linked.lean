@@ -1,6 +1,6 @@
 module
 
-/- Baumgartner, Kutsia, Levy, Villaret (2017), §6, third phase.
+/- Baumgartner, Kutsia, Levy, Villaret (2017), §5, third phase.
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 Linking the typed template of each class to the concrete frame holes. -/
 public import Papers.higher_order_pattern_anti_unification.Calls

@@ -58,7 +58,8 @@ abbrev Context := List Ty
 /- A neutral spine may have functional type while it is being applied.
 A long normal term of functional type must instead begin with a lambda. -/
 mutual
-  /-- Well-typed η-long β-normal terms: abstractions at arrow types and neutral spines at base types. -/
+  /-- Well-typed η-long β-normal terms: abstractions at arrow
+  types and neutral spines at base types. -/
   inductive LongNormal : Context → Term → Ty → Prop where
     | base {Γ : Context} {t : Term} {b : String} :
         Neutral Γ t (.base b) → LongNormal Γ t (.base b)

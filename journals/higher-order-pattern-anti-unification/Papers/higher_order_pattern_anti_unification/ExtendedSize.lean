@@ -61,7 +61,8 @@ theorem Term.boundBelow_le_size (t : Term) (k : Nat) : t.boundBelow k ≤ t.node
   | bound i => simp only [Term.boundBelow,Term.nodeSize]; split <;> omega
   | free _ | const _ => exact Nat.zero_le _
   | lam _ t ih => simp only [Term.boundBelow,Term.nodeSize]; have := ih (k+1); omega
-  | app f x ihf ihx => simp only [Term.boundBelow,Term.nodeSize]; have := ihf k; have := ihx k; omega
+  | app f x ihf ihx =>
+      simp only [Term.boundBelow,Term.nodeSize]; have := ihf k; have := ihx k; omega
 
 theorem Term.appCount_lt_size (t : Term) : t.appCount < t.nodeSize := by
   induction t with
@@ -78,7 +79,8 @@ theorem Term.extendedSize_eq (t : Term) :
     simp only [Term.extendedSize,Term.nodeSize,Term.appCount,Term.boundBelow]
     rw [t.boundBelow_succ 0,ih]
     omega
-  | app f x ihf ihx => simp only [Term.extendedSize,Term.nodeSize,Term.appCount,Term.boundBelow,ihf,ihx]; omega
+  | app f x ihf ihx =>
+      simp only [Term.extendedSize,Term.nodeSize,Term.appCount,Term.boundBelow,ihf,ihx]; omega
 
 /-- The paper's extended-size bound, including terms with nested
 abstractions and arbitrary external indices. -/
@@ -205,7 +207,8 @@ inductive FirstPhaseCharge : State → State → Nat → Prop where
       (l : q.left = head.apps ts) (r : q.right = head.apps ss)
       (child : DecChildren q ts ss cs) (fr : st.fresh (cs.map AUP.generalizer)) :
       FirstPhaseCharge st
-        ⟨cs ++ rest,st.store,st.subst.comp [(q.generalizer,close q.args (head.apps (cs.map AUP.call))) ]⟩
+        ⟨cs ++ rest,st.store,st.subst.comp [(q.generalizer,
+          close q.args (head.apps (cs.map AUP.call))) ]⟩
         (2*(cs.length+1))
   | abs (st : State) (q : AUP) (rest : List AUP) (a b : Ty) (t s : Term)
       (v X : Symbol) (wf : st.wellFormed) (perm : st.pending.Perm (q :: rest))

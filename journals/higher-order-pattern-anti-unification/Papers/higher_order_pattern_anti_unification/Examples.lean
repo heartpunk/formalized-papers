@@ -110,7 +110,8 @@ theorem example_one_result_pattern :
 permutation cannot satisfy both. -/
 theorem incompatible_pairs_rejected :
     matcher [x, y] [x, y]
-      [(firstDisagreement, secondDisagreement), (firstRight, firstRight)] = none := by decide +kernel
+      [(firstDisagreement, secondDisagreement), (firstRight,
+        firstRight)] = none := by decide +kernel
 
 /-- The counterexample's source f(y, x), with y rigid and x selected. -/
 def collisionLeft : Term := (Term.const f).apps [.free y, .free x]
@@ -175,7 +176,8 @@ theorem example_one_initial_wellFormed : exampleOneProblem.wellFormed := by
     rw [close_bindLams]
     exact LongNormal.bindLams (a := ι) [x,y] (by simpa using r.abstractAll [x,y])
 
-theorem example_one_initial_fresh : exampleOneProblem.generalizer ∉ exampleOneProblem.variables := by
+theorem example_one_initial_fresh :
+    exampleOneProblem.generalizer ∉ exampleOneProblem.variables := by
   decide +kernel
 
 /-- The full executable reference run is certified least by the
@@ -189,7 +191,8 @@ theorem example_one_reference_least :
         Generalizes exampleOneProblem.metaType u exampleOneProblem.left →
         Generalizes exampleOneProblem.metaType u exampleOneProblem.right →
         Generalizes exampleOneProblem.metaType u p := by
-  exact antiUnifyReference_correct exampleOneProblem example_one_initial_wellFormed example_one_initial_fresh
+  exact antiUnifyReference_correct exampleOneProblem
+    example_one_initial_wellFormed example_one_initial_fresh
 
 end Examples
 

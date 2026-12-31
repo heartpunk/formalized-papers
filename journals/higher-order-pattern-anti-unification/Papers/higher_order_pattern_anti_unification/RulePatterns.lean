@@ -160,7 +160,8 @@ private theorem fresh_not_arg {st : State} {vs : List Symbol} {v : Symbol}
   intro hm
   apply h.2 v hv
   apply List.mem_append_left
-  exact List.mem_flatMap.mpr ⟨q,hq,List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_append_left _ hm))⟩
+  exact List.mem_flatMap.mpr ⟨q,hq,List.mem_cons_of_mem _
+    (List.mem_append_left _ (List.mem_append_left _ hm))⟩
 
 /-- Each actual step composes the current substitution with a singleton
 whose image is a well-typed eta-long Miller pattern. -/

@@ -1,6 +1,6 @@
 module
 
-/- Baumgartner, Kutsia, Levy, Villaret (2017), §6, Lemmas 5–6.
+/- Baumgartner, Kutsia, Levy, Villaret (2017), §5, Lemmas 5–6.
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 A direct-address alternative for partitioning bounded word sequences. -/
 public import Papers.higher_order_pattern_anti_unification.Coordinates

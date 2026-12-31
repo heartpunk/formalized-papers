@@ -39,7 +39,8 @@ theorem BinderMap.extend_injOn (ρ : BinderMap) (Γ : Context) (a : Ty) (i : Nat
       congr 1
       exact h k (by simp at hk; omega) l (by simp at hl; omega) e
 
-/-- Binder map for replacing the index at a cutoff with a selected index and lowering subsequent indices. -/
+/-- Binder map for replacing the index at a cutoff with a selected
+index and lowering subsequent indices. -/
 @[expose] def substituteIndex (k i : Nat) : BinderMap :=
   fun j => if j < k then j else if j = k then i else j - 1
 

@@ -234,7 +234,8 @@ theorem Term.shift_substFree (t : Term) (σ : Substitution) (k : Nat) :
     funext v
     exact (σ v).shift_comm 0 k (Nat.zero_le k)
 
-/-- Compose simultaneous substitutions by applying the second substitution to each image of the first. -/
+/-- Compose simultaneous substitutions by applying the second
+substitution to each image of the first. -/
 @[expose] def Substitution.comp (σ τ : Substitution) : Substitution :=
   fun v => (σ v).substFree τ
 

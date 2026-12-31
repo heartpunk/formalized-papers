@@ -312,7 +312,8 @@ theorem State.pending_progress_three_phases (st : State) (hw : st.wellFormed)
     have fr : st.fresh [v,X] := by
       refine ⟨?_,?_⟩
       · apply List.nodup_cons.mpr
-        exact ⟨fun hm => freshSymbol_fresh (v :: st.symbols) _ (List.mem_cons.mpr (Or.inl (List.mem_singleton.mp hm).symm)),by simp⟩
+        exact ⟨fun hm => freshSymbol_fresh (v :: st.symbols) _ (List.mem_cons.mpr
+          (Or.inl (List.mem_singleton.mp hm).symm)),by simp⟩
       · intro u hu
         rcases List.mem_cons.mp hu with rfl | hu
         · exact freshSymbol_fresh _ _
@@ -466,7 +467,8 @@ theorem State.findMerge_none (st : State) (hw : st.wellFormed)
   have hr : r ∈ st.store := hp.mem_iff.mpr (List.mem_cons_of_mem _ List.mem_cons_self)
   have hpair := mergePair_mem st q r hq hr (store_distinct_of_perm st hw q r rest hp)
   have htrim := (hw.2.2.2.2 q hq).2
-  have present : ∀ v ∈ q.args, v ∈ occurrences (Problem.left [(q.left,r.left),(q.right,r.right)]) := by
+  have present : ∀ v ∈ q.args, v ∈ occurrences (Problem.left [(q.left,
+    r.left),(q.right,r.right)]) := by
     intro v hv
     have h := htrim v hv
     simpa [occurrences,Problem.left] using h

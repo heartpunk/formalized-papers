@@ -124,7 +124,8 @@ theorem BoundTree.normal {final : State} {Γ : Context} {a : Ty} {l r p : Term}
           (List.mem_append_left _ (List.mem_append_left _ hm))
       have hl := (qw.2.2.1.abstractAll q.args).renameBound Γ ρ ht
       have hr := (qw.2.2.2.abstractAll q.args).renameBound Γ ρ ht
-      have hp := (abstractedCall_pattern q.args q fresh qw.2.1 (fun _ h => h) qw.1).1.renameBound Γ ρ ht
+      have hp := (abstractedCall_pattern q.args q fresh qw.2.1
+        (fun _ h => h) qw.1).1.renameBound Γ ρ ht
       rw [ty] at hl hr hp
       exact ⟨hl,hr,hp⟩)
     (fun _ ih => ⟨.lam ih.1,.lam ih.2.1,.lam ih.2.2⟩)

@@ -504,7 +504,8 @@ theorem antiUnifyReference_correct (q : AUP) (qw : q.wellFormed)
         Generalizes q.metaType u (close q.args q.right) → Generalizes q.metaType u p := by
   obtain ⟨final,n,run,steps,terminal⟩ := antiUnifyReferenceState_correct q qw fresh
   obtain ⟨p,hp,conv,hl,hr,least⟩ := terminal_run_least q qw fresh final n steps terminal
-  have eq := (Typed.ofType [] (final.subst.apply q.generalizer) q.metaType conv.typed.1).normalize_correct
+  have eq := (Typed.ofType [] (final.subst.apply q.generalizer)
+    q.metaType conv.typed.1).normalize_correct
   have same := eq.1.unique_of_conv hp.1 (eq.2.symm.trans conv)
   refine ⟨p,?_,hp,hl,hr,least⟩
   unfold antiUnifyReference

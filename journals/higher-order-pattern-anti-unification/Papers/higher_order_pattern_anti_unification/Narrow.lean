@@ -1,6 +1,6 @@
 module
 
-/- Baumgartner, Kutsia, Levy, Villaret (2017), §6, second phase (Lemma 3).
+/- Baumgartner, Kutsia, Levy, Villaret (2017), §5, second phase (Lemma 3).
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 Index-based implementation of original-order argument narrowing. -/
 public import Papers.higher_order_pattern_anti_unification.Compact

@@ -33,7 +33,8 @@ theorem long_apply_renamed {Δ : Context} {is : List Nat} {args : List Term}
     (hp : LongNormal Γ p a) (hρ : ρ.typed Γ Δ)
     (ht : ((p.renameBound ρ).apps args).typeOf Δ = some b) :
     LongNormal Δ ((p.peelLams is.length).renameBound (ρ.bindArgs is)) b ∧
-      Conv Δ b ((p.renameBound ρ).apps args) ((p.peelLams is.length).renameBound (ρ.bindArgs is)) := by
+      Conv Δ b ((p.renameBound ρ).apps args)
+        ((p.peelLams is.length).renameBound (ρ.bindArgs is)) := by
   induction ha generalizing Γ ρ p a with
   | nil =>
     have hn := hp.renameBound Δ ρ hρ

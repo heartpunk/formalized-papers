@@ -317,10 +317,12 @@ theorem Step.typedSubstitution {st st' : State} (h : Step st st') :
   cases h with
   | dec q rest cs head ts ss b wf hp ty rigid l r child fr =>
     exact finite_comp_typed _ _ wf.2.2.2.1
-      (singleton_typed _ _ (dec_image_typed q cs head ts ss (wf.1 q (State.pending_mem hp)) l child))
+      (singleton_typed _ _ (dec_image_typed q cs head ts ss
+        (wf.1 q (State.pending_mem hp)) l child))
   | abs q rest a b t s v X wf hp ty l r vty fr xty =>
     exact finite_comp_typed _ _ wf.2.2.2.1
-      (singleton_typed _ _ (abs_image_typed q v X a b t s (wf.1 q (State.pending_mem hp)) ty vty xty))
+      (singleton_typed _ _ (abs_image_typed q v X a b t s
+        (wf.1 q (State.pending_mem hp)) ty vty xty))
   | sol q rest Y b wf hp ty clash fr yty =>
     exact finite_comp_typed _ _ wf.2.2.2.1
       (singleton_typed _ _ (sol_image_typed q Y (wf.1 q (State.pending_mem hp)) yty))
@@ -376,7 +378,8 @@ theorem absChild_variables (q : AUP) (v X : Symbol) (a b : Ty) (t s : Term)
     (hl : q.left = .lam a t) (hr : q.right = .lam a s) :
     ∀ w ∈ (absChild q v X b t s).variables, w = v ∨ w ∈ q.variables := by
   intro w hw
-  simp only [AUP.variables, absChild, List.mem_append, List.mem_singleton, hl, hr, Term.freeOccurrences] at hw ⊢
+  simp only [AUP.variables, absChild, List.mem_append, List.mem_singleton,
+    hl, hr, Term.freeOccurrences] at hw ⊢
   rcases hw with ((h | h) | h) | h
   · exact Or.inr (Or.inl (Or.inl h))
   · exact Or.inl h

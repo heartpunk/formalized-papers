@@ -18,7 +18,8 @@ namespace Papers.higher_order_pattern_anti_unification
 /-- The opened argument types in de Bruijn context order, nearest binder first. -/
 @[expose] def binderTypes (vs : List Symbol) : Context := (vs.map Symbol.ty).reverse
 
-/-- Abstract every named binder into the corresponding de Bruijn slot without adding the outer lambdas. -/
+/-- Abstract every named binder into the corresponding de Bruijn
+slot without adding the outer lambdas. -/
 @[expose] def abstractAll : List Symbol → Term → Term
   | [], t => t
   | v :: vs, t => abstractFree v vs.length (abstractAll vs t)

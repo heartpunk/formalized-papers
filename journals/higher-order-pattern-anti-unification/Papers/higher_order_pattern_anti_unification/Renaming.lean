@@ -110,7 +110,8 @@ theorem BinderMap.lift_injOn (ρ : BinderMap) (Γ : Context) (a : Ty)
     cases j with
     | zero => exact False.elim (Nat.noConfusion e)
     | succ j =>
-      exact congrArg Nat.succ (h i (Nat.lt_of_succ_lt_succ hi) j (Nat.lt_of_succ_lt_succ hj) (Nat.succ.inj e))
+      exact congrArg Nat.succ (h i (Nat.lt_of_succ_lt_succ hi) j
+        (Nat.lt_of_succ_lt_succ hj) (Nat.succ.inj e))
 
 theorem Term.renameBound_typeOf (t : Term) (Γ Δ : Context) (ρ : BinderMap)
     (h : ρ.typed Γ Δ) (a : Ty) (ht : t.typeOf Γ = some a) :

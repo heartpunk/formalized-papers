@@ -83,7 +83,8 @@ theorem lemma_one (q : AUP) (qw : q.wellFormed) (fresh : q.generalizer ∉ q.var
       StepsWith decAbsPhase ⟨[q],[],[]⟩ m u ∧ (∀ q ∈ u.pending, q.solReady) ∧
       StepsWith solPhase u k v ∧ v.pending = [] ∧
       StepsWith mergePhase v l final ∧ final.terminal ∧
-      GeneralityEquivalent q.metaType (s.subst.apply q.generalizer) (final.subst.apply q.generalizer) := by
+      GeneralityEquivalent q.metaType (s.subst.apply q.generalizer)
+        (final.subst.apply q.generalizer) := by
   obtain ⟨m,k,l,u,v,final,da,ready,sol,empty,mer,terminal⟩ :=
     (⟨[q],[],[]⟩ : State).three_phase_reachable (singleton_initial_wellFormed q qw fresh)
   have all := (da.steps.append sol.steps).append mer.steps

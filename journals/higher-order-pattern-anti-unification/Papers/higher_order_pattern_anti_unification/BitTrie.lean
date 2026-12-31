@@ -243,7 +243,8 @@ discussion, and requires no hashing or collision assumptions. -/
 theorem bitGroups_visits_le (xs : List (List Bool × α)) :
     (bitGroups xs).2 ≤ 3*inputBitCharge xs + 1 := by
   unfold bitGroups
-  change ((BitTrie.empty : BitTrie α).insertAll xs).2 + (((BitTrie.empty : BitTrie α).insertAll xs).1.collect []).2 ≤ _
+  change ((BitTrie.empty : BitTrie α).insertAll xs).2 +
+    (((BitTrie.empty : BitTrie α).insertAll xs).1.collect []).2 ≤ _
   rw [BitTrie.insertAll_visits,BitTrie.collect_visits]
   have h := (BitTrie.empty : BitTrie α).insertAll_nodes_le xs
   simp only [BitTrie.nodes,Nat.zero_add] at h

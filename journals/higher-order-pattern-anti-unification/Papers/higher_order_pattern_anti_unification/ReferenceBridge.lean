@@ -1,6 +1,6 @@
 module
 
-/- Baumgartner, Kutsia, Levy, Villaret (2017), §6, Theorem 5.
+/- Baumgartner, Kutsia, Levy, Villaret (2017), §5, Theorem 5.
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 Changing representative orientation between the two executors. -/
 public import Papers.higher_order_pattern_anti_unification.Images

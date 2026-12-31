@@ -1,6 +1,6 @@
 module
 
-/- Baumgartner, Kutsia, Levy, Villaret (2017), Theorem 2, §6.
+/- Baumgartner, Kutsia, Levy, Villaret (2017), Theorem 2, §5.
 https://doi.org/10.1007/s10817-016-9383-3 (CC BY 4.0).
 Common instantiation for the compact linked calls. -/
 public import Papers.higher_order_pattern_anti_unification.Linked

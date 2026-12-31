@@ -296,12 +296,14 @@ theorem State.witness_typed (st : State) (side : Side) (h : st.wellFormed) :
   unfold State.witness FiniteSubstitution.apply
   rw [List.find?_map]
   change ((((st.problems.find? fun q => decide (q.generalizer = v)).map
-      (fun q => (q.generalizer, close q.args (side.input q)))).map Prod.snd).getD (.free v)).typeOf [] = some v.ty
+      (fun q => (q.generalizer, close q.args (side.input q)))).map Prod.snd).getD
+        (.free v)).typeOf [] = some v.ty
   cases e : st.problems.find? (fun q => decide (q.generalizer = v)) with
   | none => rfl
   | some q =>
     have hm := List.mem_of_find?_eq_some e
-    have he : q.generalizer = v := of_decide_eq_true (List.find?_some (p := fun q : AUP => decide (q.generalizer = v)) e)
+    have he : q.generalizer = v := of_decide_eq_true (List.find?_some
+      (p := fun q : AUP => decide (q.generalizer = v)) e)
     have wf := h.1 q hm
     change (close q.args (side.input q)).typeOf [] = some v.ty
     rw [← he, wf.1]
@@ -313,14 +315,16 @@ theorem State.witness_image (st : State) (side : Side) (h : st.wellFormed)
   unfold State.witness FiniteSubstitution.apply
   rw [List.find?_map]
   change (((st.problems.find? fun p => decide (p.generalizer = q.generalizer)).map
-      (fun r => (r.generalizer, close r.args (side.input r)))).map Prod.snd).getD (.free q.generalizer) = _
+      (fun r => (r.generalizer, close r.args (side.input r)))).map Prod.snd).getD
+        (.free q.generalizer) = _
   cases e : st.problems.find? (fun p => decide (p.generalizer = q.generalizer)) with
   | none =>
     exact False.elim (List.find?_eq_none.mp e q hq (by simp))
   | some r =>
     have hr := List.mem_of_find?_eq_some e
     have he : r.generalizer = q.generalizer :=
-      of_decide_eq_true (List.find?_some (p := fun p : AUP => decide (p.generalizer = q.generalizer)) e)
+      of_decide_eq_true (List.find?_some (p := fun p : AUP => decide
+        (p.generalizer = q.generalizer)) e)
     have eq := AUP.unique_generalizer st.problems h.2.1 r q hr hq he
     subst r
     rfl

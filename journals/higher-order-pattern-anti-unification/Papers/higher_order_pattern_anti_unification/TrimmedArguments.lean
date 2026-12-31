@@ -59,7 +59,8 @@ theorem distinct_symbol_perm {xs ys : List Symbol} (nd : xs.Nodup) (nd' : ys.Nod
         · subst v; exact False.elim (hn hv)
         · exact hr
       · intro hv
-        rcases List.mem_cons.mp ((mem v).mpr (p.mem_iff.mpr (List.mem_cons_of_mem _ hv))) with e | hr
+        rcases List.mem_cons.mp ((mem v).mpr (p.mem_iff.mpr
+          (List.mem_cons_of_mem _ hv))) with e | hr
         · subst v; exact False.elim (hn' hv)
         · exact hr
     exact (List.Perm.cons x (ih hnd hnd' same)).trans p.symm
@@ -135,7 +136,8 @@ theorem distinctOccurrences_nodup (xs : List Symbol) :
     unfold distinctOccurrences
     by_cases h : x ∈ xs
     · rw [ite_eq_left h]; exact ih
-    · rw [ite_eq_right h]; exact List.nodup_cons.mpr ⟨fun hm => h ((distinctOccurrences_mem xs x).mp hm),ih⟩
+    · rw [ite_eq_right h]; exact List.nodup_cons.mpr ⟨fun hm => h
+        ((distinctOccurrences_mem xs x).mp hm),ih⟩
 
 /-- Candidate trimmed symbols from the input occurrences only. The
 membership oracle identifies which names were opened by this AUP. -/
@@ -192,7 +194,8 @@ theorem occurrenceOrderedArgs_eq (q : AUP) (Y : Symbol) (nd : q.args.Nodup)
   have perm := distinct_symbol_perm yn zn mem
   have pairwise : List.Pairwise (fun a b => rank b ≤ rank a) ys := by
     have h := List.pairwise_mergeSort (le := cmp)
-      (fun a b c ab bc => decide_eq_true (Nat.le_trans (of_decide_eq_true bc) (of_decide_eq_true ab)))
+      (fun a b c ab bc => decide_eq_true (Nat.le_trans
+        (of_decide_eq_true bc) (of_decide_eq_true ab)))
       (fun a b => by
         rcases Nat.le_total (rank b) (rank a) with h | h
         · simp [cmp,h]

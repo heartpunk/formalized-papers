@@ -220,7 +220,8 @@ theorem PatternShape.add_fresh_argument {Γ : Context} {t : Term} {a b : Ty}
         simp [shiftMap] at eq
     rw [Term.shift_as_rename,Term.renameBound_apps]
     change PatternShape (a :: Γ)
-      (((Term.free v).apps (args.map (Term.renameBound (shiftMap 0)))).apps [etaExpand a (.bound 0)])
+      (((Term.free v).apps (args.map (Term.renameBound
+        (shiftMap 0)))).apps [etaExpand a (.bound 0)])
     rw [← Term.apps_append]
     exact .free hn' hab
 

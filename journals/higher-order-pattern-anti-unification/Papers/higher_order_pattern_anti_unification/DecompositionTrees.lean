@@ -32,7 +32,8 @@ mutual
         (absChild q v X b t s).wellFormed → DecompTree mid final (absChild q v X b t s) p →
         DecompTree mid final q (.lam a p)
     | sol (q : AUP) (Y : Symbol) (p : Term) (b : String) :
-        q.result = .base b → clash q → (solChild q Y).wellFormed → DecompTree mid final (solChild q Y) p →
+        q.result = .base b → clash q → (solChild q Y).wellFormed →
+          DecompTree mid final (solChild q Y) p →
         DecompTree mid final q
           (p.renameBound (BinderMap.bindArgs id ((solChild q Y).args.map (binderIndex q.args))))
   /-- A vector of aligned child decomposition trees. -/
@@ -101,7 +102,8 @@ theorem chooseDecTreeImages (mid final : State) (vs : List Symbol) (σ : Substit
     (hσ : ∀ v, (σ v).typeOf [] = some v.ty) (cs : List AUP)
     (same : ∀ q ∈ cs, q.args = vs)
     (hw : ∀ q ∈ cs, q.wellFormed) (fresh : ∀ q ∈ cs, q.generalizer ∉ q.args)
-    (image : ∀ q ∈ cs, ∃ p, TreeImage mid final q p ∧ σ q.generalizer = final.subst.apply q.generalizer) :
+    (image : ∀ q ∈ cs, ∃ p, TreeImage mid final q p ∧ σ q.generalizer =
+      final.subst.apply q.generalizer) :
     ∃ ps, DecTreeImages mid final vs σ cs ps := by
   induction cs with
   | nil => exact ⟨[],.nil⟩
@@ -150,7 +152,8 @@ private theorem selected_image (st next final : State) (q : AUP) (rhs : Term)
     (τ : FiniteSubstitution) (fac : final.subst.apply = next.subst.apply.comp τ.apply) :
     final.subst.apply q.generalizer = rhs.substFree τ.apply := by
   rw [fac,eq,FiniteSubstitution.comp_apply]
-  change ((st.subst.apply q.generalizer).substFree (FiniteSubstitution.apply [(q.generalizer,rhs)])).substFree τ.apply = _
+  change ((st.subst.apply q.generalizer).substFree (FiniteSubstitution.apply [(q.generalizer,
+    rhs)])).substFree τ.apply = _
   rw [hq]
   simp [Term.substFree,FiniteSubstitution.apply]
 
@@ -185,10 +188,12 @@ theorem dec_tree_image (mid final : State) (q : AUP) (cs : List AUP)
     (σ : Substitution) (hσ : ∀ v, (σ v).typeOf [] = some v.ty)
     (selected : final.subst.apply q.generalizer =
       (close q.args (head.apps (cs.map AUP.call))).substFree σ)
-    (images : ∀ c ∈ cs, ∃ p, TreeImage mid final c p ∧ σ c.generalizer = final.subst.apply c.generalizer)
+    (images : ∀ c ∈ cs, ∃ p, TreeImage mid final c p ∧
+      σ c.generalizer = final.subst.apply c.generalizer)
     (fresh : ∀ c ∈ cs, c.generalizer ∉ c.args) :
     ∃ p, TreeImage mid final q p := by
-  obtain ⟨ps,hps⟩ := chooseDecTreeImages mid final q.args σ hσ cs child.args child.typed fresh images
+  obtain ⟨ps,hps⟩ := chooseDecTreeImages mid final q.args σ
+    hσ cs child.args child.typed fresh images
   have hty := dec_body_typed q cs head ts ss qw l child
   rw [ty] at hty
   have ha : (cs.map AUP.call).map (Term.typeOf []) = (cs.map AUP.result).map some := by

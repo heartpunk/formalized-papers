@@ -91,7 +91,8 @@ theorem AUP.mergeImage_eq (q r : AUP) (f : Symbol → Symbol)
   congr 1
   apply List.map_congr_left
   intro v hm
-  simp only [Function.comp_apply,← Term.renameFree_subst,etaExpand_renameFree,h.preservesType,Term.renameFree]
+  simp only [Function.comp_apply,← Term.renameFree_subst,
+    etaExpand_renameFree,h.preservesType,Term.renameFree]
 
 theorem AUP.mergeImage_type (q r : AUP) (f : Symbol → Symbol)
     (hq : q.wellFormed) (hr : r.wellFormed)
@@ -219,14 +220,16 @@ theorem AUP.mergeImage_subst_compose (p q r : AUP) (g f : Symbol → Symbol)
     congr 1
     apply List.map_congr_left
     intro v hv
-    simp only [Function.comp_apply,← Term.renameFree_subst,etaExpand_renameFree,hf.preservesType,Term.renameFree]
+    simp only [Function.comp_apply,← Term.renameFree_subst,
+      etaExpand_renameFree,hf.preservesType,Term.renameFree]
   rw [qbody]
   let args := q.args.map fun v => etaExpand (f v).ty (.free (f v))
   let raw := (Term.free q.generalizer).apps args
   have rawty : raw.typeOf [] = some q.result := by
     have h := ((Conv.refl (show (Term.free q.generalizer).typeOf [] =
         some (arrowVector (q.args.map f) q.result) by
-        rw [arrowVector_map _ _ _ hf.preservesType]; exact congrArg some qt)).applyEtaSymbols (q.args.map f)).typed.1
+        rw [arrowVector_map _ _ _ hf.preservesType]; exact congrArg
+          some qt)).applyEtaSymbols (q.args.map f)).typed.1
     simpa [raw,args,List.map_map,Function.comp_def] using h
   have cv1 := (etaExpand_conv [] q.result raw rawty).substFree τ hτ
   have em : args.map (Term.substFree τ) = args := by
@@ -310,7 +313,8 @@ theorem StepsWith.merge_image_transport {st final : State} {n : Nat}
     (cv : Conv [] orig.generalizer.ty (st.subst.apply orig.generalizer) (rep.mergeImage orig f)) :
     ∃ last, last ∈ final.store ∧ (∃ g,
       PermutingMatcher last.args orig.args [(last.left,orig.left),(last.right,orig.right)] g ∧
-      Conv [] orig.generalizer.ty (final.subst.apply orig.generalizer) (last.mergeImage orig g)) := by
+      Conv [] orig.generalizer.ty (final.subst.apply orig.generalizer)
+        (last.mergeImage orig g)) := by
   induction h generalizing rep f with
   | refl => exact ⟨rep,hr,f,hf,cv⟩
   | @cons st next final n step phase tailSteps ih =>

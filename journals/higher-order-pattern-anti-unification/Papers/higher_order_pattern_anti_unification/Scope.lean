@@ -118,7 +118,8 @@ theorem Step.preservesScoped {st st' : State} (h : Step st st')
     · exact st.opened_intro u v (List.mem_append_right _ he) ha
   | abs q rest a b t s v X wf hp ty l r vty fr xty =>
     have new : (⟨absChild q v X b t s :: rest, st.store,
-        st.subst.comp [(q.generalizer, close (q.args ++ [v]) (absChild q v X b t s).call)]⟩ : State).scopedAt [v] := by
+        st.subst.comp [(q.generalizer, close (q.args ++ [v])
+          (absChild q v X b t s).call)]⟩ : State).scopedAt [v] := by
       intro u hu w hw ho
       have e := List.mem_singleton.mp hw
       subst w

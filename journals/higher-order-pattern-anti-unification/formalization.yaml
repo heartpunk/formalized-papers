@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "higher-order-pattern-anti-unification"
-  description: "Partial Lean 4 formalization of Higher-Order Pattern Anti-Unification in Linear Time: syntax, capture-safe substitutions, generality preorder, permuting matching, fresh closure equivalence, and relational rules with termination, whole-sequence witness soundness, leastness and uniqueness for arbitrary terminal derivations modulo typed βη, plus a checked executable three-phase reference anti-unifier and structural cost bounds."
+  description: "Partial Lean 4 formalization of Higher-Order Pattern Anti-Unification in Linear Time: syntax, capture-safe substitutions, generality preorder, permuting matching, fresh closure equivalence, and relational rules with termination, whole-sequence witness soundness, leastness and uniqueness for arbitrary terminal derivations modulo typed βη, plus checked executable reference and shared-output anti-unifiers, exact typed grouping and partial cost bounds."
   authors:
     - "Sophie Smithburg (heartpunk)"
   license: "Apache-2.0"
@@ -25,7 +25,7 @@ sources:
     year: 2017
     url: "https://doi.org/10.1007/s10817-016-9383-3"
     source_category: "journals"
-    note: "Section 2 syntax, Definition 2, relational Dec/Abs/Sol/Mer, Theorems 1–4, Corollary 1, and functional Lemma 4 with explicit freshness and common type. Arbitrary initial binder vectors and arbitrary actual terminal interleavings are covered. Section 6 Lemma 1, extended-size potential, trimmed-vector size, executable trie grouping, batched Mer and total least reference execution are checked. The concrete indexed linear-time implementation and Theorem 5 cost proof remain open."
+    note: "Section 2 syntax, Definition 2, relational Dec/Abs/Sol/Mer, Theorems 1–4, Corollary 1, and functional Lemma 4 with explicit freshness and common type. Arbitrary initial binder vectors and arbitrary actual terminal interleavings are covered. Section 5 Lemma 1, extended-size potential, trimmed-vector size, executable trie grouping, batched Mer and total least reference execution are checked. Compact.solve and Compact.materialize are proved least for every same-typed long-normal pair. Theorem 5 remains open. The current serializer can repeat large types, and the measured bound through grouping excludes serialization and final linking."
 
 related_formalizations:
   - id: "https://github.com/google-deepmind/formal-papers"

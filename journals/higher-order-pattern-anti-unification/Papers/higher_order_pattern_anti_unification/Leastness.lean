@@ -35,7 +35,8 @@ theorem PatternShape.spine_patterns {Γ : Context} {t : Term} (h : PatternShape 
 
 theorem PatternShape.rigid_or_free {Γ : Context} {t : Term} {a : Ty}
     (h : PatternShape Γ t) (hn : Neutral Γ t a) :
-    Rigid t.head ∨ ∃ v is args, t = (Term.free v).apps args ∧ is.Nodup ∧ BoundArguments Γ is args := by
+    Rigid t.head ∨ ∃ v is args, t = (Term.free v).apps args ∧
+      is.Nodup ∧ BoundArguments Γ is args := by
   cases h with
   | lam h => cases hn
   | bound Γ i => exact Or.inl (.bound i)
@@ -258,7 +259,8 @@ theorem FiniteSubstitution.apply_of_coherent (ims : FiniteSubstitution)
     simp at hn
   | some r =>
     have hr := List.mem_of_find?_eq_some e
-    have key : r.1 = q.1 := of_decide_eq_true (List.find?_some (p := fun (p : Symbol × Term) => decide (p.1 = q.1)) e)
+    have key : r.1 = q.1 := of_decide_eq_true (List.find?_some (p :=
+      fun (p : Symbol × Term) => decide (p.1 = q.1)) e)
     exact coh r hr q hq key
 
 theorem FiniteSubstitution.apply_typed_of_entries (ims : FiniteSubstitution)
@@ -269,7 +271,8 @@ theorem FiniteSubstitution.apply_typed_of_entries (ims : FiniteSubstitution)
   cases e : ims.find? (fun p => decide (p.1 = v)) with
   | none => rfl
   | some q =>
-    have key : q.1 = v := of_decide_eq_true (List.find?_some (p := fun (p : Symbol × Term) => decide (p.1 = v)) e)
+    have key : q.1 = v := of_decide_eq_true (List.find?_some (p :=
+      fun (p : Symbol × Term) => decide (p.1 = v)) e)
     exact key ▸ ht q (List.mem_of_find?_eq_some e)
 
 /-- Leastness of the computed bound tree against arbitrary Miller
@@ -394,7 +397,8 @@ theorem theorem_three_opened_two_phase (q : AUP) (qw : q.wellFormed)
     intro r hr; cases hr)
   have sat := final.terminal_mergeSaturated fw terminal
   obtain ⟨body,hp⟩ := decomposition_tree_images hd hm he hw scope fixed q List.mem_cons_self
-  have tree := hp.tree.toBoundTree (hd.steps.preservesWellFormed hw) (hd.steps.preservesScoped scope)
+  have tree := hp.tree.toBoundTree (hd.steps.preservesWellFormed hw)
+    (hd.steps.preservesScoped scope)
     fw hm.merge_store_subset qw
   have tree' := BoundTree.bindLams (Γ := []) q.args (by simpa using tree)
   have tree'' : BoundTree final [] q.metaType (close q.args q.left) (close q.args q.right)
@@ -415,7 +419,8 @@ theorem theorem_three_opened_two_phase (q : AUP) (qw : q.wellFormed)
     have hq : q ∈ init.problems := List.mem_cons_self
     have hv : init.tracked q.generalizer := Or.inr ⟨q,hq,rfl⟩
     have cv := allSteps.witnessTransport hw scope side q.generalizer hv
-    change Conv [] q.generalizer.ty ((final.subst.apply q.generalizer).substFree (final.witness side).apply) ((init.witness side).apply q.generalizer) at cv
+    change Conv [] q.generalizer.ty ((final.subst.apply q.generalizer).substFree
+      (final.witness side).apply) ((init.witness side).apply q.generalizer) at cv
     rw [show (init.witness side).apply q.generalizer = close q.args (side.input q) from
       init.witness_image side hw q hq,qw.1] at cv
     exact ⟨final.witness side,final.witness_typed side fw,

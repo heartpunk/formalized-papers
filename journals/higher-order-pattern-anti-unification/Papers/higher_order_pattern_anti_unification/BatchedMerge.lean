@@ -21,7 +21,8 @@ theorem BitTrie.insert_allLabels_perm (t : BitTrie α) (key : List Bool) (label 
   induction key generalizing t with
   | nil => cases t <;> exact .refl _
   | cons b ks ih =>
-    cases b <;> cases t <;> simp only [BitTrie.insert,BitTrie.allLabels,List.nil_append,List.append_nil]
+    cases b <;> cases t <;> simp only [BitTrie.insert,
+      BitTrie.allLabels,List.nil_append,List.append_nil]
     · exact ih _
     · rename_i labels l r
       have p := (ih l).append_right r.allLabels |>.append_left labels
@@ -56,8 +57,10 @@ theorem BitTrie.collect_flatten_perm (t : BitTrie α) (acc : List (List α)) :
     rw [ha] at b
     have c := a.trans b
     exact c.trans (by
-      have p := (List.perm_append_comm (l₁ := r.allLabels) (l₂ := l.allLabels ++ labels)).append_right acc.flatten
-      have q := ((List.perm_append_comm (l₁ := l.allLabels) (l₂ := labels)).append_right r.allLabels).append_right acc.flatten
+      have p := (List.perm_append_comm (l₁ := r.allLabels) (l₂ :=
+        l.allLabels ++ labels)).append_right acc.flatten
+      have q := ((List.perm_append_comm (l₁ := l.allLabels) (l₂ :=
+        labels)).append_right r.allLabels).append_right acc.flatten
       simpa only [List.append_assoc] using p.trans q)
 
 theorem bitGroups_partition (xs : List (List Bool × α)) :
@@ -117,14 +120,16 @@ theorem mergeGroup_correct (q : AUP) (rs rest : List AUP) (st : State)
     have hq : q ∈ st.store := perm.mem_iff.mpr List.mem_cons_self
     have hr : r ∈ st.store := perm.mem_iff.mpr (List.mem_cons_of_mem _ List.mem_cons_self)
     obtain ⟨f,hf⟩ := (store_mergeKey_iff st hw hs q r hq hr).mp (keys r List.mem_cons_self)
-    have present : ∀ v ∈ q.args, v ∈ occurrences (Problem.left [(q.left,r.left),(q.right,r.right)]) := by
+    have present : ∀ v ∈ q.args, v ∈ occurrences (Problem.left [(q.left,
+      r.left),(q.right,r.right)]) := by
       intro v hv
       simpa [occurrences,Problem.left] using store_args_present st hw q hq v hv
     obtain ⟨π,e,_⟩ := matcher_complete q.args r.args _ f present hf
     have eq : mergeMatcher q r = some π := e
     let next : State := ⟨st.pending,q :: rs ++ rest,
       st.subst.comp [(r.generalizer,q.mergeImage r π.apply)]⟩
-    have fresh := run_active_no_arg st hw q q (List.mem_append_right _ hq) (List.mem_append_right _ hq)
+    have fresh := run_active_no_arg st hw q q (List.mem_append_right _ hq)
+      (List.mem_append_right _ hq)
     have step : Step st next := by
       have hmat := matcher_sound _ _ _ _ e
       have h := Step.mer st q r (rs ++ rest) π.apply hw perm hmat
@@ -177,11 +182,13 @@ theorem mergeGroups_correct (groups : List (List AUP)) (kept : List AUP) (st : S
   | cons g gs ih =>
     cases g with
     | nil =>
-      simpa [mergeGroups,removedCount,representatives,List.filterMap_cons] using ih kept st hw hs empty perm (fun g hg => keys g (List.mem_cons_of_mem _ hg))
+      simpa [mergeGroups,removedCount,representatives,List.filterMap_cons]
+        using ih kept st hw hs empty perm (fun g hg => keys g (List.mem_cons_of_mem _ hg))
     | cons q rs =>
       have perm' : st.store.Perm (q :: rs ++ (gs.flatten ++ kept)) := by
         simpa only [List.flatten_cons,List.cons_append,List.append_assoc] using perm
-      obtain ⟨next,run,phase,ne,np⟩ := mergeGroup_correct q rs (gs.flatten ++ kept) st hw hs empty perm'
+      obtain ⟨next,run,phase,ne,np⟩ := mergeGroup_correct q rs
+        (gs.flatten ++ kept) st hw hs empty perm'
         (fun r hr => keys _ List.mem_cons_self q List.mem_cons_self r (List.mem_cons_of_mem _ hr))
       have np' : next.store.Perm (gs.flatten ++ q :: kept) := by
         exact np.trans List.perm_middle.symm
@@ -212,7 +219,8 @@ theorem State.groupedStore_complete_class (st : State) (enc : WordEncoding)
   obtain ⟨k,e,_⟩ := (st.groupedStore_exact enc g).mp hg
   rw [← e] at hr ⊢
   have re := of_decide_eq_true (List.mem_filter.mp (List.mem_reverse.mp hr)).2
-  have qe := (q.mergeBits_iff r enc (covers q hq) (covers r (groupedStore_member hg (e ▸ hr)))).mpr eq
+  have qe := (q.mergeBits_iff r enc (covers q hq) (covers r
+    (groupedStore_member hg (e ▸ hr)))).mpr eq
   exact List.mem_reverse.mpr (List.mem_filter.mpr ⟨hq,decide_eq_true (qe.trans re)⟩)
 
 /-- Distinct representatives have distinct keys, because the groups
@@ -629,7 +637,8 @@ theorem batch_weight_partition (groups : List (List AUP)) :
       exact ih
     | cons q rs =>
       simp only [List.flatten_cons,List.cons_append,weight_cons,weight_append,
-        representatives,List.filterMap_cons,List.head?_cons,discarded,List.flatMap_cons,List.tail_cons]
+        representatives,List.filterMap_cons,List.head?_cons,
+          discarded,List.flatMap_cons,List.tail_cons]
       change q.weight + (weight rs + weight gs.flatten) =
         q.weight + weight (representatives gs) + (weight rs + weight (discarded gs))
       rw [ih]
@@ -655,7 +664,8 @@ theorem State.mergeBatched_weight_eq (st : State) (hw : st.wellFormed) (hs : st.
   obtain ⟨f,eq,_,_,perm⟩ := st.mergeBatched_correct hw hs empty
   have e : f = final := Option.some.inj (eq.symm.trans run)
   subst f
-  rw [← weight_perm (st.groupedStore_partition st.keyEncoding),batch_weight_partition,weight_perm perm]
+  rw [← weight_perm (st.groupedStore_partition st.keyEncoding),
+    batch_weight_partition,weight_perm perm]
   rfl
 
 end Papers.higher_order_pattern_anti_unification

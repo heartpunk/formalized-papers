@@ -32,7 +32,8 @@ theorem selectedBinders_type {Γ : Context} {is : List Nat} {args : List Term}
     (h : BoundArguments Γ is args) (v : Symbol) (b : Ty)
     (ht : ((Term.free v).apps args).typeOf Γ = some b) :
     v.ty = arrowVector (selectedBinders Γ is) b := by
-  have e := apps_head_type Γ (.free v) args ((selectedBinders Γ is).map Symbol.ty) b (by simpa [List.map_map,Function.comp_def] using h.selected_types) ht
+  have e := apps_head_type Γ (.free v) args ((selectedBinders Γ is).map Symbol.ty) b
+    (by simpa [List.map_map,Function.comp_def] using h.selected_types) ht
   simpa [Term.typeOf,arrowVector,List.foldr_map] using Option.some.inj e
 
 
@@ -116,7 +117,8 @@ theorem specializeImage_correct {Γ : Context} {is : List Nat} {args : List Term
   have peel : (specializeImage Γ is p).peelLams is.length =
       p.renameBound (η.inverseOn is.length) := by
     unfold specializeImage
-    simpa only [selectedBinders_length] using Term.peel_bindLams (selectedBinders Γ is) (p.renameBound (η.inverseOn is.length))
+    simpa only [selectedBinders_length] using Term.peel_bindLams
+      (selectedBinders Γ is) (p.renameBound (η.inverseOn is.length))
   rw [peel,e] at hc
   exact ⟨norm,hc.2⟩
 
@@ -145,7 +147,8 @@ theorem selectedEmbedding_inverse_vector (Γ : Context) (is : List Nat) (nd : is
   · simp
   · intro i hi hj
     have lt : i < is.length := by simpa using hi
-    change (is.reverse.map ((BinderMap.bindArgs id is).inverseOn is.length))[i] = (List.range is.length)[i]
+    change (is.reverse.map ((BinderMap.bindArgs id is).inverseOn is.length))[i] =
+      (List.range is.length)[i]
     rw [List.getElem_map,List.getElem_range]
     rw [← BinderMap.bindArgs_lookup id is i lt]
     have ee := (BinderMap.bindArgs id is).inverseOn_left _
@@ -240,10 +243,12 @@ theorem specializeImage_coherent {final : State} {Γ Δ : Context}
     have ⟨j,hj,he⟩ := selectedEmbedding_cover Γ is i (support i (List.mem_append_left _ hm))
     have hlt : ρ i < js.length := by
       rw [← lengths]
-      exact (η.inverseOn_image is.length i ⟨j,by simpa [C,binderTypes,selectedBinders] using hj,he⟩).2
+      exact (η.inverseOn_image is.length i ⟨j,by simpa [C,
+        binderTypes,selectedBinders] using hj,he⟩).2
     change ρ i = ρ' (θ (ρ i))
     symm
-    simpa [ρ',binderTypes,selectedBinders] using θ.inverseOn_left _ (selectedEmbedding_inj Δ js nd') _ (by simpa [binderTypes,selectedBinders] using hlt)
+    simpa [ρ',binderTypes,selectedBinders] using θ.inverseOn_left _ (selectedEmbedding_inj
+      Δ js nd') _ (by simpa [binderTypes,selectedBinders] using hlt)
   have rightEq : r.renameBound ρ = r'.renameBound ρ' := by
     rw [← e',Term.renameBound_comp]
     apply Term.renameBound_agree_support
@@ -251,10 +256,12 @@ theorem specializeImage_coherent {final : State} {Γ Δ : Context}
     have ⟨j,hj,he⟩ := selectedEmbedding_cover Γ is i (support i (List.mem_append_right _ hm))
     have hlt : ρ i < js.length := by
       rw [← lengths]
-      exact (η.inverseOn_image is.length i ⟨j,by simpa [C,binderTypes,selectedBinders] using hj,he⟩).2
+      exact (η.inverseOn_image is.length i ⟨j,by simpa [C,
+        binderTypes,selectedBinders] using hj,he⟩).2
     change ρ i = ρ' (θ (ρ i))
     symm
-    simpa [ρ',binderTypes,selectedBinders] using θ.inverseOn_left _ (selectedEmbedding_inj Δ js nd') _ (by simpa [binderTypes,selectedBinders] using hlt)
+    simpa [ρ',binderTypes,selectedBinders] using θ.inverseOn_left _ (selectedEmbedding_inj
+      Δ js nd') _ (by simpa [binderTypes,selectedBinders] using hlt)
   have body := tree.unique hw hs cl sat _ _ _ tree' leftEq rightEq
   unfold specializeImage
   rw [syms]
