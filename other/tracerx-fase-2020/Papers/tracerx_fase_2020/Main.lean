@@ -22,9 +22,11 @@ theorem subsumed_safe {S : Type} {context interpolant safe : S → Prop}
 
 /-- The two conditionals of Fig. 2. -/
 def first (x : Int) (b₁ : Bool) : Int := if b₁ then x + 12 else x
-/-- The second conditional in Fig. 2: add 15 when the second Boolean is true, otherwise leave the store value unchanged. -/
+/-- The second conditional in Fig. 2: add 15 when the second Boolean is true, otherwise leave
+the store value unchanged. -/
 def second (x : Int) (b₂ : Bool) : Int := if b₂ then x + 15 else x
-/-- Evaluate the two conditionals of Fig. 2 from its initialized value zero, returning the final integer. -/
+/-- Evaluate the two conditionals of Fig. 2 from its initialized value zero, returning the
+final integer. -/
 def run (b₁ b₂ : Bool) : Int := second (first 0 b₁) b₂
 /-- The assertion of Fig. 2 succeeds precisely when the final value is not 28. -/
 def safe (x : Int) : Prop := x ≠ 28
@@ -89,7 +91,8 @@ theorem interpolant_check_iff (x : Int) :
     interpolantCheck x = true ↔ interpolant x := by
   simp [interpolantCheck, interpolant]
 
-/-- The branch-choice pairs explored in the worked example: retain only the first subtree if the sibling incoming store satisfies the interpolant, otherwise retain all four. -/
+/-- The branch-choice pairs explored in the worked example: retain only the first subtree if
+the sibling incoming store satisfies the interpolant, otherwise retain all four. -/
 def exploredPaths : List (Bool × Bool) :=
   if interpolantCheck (first 0 false) then
     [(true, true), (true, false)]
@@ -133,5 +136,80 @@ theorem pruning_preserves_failure :
 
 theorem example_safe (b₁ b₂ : Bool) : safe (run b₁ b₂) :=
   (root_interpolant_exact 0).mp (by simp [rootInterpolant]) b₁ b₂
+
+
+/-! Example 1, pp. 531–532. Represent a conjunction by the values it
+excludes. Pull it back through an addition, then forget the branch guard
+by requiring both children. The parameters expose the construction. -/
+
+/-- Conjunctive backward transfer for a conditional addition with a skip sibling. -/
+def learn (delta : Int) (bad : List Int) : List Int :=
+  bad.map (fun y => y - delta) ++ bad
+
+theorem learn_exact (delta x : Int) (bad : List Int) :
+    x ∉ learn delta bad ↔ x + delta ∉ bad ∧ x ∉ bad := by
+  have h : x ∈ bad.map (fun y => y - delta) ↔ x + delta ∈ bad := by
+    constructor
+    · intro e
+      obtain ⟨y, hy, he⟩ := List.mem_map.mp e
+      rwa [show x + delta = y by omega]
+    · intro e
+      exact List.mem_map.mpr ⟨_, e, by omega⟩
+  simp only [learn, List.mem_append, h, not_or]
+
+/-- Node 4a is learned from the assertion at the two leaves. -/
+def learnedSuffix : List Int := learn 15 [28]
+
+theorem learned_suffix_exact (x : Int) : x ∉ learnedSuffix ↔ interpolant x := by
+  rw [learnedSuffix, learn_exact]
+  simp [interpolant]
+  omega
+
+/-- The left branch pulls the summary across +12. The right uses it unchanged. -/
+theorem learned_root_exact (x : Int) :
+    x ∉ learn 12 learnedSuffix ↔ rootInterpolant x := by
+  rw [learn_exact, learned_suffix_exact, learned_suffix_exact, first_update_wp]
+  simp only [interpolant, rootInterpolant, and_assoc]
+
+/-- The approximation loses information if the second choice is already fixed. -/
+theorem fixed_choice_gap : suffixWP 13 false ∧ ¬ interpolant 13 := by
+  simp [suffixWP, interpolant]
+
+/-- Explore the left subtree, then use its generated summary at the skip sibling.
+Varying the incoming store exercises both outcomes of this test. -/
+def traverse (x : Int) : List (Bool × Bool) :=
+  if first x false ∈ learnedSuffix then allPaths else [(true, true), (true, false)]
+
+theorem traversal_example :
+    traverse 0 = exploredPaths ∧ traverse 13 = allPaths ∧ traverse 28 = allPaths := by
+  decide
+
+/-- Returning to all four paths exactly detects an unsafe right subtree. -/
+theorem fallback_exact (x : Int) :
+    traverse x = allPaths ↔ ¬ (∀ b, safe (second (first x false) b)) := by
+  rw [← interpolant_exact_for_all_choices, ← learned_suffix_exact]
+  unfold traverse
+  split
+  · rename_i h
+    exact ⟨fun _ hn => hn h, fun _ => rfl⟩
+  · rename_i h
+    exact ⟨fun e => (by cases e), fun hn => (hn h).elim⟩
+
+/-- Failure reachability for every incoming integer, including failing examples. -/
+theorem traverse_preserves_failure (x : Int) :
+    (∃ b ∈ allPaths, ¬ safe (second (first x b.1) b.2)) ↔
+    (∃ b ∈ traverse x, ¬ safe (second (first x b.1) b.2)) := by
+  unfold traverse
+  split
+  · exact Iff.rfl
+  · rename_i h
+    constructor
+    · rintro ⟨⟨a, b⟩, _, fail⟩
+      cases a
+      · exact (fail ((interpolant_exact_for_all_choices _).mp
+          ((learned_suffix_exact _).mp h) b)).elim
+      · exact ⟨(true, b), by cases b <;> decide, fail⟩
+    · rintro ⟨⟨a, b⟩, _, fail⟩
+      exact ⟨(a, b), all_paths_complete a b, fail⟩
 
 end Papers.tracerx_fase_2020

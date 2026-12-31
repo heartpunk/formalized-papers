@@ -37,6 +37,22 @@ is implied. Original Lean code is MIT OR Apache-2.0 under the repository license
   comparing four original paths against two explored paths for failure reachability.
 - `example_safe`: all four original inputs satisfy the assertion.
 
+### Computing the example’s annotations
+
+On pp. 531–532, Example 1 pulls the assertion back through the addition
+and skip edges, then conjoins the children. `learn` implements this for
+finite lists of excluded integer values. `learn_exact` proves the transfer
+for any increment and list. Starting with the excluded value 28,
+`learned_suffix_exact` and `learned_root_exact` recover the displayed
+predicates at 4a and 1a. At 13 with the second choice false, the guarded
+condition holds but the conjunction fails (`fixed_choice_gap`).
+
+`traverse` uses that computed suffix at 4b. It reproduces the two paths
+from zero and keeps all four at 13 and 28 (`traversal_example`).
+`fallback_exact` characterizes that decision and `traverse_preserves_failure`
+proves failure reachability in both directions for every starting integer.
+Nonzero starts are a derived test of the method. Figure 2 initializes x to zero.
+
 This is a bounded worked example. It does not formalize a general
 interpolant construction, solver, search algorithm, loop handling,
 heap/LLVM/tool semantics, or empirical coverage results. No dependencies

@@ -16,3 +16,10 @@ open Papers.tracerx_fase_2020
 #print axioms right_subtree_safe
 #print axioms pruning_preserves_failure
 #print axioms example_safe
+#print axioms learn_exact
+#print axioms learned_suffix_exact
+#print axioms learned_root_exact
+#print axioms fixed_choice_gap
+#print axioms traversal_example
+#print axioms fallback_exact
+#print axioms traverse_preserves_failure
