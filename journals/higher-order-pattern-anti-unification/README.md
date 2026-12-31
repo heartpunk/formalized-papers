@@ -43,6 +43,7 @@ The package metadata selects the Apache-2.0 option for Formal Papers validation.
 | Lemma 4, functional equivalence for same-typed long-normal inputs with explicit range freshness; joint pair classification | [Closure.lean](Papers/higher_order_pattern_anti_unification/Closure.lean) |
 | Example 1 remaining inputs, printed discrepancy, and Example 2 quadratic family | [FurtherExamples.lean](Papers/higher_order_pattern_anti_unification/FurtherExamples.lean) |
 | §5 compact frame, indexed Sol and typed Mer signatures | [Compact.lean](Papers/higher_order_pattern_anti_unification/Compact.lean), [Narrow.lean](Papers/higher_order_pattern_anti_unification/Narrow.lean), [Coordinates.lean](Papers/higher_order_pattern_anti_unification/Coordinates.lean) |
+| §5 Theorem 5, canonical word input to shared least generalizer, counted visits | [WordInput.lean](Papers/higher_order_pattern_anti_unification/WordInput.lean), [WordFrame.lean](Papers/higher_order_pattern_anti_unification/WordFrame.lean), [WordKey.lean](Papers/higher_order_pattern_anti_unification/WordKey.lean), [WordRows.lean](Papers/higher_order_pattern_anti_unification/WordRows.lean), [WordSolve.lean](Papers/higher_order_pattern_anti_unification/WordSolve.lean) |
 | Lemma 4, counterexample to literal unrestricted statement | [Examples.lean](Papers/higher_order_pattern_anti_unification/Examples.lean) |
 
 Terms use typed symbols and de Bruijn indices. The mutually inductive
@@ -397,7 +398,7 @@ generalizer’s image. `antiUnifyImage_eq` checks equality with projection
 from full execution, including the failure case. Applying each link still
 traverses the current term and can duplicate subterms.
 
-### Why the current representation can take quadratic work
+### Quadratic work in raw serialization and decoding
 
 These are implementation examples for this package. Section 5 of the
 article (XML anchor `Sec6`) uses constant-space pointers, symbols and
@@ -407,7 +408,7 @@ Let τₙ be the curried type of n base arguments returning base type o.
 Set Hₙ = (τₙ → o) → o. Under one λh of type Hₙ on each side, use matching
 binary trees with n leaves and rigid binary head b. The left leaves are
 h (λx : τₙ. c) and the right leaves are c, with c : o. For n ≥ 1 the
-combined paper size is 6n. Each of the n disagreement keys serializes
+combined paper size is 6n. In the bit-block path each of the n disagreement keys serializes
 τₙ at the lambda and Hₙ at the external occurrence. Even with one
 resulting class, the payload volume V is at least quadratic before any
 sharing can help. Expanding the argument h at each output leaf also
@@ -419,31 +420,101 @@ tₙ₊₁ = b(tₙ,X), the left operand of list append in `Term.freeOccurrences
 has length n + 1 at the next outer application. Repeated copying can
 therefore be quadratic when collecting names for `materialize`.
 These observations concern the concrete encodings and decoder. They
-leave the article's word-model claim open.
+explain the input and output boundaries of the word algorithm below.
 
-## Remaining paper scope: the actual linear-time algorithm
+## Theorem 5 under the word model
 
-Theorem 5 and the concrete execution-cost portions of Lemmas 2–6 remain
-open. The paper explicitly counts pointer, symbol and de Bruijn index
-operations as constant-time words, distinguishing bit-level logarithmic
-factors. The reference implementation cannot justify these assumptions:
-it scans pending lists and free-occurrence/argument lists, constructs
-canonical closures with list operations, uses comparison sorting, and composes ordinary tree substitutions.
-Its fresh allocator chooses one longer name than the largest forbidden
-name, avoiding the sum-based existence witness's exponential name
-growth, but still scans and constructs strings. Typed normalization
-also materializes a tree rather than the paper's shared output graph.
+In §5 (pp. 303–307, Remarks 2–3), the paper counts pointers, symbols
+and de Bruijn indices as words. We use **N = |t| + |s|** with the §2
+size. Each head and abstraction contributes one, while binary application
+constructors cost visits but contribute no extra size. The number of
+applications is less than the size of each tree (`Term.appCount_lt_size`).
+Type trees, string bytes and repeated binder contexts do not enter N.
 
-The compact path avoids opening binders or allocating names in Dec/Abs.
-It still needs a costed encoding of symbols and types. The compact
-templates use the representative row number as the class identifier.
-The remaining accounting must include the cost of template generation, allocation, indexing and output in the
-paper's word model. Keep the compact representation separate from the
-materialized syntax tree, which may require long fresh strings and
-repeated η expansions.
+`Compact.Words.run_least` in
+[WordSolve.lean](Papers/higher_order_pattern_anti_unification/WordSolve.lean)
+covers every pair of simply typed η-long β-normal terms of a common type.
+On the word representation constructed by `encode`, `run` builds a shared
+least pattern generalizer in **at most 132N + 4 counted visits**.
+`run_spec` gives equality of the actual solution, including its template
+slots, to `Compact.solve`. The reference solver and the decoder appear in
+the proof only. The executable regressions decode both sides and compare
+the results on all three Example 1 inputs, a higher-order argument, and
+an input without holes.
 
-No theorem claims the existing reference executor is linear, or that
-the outstanding data-structure costs are free.
+### Representation and charge
+
+- `Compact.Words.encode` in `WordInput.lean` uses a bit trie to intern typed symbol identities and
+  lambda annotations. The input consists of original term pointers with
+  a matching tree of cached identifiers. A lambda's ID also identifies
+  the type of a use of its binder. There are at most N dictionary
+  occurrences. `code_get`, `code_lt`, `code_inj` and `encode_spec` prove
+  lookup, range and equality reflection, including structural equality
+  of types. The unbounded fallback for keys absent from the dictionary
+  cannot occur at input sites. The theorem uses this canonical indexing.
+  Arbitrary caller-supplied word assignments, sparse addresses and
+  malformed annotations have no corresponding guarantee.
+- `prepareWords_spec` and `batch_spec` give **56N** visits through typed
+  signatures. Dec compares constant IDs or de Bruijn indices. Abs carries
+  binder type IDs forward. The resulting frame retains the original
+  terms and contexts, so the existing indexed narrowing and signature
+  proofs apply. A type reference can be copied without copying its tree.
+- `issue_spec` gives **32N** additional visits to emit keys from cached
+  labels, remapped indices and a stack of binder IDs. `key_inj` reflects
+  equality of both terms and the sequence of external types jointly.
+  `partition_bound` gives **24N + 1** for the actual sparse partition,
+  including the extent scan and array initialization. The alphabet
+  extent is at most 12N + 1 and total key length with terminals at most
+  3N. `groups_eq` preserves each ordered class even if the order among
+  classes changes. `Sparse.partition_charge` preserves arbitrary label
+  weights and therefore multiplicities.
+- [LinkCost.lean](Papers/higher_order_pattern_anti_unification/LinkCost.lean)
+  and `slots_eq` give **20N + 2** for linking. The count includes the
+  scratch and slot arrays, representative lookups, parameter projection,
+  scanning each representative head and following its type's codomain
+  links, and attaching every member. `scanHead_spec` bounds that type
+  traversal by the actual applied spine. Domain types remain pointers.
+  `unique_link` fixes the template from the first member of each class.
+  The last visit packages the frame, hole list and linked slots.
+
+### Boundaries and remaining claims
+
+A visit denotes a bounded unit of work in a word implementation with
+shared pointers, direct-address arrays and amortized stack updates.
+The proof counts visits in the executable definitions. It does not
+formalize a compiler or machine semantics for each primitive. There is
+no separate bound on Lean's array copying under reference counting,
+stack growth, garbage collection, allocation overhead or bit operations.
+In particular, the code uses `Nat`, and the constant-word convention
+applies to indices, counters and pointer access.
+
+`execute` runs the raw encoder and then `run`. Its reported count covers
+`run` only. Constructing the input dictionary and probing it can read
+long names and repeated type trees. `build_visits` counts trie insertion
+by serialized volume. No linear-in-N bound is claimed for serialization,
+probes, or obtaining canonical IDs from arbitrary raw labels. Similarly
+`Solution.decode` is a verified consumer of the shared result, outside the
+count. It allocates names, reconstructs calls and expands η arguments.
+The theorem does not bound printing that expanded tree, the auxiliary
+finite substitution witnesses or the reference substitution sequence.
+
+The end-to-end result uses the original N throughout. It leaves distinct
+phase statements to check separately.
+
+- **Lemma 2.** The initial frame and residual bound are checked and
+  `descend_spec` preserves the counted first pass. The compact skeleton
+  records the effect on the initial generalizer with pending holes.
+  A separately exposed representation of the complete intermediate
+  named substitution and a proof that it replays the exact Dec/Abs
+  trace are outside this result.
+- **Lemma 3.** Weight preservation and correct narrowing are checked.
+  The width sweep still costs up to the original input size even when
+  the remaining problem has constant weight, as described above.
+- **Lemma 6.** Grouping and linking are checked on the derived rows.
+  A standalone O(|S|) update of an arbitrary Sol store and its incoming
+  substitution remains open. The alphabet and stack costs here depend
+  on the original trees. The shared result retains only the links needed
+  by the initial generalizer.
 
 ## Validation
 

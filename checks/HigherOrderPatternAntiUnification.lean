@@ -1,3 +1,7 @@
+import Papers.higher_order_pattern_anti_unification.WordSolve
+import Papers.higher_order_pattern_anti_unification.WordRows
+import Papers.higher_order_pattern_anti_unification.WordKey
+import Papers.higher_order_pattern_anti_unification.WordFrame
 import Papers.higher_order_pattern_anti_unification.LinkCost
 import Papers.higher_order_pattern_anti_unification.ReferenceBridge
 import Papers.higher_order_pattern_anti_unification.Images
@@ -255,3 +259,23 @@ run_cmd do
 #print axioms Compact.groups_charge
 #print axioms Compact.connect_spec
 #print axioms Compact.link_templates
+
+#print axioms Compact.Words.code_inj
+#print axioms Compact.Words.run_spec
+#print axioms Compact.Words.run_least
+#eval do
+  let c := Term.const ⟨"c",Examples.ι⟩
+  let x := Term.lam Examples.unary (.app (.bound 0) c)
+  let y := Term.lam Examples.unary c
+  let cases := [Examples.exampleOneProblem, Examples.permutationProblem, Examples.nestedProblem]
+  for (t,s) in [(x,y),(x,x)] ++ cases.map (fun (q : AUP) => (q.left,q.right)) do
+    let input := Compact.Words.encode t s
+    let (some v,count) := Compact.Words.run input.1 input.2 |
+      throw (IO.userError "No word solution")
+    let limit := maxNameBytes (t.freeOccurrences ++ s.freeOccurrences)
+    let some output := v.decode limit | throw (IO.userError "Word solution decode failed")
+    unless some output == Compact.materialize t s do
+      throw (IO.userError "Word execution changed the result")
+    let n := t.nodeSize + s.nodeSize
+    unless count ≤ 132*n+4 do throw (IO.userError "Word visit bound exceeded")
+    IO.println s!"Word solution for {n} input nodes in {count} visits."

@@ -185,6 +185,13 @@ The source XML SHA-256 is
 The archive's SHA256SUMS file has digest
 `504f21fede087b0ec49b04c0ef364899dbcbf3a99a44c17f7414aaced4f085d5`.
 All three files were retrieved and passed the checksum verification.
+
+The [publisher PDF](https://link.springer.com/content/pdf/10.1007/s10817-016-9383-3.pdf)
+is also archived in `baumgartner-2017-pdf-2026-12-31T193328Z`.
+All four manifest entries passed verification. The PDF SHA-256 is
+`b0247baece8ad12869da40faf564d60498f21348e113913cc493b3b6e4ad97f3`.
+Printed §5 is on pp. 303–307. The CC BY 4.0 notice is on p. 308.
+
 The [package notes](journals/higher-order-pattern-anti-unification/README.md)
 record the exact partial scope, apparent source errata and remaining
 obligations.

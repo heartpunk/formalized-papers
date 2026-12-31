@@ -276,7 +276,7 @@ theorem keyFor_spec (q : Hole) (env : Array Ty) (a : Array Nat)
 
 /-- Agreement between a frame's context links and the actual path from
 its root. This allows random access from one threaded type stack. -/
-def Paths (Γ : Context) : Frame → Prop
+@[expose] def Paths (Γ : Context) : Frame → Prop
   | .hole q => Γ = q.ctx
   | .atom _ => True
   | .lam a p => Paths (a :: Γ) p
