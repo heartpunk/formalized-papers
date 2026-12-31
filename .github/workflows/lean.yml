@@ -39,9 +39,11 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: heartpunk/lean-bazel-paranoid
-          ref: 78cd3d4c52440aad1ee1a5ed58525fb3cb748325
+          ref: 1b748e6c6a8d36b4f84b3637ae4856f2c0998dde
           path: infra
           persist-credentials: false
+      - name: Test paper profile growth and rejection cases
+        run: python3 -B "$GITHUB_WORKSPACE/infra/ci/lean-paranoid/test_paper_profiles.py"
       - &lean
         name: Install Lean 4.36.0
         run: |
@@ -131,7 +133,7 @@ jobs:
           test "$ROCQ_RESULT" = success
 
   paranoid-replay:
-    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@78cd3d4c52440aad1ee1a5ed58525fb3cb748325
+    uses: heartpunk/lean-bazel-paranoid/.github/workflows/lean-paranoid.yml@1b748e6c6a8d36b4f84b3637ae4856f2c0998dde
     with:
       remote-replay: true
       # Ordinary CI accepts legitimate remote cache hits. Uncached execution

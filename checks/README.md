@@ -198,7 +198,7 @@ See the [TCS scope and inventory](../TCS/README.md) for the precise claims.
 
 The extracted IFRL Lean/Bazel replay package is required at an explicit
 checkout path, pinned in the hosted workflow to
-[`78cd3d4c`](https://github.com/heartpunk/lean-bazel-paranoid/tree/78cd3d4c52440aad1ee1a5ed58525fb3cb748325).
+[`1b748e6c`](https://github.com/heartpunk/lean-bazel-paranoid/tree/1b748e6c6a8d36b4f84b3637ae4856f2c0998dde).
 From a clean checkout, using Lean 4.36.0 and Bazel 9.2:
 
 ```sh
@@ -208,9 +208,21 @@ LEAN_BAZEL_MODE=direct checks/bazel.sh fast
 checks/bazel.sh paranoid
 ```
 
+### Adding a paper
+
+Add the package's default library to the root `lakefile.toml`. Use its
+directory as `srcDir`, empty `roots` and the same `Papers.<slug>.+` glob as
+the standalone library. Each tracked `formalization.yaml` must correspond
+to one root library. The shared validator accepts new packages using the
+existing PaperLib pin and either supported compiler profile. Only changes
+to the supported layout, settings or dependencies need infrastructure
+review. CI exercises growth and rejection tests before the fast build.
+
+### Validation
+
 The fast Lean path builds the complete root proof and check inventory, runs
 the existing lint and allowed-axiom checks as bounded Bazel tests, and captures
-the 13 elaboration-time reports as declared `//:reports` artifacts. Each
+the elaboration-time reports as declared `//:reports` artifacts. Each
 standalone paper builds in its own Bazel workspace with that package's own
 compiler options. The first-party PaperLib validation helper is a Bazel
 executable (`//:paperlib`) operating on those artifacts. Lake still provisions
@@ -223,7 +235,7 @@ six original IFRL kernels. The upstream workflow comparison can check receipts
 against the independent Lake path.
 
 Both hosted gates use the immutable worker/checker extension
-[`78cd3d4c`](https://github.com/heartpunk/lean-bazel-paranoid/tree/78cd3d4c52440aad1ee1a5ed58525fb3cb748325).
+[`1b748e6c`](https://github.com/heartpunk/lean-bazel-paranoid/tree/1b748e6c6a8d36b4f84b3637ae4856f2c0998dde).
 The `paranoid` gate preserves the patched Nanoda source and independent Lake
 comparison. It sends the seven separate checker targets that depend on one
 portable export to BuildBuddy on trusted repository builds; the patched
