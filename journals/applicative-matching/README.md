@@ -1,8 +1,12 @@
 # Unification and anti-unification in applicative matching logic
 
-**Partial semantic formalization.** We checked the [publisher HTML](https://www.sciencedirect.com/science/article/pii/S2352220826000209) by section, table and theorem number. The article’s §5 and §8 describe mechanization of the development, including anti-unification. The cited release and later branch inspected below leave gaps. We separate the journal claims, the observed Coq sources and our own repairs. Figure images and a PDF copy were unavailable.
+**Partial semantic formalization.** We checked the [version of record](https://www.sciencedirect.com/science/article/pii/S2352220826000209) in HTML and PDF. Sections 5 and 8 describe mechanization of the development, including anti-unification. The cited release and later branch inspected below leave gaps. We separate the journal claims, the observed Coq sources and our own repairs.
 
 ## Source & Attribution
+
+The 24-page publisher PDF has SHA-256 `2f8ebd89d0b0bedd3e49d358bddbfdbdea0975a0f4839f5550dd27e1d219a3a5`.
+Page 1 credits © 2026 The Authors and specifies CC BY 4.0.
+See the [source receipts](../../PROVENANCE.md#applicative-matching-logic).
 
 Ádám Kurucz, Péter Bereczky and Dániel Horpácsi, [*Unification and anti-unification in applicative matching logic*](https://doi.org/10.1016/j.jlamp.2026.101128), Journal of Logical and Algebraic Methods in Programming 150 (2026), 101128, PII S2352220826000209. [Publisher metadata](https://api.elsevier.com/content/article/PII:S2352220826000209?httpAccept=text/xml) and [Crossref](https://api.crossref.org/works/10.1016/j.jlamp.2026.101128) identify the version of record as [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No endorsement or warranty is implied. This independent AI-assisted Lean study uses direct model semantics, a new representation and original proofs. Original implementation under MIT OR Apache-2.0, with the [Apache option](LICENSE) recorded for Formal Papers.
 
@@ -13,6 +17,15 @@ References 20 and 26 identify HARP Project’s [release v1.0.16](https://github.
 Import [Journal.lean](Papers/applicative_matching/Journal.lean) and open **Papers.applicative_matching**. All four modules use Std.
 
 ### Journal
+
+Page numbers refer to the PDF. The sequent calculus appears in Figures 1–3
+(pp. 5–6). The rules mentioned at the end of §4.2 are in **Table 2**
+(p. 10), although the text points to Figure 2, which defines definedness.
+Figure 4 (p. 11) compares the two decompositions. Figure 5 (p. 14) shows
+the derivation for Example 3. Table 3 and the anti-unification example
+span pp. 15–16. Definition 25 and the statements of Lemma 13 and
+Theorem 5 are on p. 16. Section 5.1 (p. 18) describes the implementation's
+different binding convention.
 
 | Source | Lean | Scope |
 | --- | --- | --- |

@@ -18,7 +18,7 @@ sources:
     id: "applicative-matching"
     type: "article"
     relationship: "formalizes"
-    note: "Partial semantic formalization against publisher HTML, especially Definitions 9–14, Table 2 and Sections 4–5 and 7. See README for limitations and separate artifact evidence."
+    note: "Partial semantic formalization against the 24-page version of record. Covers parts of Definitions 9–15 (pp. 6–7), Table 2 (p. 10), Sections 4–5 and 7. The paper and the first-party Coq sources are compared separately in the README."
     license: "CC-BY-4.0"
     license_url: "https://creativecommons.org/licenses/by/4.0/"
     author_endorsement: "not-contacted"
