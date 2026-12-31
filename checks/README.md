@@ -42,6 +42,7 @@ The corresponding flake checks build their own prerequisites.
 | TracerX2020 | [TracerX2020](TracerX2020.lean) | FASE example and 2020 report traversal, abduction and counterexamples |
 | CertifiedAntiunification | [CertifiedAntiunification](CertifiedAntiunification.lean) | [Antiunification and generated proof objects](../arxiv/2110.11700/README.md) |
 | BranchingLearning | [BranchingLearning](BranchingLearning.lean) | [Infinite path matching, learning and quotient extraction](../other/branching-bisimulation-learning/README.md) |
+| ApplicativeMatching | [ApplicativeMatching](ApplicativeMatching.lean) | [Substitution, unification traces and anti-unification counterexamples](../journals/applicative-matching/README.md) |
 
 ## What runs
 
