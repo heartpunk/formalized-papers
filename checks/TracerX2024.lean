@@ -39,3 +39,8 @@ open Papers.tracerx_fase_2024
 #print axioms literal_disjunction
 #print axioms feasible_target
 #print axioms blocked_target
+#print axioms deletion_can_win
+#print axioms expansion_size
+#print axioms all_tests_feasible
+#print axioms single_result
+#print axioms expansion_exact

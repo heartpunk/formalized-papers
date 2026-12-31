@@ -127,4 +127,85 @@ theorem blocked_target :
     (∀ s, pathWP p q s = true ∧ run p s = none) ∧ ¬ ∃ t, q t = true := by
   exact ⟨fun _ => ⟨rfl,rfl⟩, fun ⟨_,h⟩ => Bool.false_ne_true h⟩
 
+/-- Independent input bits, with no bound on the number available. -/
+abbrev Tape := Nat → Bool
+
+/-- Move to the next independent input bit. -/
+def advance (s : Tape) : Tape := fun i => s (i+1)
+
+/-- Unroll n sequential tests of the current bit, advancing on either arm. -/
+def tests : Nat → Tree Tape
+  | 0 => .leaf
+  | n+1 =>
+    let next := Tree.step (.assign advance) (tests n)
+    branch (fun s => s 0) next next
+
+/-- One guarded disjunct per generated path. A blocked path contributes false
+to this disjunction, unlike its contribution to the liberal WP conjunction. -/
+def disjuncts (n : Nat) (q : Tape → Bool) : List (Tape → Bool) :=
+  (paths (tests n)).map fun p s => (run p s).any q
+
+theorem expansion_size (n : Nat) (q : Tape → Bool) :
+    (disjuncts n q).length = 2 ^ n := by
+  simp only [disjuncts, List.length_map]
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [tests, branch, paths, List.length_append, List.length_map, ih, Nat.pow_succ]
+    omega
+
+/-- Prepend a prescribed branch outcome to any remaining input. -/
+def prependBit (b : Bool) (s : Tape) : Tape
+  | 0 => b
+  | i+1 => s i
+
+/-- Every syntactic path can execute and even reach any chosen suffix. -/
+theorem all_tests_feasible (n : Nat) (p : List (Stmt Tape)) (hp : p ∈ paths (tests n))
+    (t : Tape) : ∃ s, run p s = some t := by
+  induction n generalizing p with
+  | zero =>
+    simp [tests, paths] at hp
+    subst p
+    exact ⟨t,rfl⟩
+  | succ n ih =>
+    simp only [tests, branch, paths, List.mem_append, List.mem_map] at hp
+    rcases hp with ⟨_,⟨r,hr,rfl⟩,rfl⟩ | ⟨_,⟨r,hr,rfl⟩,rfl⟩
+    · obtain ⟨s,hs⟩ := ih r hr
+      exact ⟨prependBit true s, hs⟩
+    · obtain ⟨s,hs⟩ := ih r hr
+      exact ⟨prependBit false s, hs⟩
+
+/-- A direct evaluation of the suffix needs no tree expansion. -/
+def suffix : Nat → Tape → Tape
+  | 0, s => s
+  | n+1, s => suffix n (advance s)
+
+theorem single_result (n : Nat) (s : Tape) :
+    outcomes (tests n) s = [suffix n s] := by
+  induction n generalizing s with
+  | zero => rfl
+  | succ n ih => simp [tests, outcomes_branch, outcomes, suffix, ih]
+
+theorem expansion_exact (n : Nat) (q : Tape → Bool) (s : Tape) :
+    ((disjuncts n q).any (fun f => f s) = true ↔ treeWP (tests n) q s = true) ∧
+    (treeWP (tests n) q s = true ↔ q (suffix n s) = true) := by
+  have h : treeWP (tests n) q s = true ↔ q (suffix n s) = true := by
+    simp [tree_exact, single_result]
+  refine ⟨?_, h⟩
+  rw [h]
+  simp only [disjuncts, List.any_eq_true, List.mem_map]
+  constructor
+  · rintro ⟨_,⟨p,hp,rfl⟩,hq⟩
+    cases e : run p s with
+    | none => simp [e] at hq
+    | some z =>
+      have hz := (paths_complete (tests n) s z).mpr ⟨p,hp,e⟩
+      simp [single_result] at hz
+      subst z
+      simpa [e] using hq
+  · intro hq
+    obtain ⟨p,hp,e⟩ := (paths_complete (tests n) s (suffix n s)).mp
+      (by simp [single_result])
+    exact ⟨_,⟨p,hp,rfl⟩,by simp [e,hq]⟩
+
 end Papers.tracerx_fase_2024

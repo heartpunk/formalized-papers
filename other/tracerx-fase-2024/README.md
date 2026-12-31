@@ -98,6 +98,12 @@ result on the full three-bit state space.
   advantage. The chapter characterizes deletion by subset selection without
   specifying a selection algorithm or promising universal dominance.
 
+- Conversely, `deletion_can_win` starts from x and z, assumes x and requires
+  z. Dropping x gives a sufficient subset. Both grouping rules retain x.
+  Their candidates are safe but cannot subsume the fresh context z alone.
+  Thus neither approximation universally dominates safe deletion summaries.
+  The exact WP still dominates every sufficient summary by `most_general`.
+
 `checked` is an independent finite-state repair. It checks that the candidate
 covers the incoming context and suffices for the exact tree WP. Otherwise it
 uses the original context if safe and reports failure if unsafe.
@@ -105,7 +111,19 @@ uses the original context if safe and reports failure if unsafe.
 reusing summaries for the same continuation. Each state space must enumerate
 every value of its type. The exact WP checks do not depend on variable lists.
 
-We make no complexity claim. The finite-state checker uses exhaustive
+### Size of the path expansion
+
+For the discussion on pp. 320–321, `tests n` unrolls n sequential tests of
+independent input bits. Each arm advances to the next bit. `expansion_size`
+counts exactly 2^n guarded disjuncts generated from the paths.
+`all_tests_feasible` constructs a starting input for every path and desired
+suffix. `single_result` and `expansion_exact` prove that this disjunction
+agrees both with the tree WP and with testing the target on the remaining
+input directly. Exponential expansion therefore supplies no intrinsic lower
+bound on WP computation or minimal formula size. General computational
+intractability remains open here.
+
+The finite-state checker uses exhaustive
 enumeration. The development does not model LLVM, the SMT backend,
 competition scores, test generation or binary behavior. It uses only the
 2024 chapter, independently of other TracerX publications.

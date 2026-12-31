@@ -101,4 +101,22 @@ theorem minimum_failure :
     prune cube .minimum assumeX p q [az] = false := by
   exact ⟨by decide, rfl, by decide, by decide, by decide⟩
 
+/-- A safe deletion summary need not imply the approximation. The raw
+candidate is safe and covers the old context, so fallback is not responsible.
+A fresh context requiring only z can use the deletion but fails the WP check. -/
+theorem deletion_can_win (mode : Grouping) :
+    let old := [ax,az]
+    let deleted := [az]
+    let exact := treeWP (erase assumeX) (holds [az])
+    let learned := holds (candidate cube mode assumeX old [az])
+    deleted ⊆ old ∧
+    entails cube (holds old) (holds deleted) = true ∧
+    entails cube (holds deleted) exact = true ∧
+    entails cube (holds old) learned = true ∧
+    entails cube learned exact = true ∧
+    entails cube (holds deleted) learned = false ∧
+    prune cube mode assumeX old [az] deleted = false := by
+  refine ⟨fun a ha => List.mem_cons_of_mem _ ha, ?_⟩
+  cases mode <;> decide
+
 end Papers.tracerx_fase_2024
