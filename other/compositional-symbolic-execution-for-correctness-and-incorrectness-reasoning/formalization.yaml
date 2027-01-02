@@ -18,7 +18,7 @@ sources:
       - "Caroline Cronjäger"
       - "Petar Maksimović"
       - "Philippa Gardner"
-    id: "compositional-symbolic-execution-for-correctness-and-incorrectness-reasoning"
+    id: "doi:10.4230/LIPIcs.ECOOP.2024.25"
     type: "other"
     relationship: "formalizes"
     license: "CC-BY-4.0"

@@ -14,7 +14,7 @@ sources:
     authors:
       - "Frank S. de Boer"
       - "Marcello Bonsangue"
-    id: "symbolic-execution-formally-explained"
+    id: "doi:10.1007/s00165-020-00527-y"
     type: "article"
     relationship: "formalizes"
     license: "CC-BY-4.0"

@@ -14,7 +14,7 @@ sources:
     authors:
       - "Matt Brown"
       - "Jens Palsberg"
-    id: "jones-optimal-partial-evaluation"
+    id: "doi:10.1145/3158102"
     type: "article"
     relationship: "formalizes"
     license: "CC-BY-4.0"

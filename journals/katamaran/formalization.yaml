@@ -16,7 +16,7 @@ sources:
       - "Sander Huyghebaert"
       - "Georgy Lukyanov"
       - "Dominique Devriese"
-    id: "katamaran"
+    id: "doi:10.1145/3547628"
     type: "article"
     relationship: "formalizes"
     license: "CC-BY-4.0"
