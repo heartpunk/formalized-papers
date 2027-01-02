@@ -18,7 +18,7 @@ sources:
       - "Sacha-Élie Ayoun"
       - "Opale Sjöstedt"
       - "Philippa Gardner"
-    id: "next-700-memory-models"
+    id: "doi:10.1145/3763151"
     type: "article"
     relationship: "formalizes"
     license: "CC-BY-4.0"

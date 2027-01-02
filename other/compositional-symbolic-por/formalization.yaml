@@ -15,7 +15,7 @@ sources:
       - "Åsmund Aqissiaq Arild Kløvstad"
       - "Eduard Kamburjan"
       - "Einar Broch Johnsen"
-    id: "compositional-symbolic-por"
+    id: "doi:10.4230/LIPIcs.CONCUR.2023.9"
     type: "other"
     relationship: "formalizes"
     license: "CC-BY-4.0"
